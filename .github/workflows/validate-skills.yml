@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "**/SKILL.md"
+      - "people-search/**"
       - "office/**"
       - "extract-template/**"
       - ".github/workflows/validate-skills.yml"
@@ -12,6 +13,7 @@ on:
       - main
     paths:
       - "**/SKILL.md"
+      - "people-search/**"
       - "office/**"
       - "extract-template/**"
       - ".github/workflows/validate-skills.yml"
@@ -136,6 +138,9 @@ jobs:
           fi
 
           echo "No _ACCESS_TOKEN references found. ✓"
+
+      - name: People search regression tests
+        run: python3 -m unittest discover -s people-search/tests -v
 
   presentation-syntax:
     runs-on: ubuntu-latest
