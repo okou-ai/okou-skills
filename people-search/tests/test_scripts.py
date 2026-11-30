@@ -16,6 +16,7 @@ def person(name, affiliation, url, relevance=3):
 
 def profile(record, detail):
     return (f"### {record['name']} — {record['affiliation']}\n"
+            f"Identity: {record['links'][0]}\n"
             f"- **Role:** Researcher\n- **Profile:** {detail}\n"
             f"- **Sources:** {record['links'][0]}\n"
             "Fit: preferences met 0 of 0; evidence direct; relevance 3\n\n")
@@ -69,6 +70,25 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("ALPHA_ONLY", body)
         self.assertIn("BETA_ONLY", body)
         self.assertIn("0 without a written profile", summary)
+
+    def test_exact_identity_wins_over_another_profiles_citation(self):
+        alpha = person("Alex Kim", "Lab Alpha", "https://example.invalid/alex-alpha", 5)
+        beta = person("Alex Kim", "Lab Beta", "https://example.invalid/alex-beta", 4)
+        beta_profile = profile(beta, "BETA_ONLY") + "- Collaborator: https://example.invalid/alex-alpha\n"
+        summary, body = self.merge([alpha, beta], beta_profile + profile(alpha, "ALPHA_ONLY"))
+        self.assertIn("| 1 | Alex Kim (Researcher · Lab Alpha) | Qualified at Lab Alpha.", summary)
+        self.assertIn("ALPHA_ONLY", body)
+        self.assertIn("BETA_ONLY", body)
+        self.assertIn("0 without a written profile", summary)
+
+    def test_a_cited_identity_does_not_replace_a_missing_profile(self):
+        alpha = person("Alex Kim", "Lab Alpha", "https://example.invalid/alex-alpha", 5)
+        beta = person("Alex Kim", "Lab Beta", "https://example.invalid/alex-beta", 4)
+        beta_profile = profile(beta, "BETA_ONLY") + "- Collaborator: https://example.invalid/alex-alpha\n"
+        summary, body = self.merge([alpha, beta], beta_profile)
+        self.assertIn("Alex Kim (Researcher · Lab Alpha) | Qualified at Lab Alpha.", summary)
+        self.assertIn("BETA_ONLY", body)
+        self.assertIn("1 without a written profile", summary)
 
     def test_name_and_url_prefixes_do_not_add_unqualified_people(self):
         selected = person("Jordan Lee", "Lab", "https://example.invalid/lee")
