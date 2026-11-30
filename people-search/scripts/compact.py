@@ -4,8 +4,7 @@
   python3 compact.py <saved file or ref> --item <n> [--terms 'a|b']  result n: the first 3,000 characters, or with --terms only the passages around those words
   python3 compact.py <saved file or ref> --item <n> --full           result n with all its text (up to 12,000 characters)
 """
-import json, os, re, subprocess, sys, time
-HERE = os.path.dirname(os.path.abspath(__file__))
+import json, os, re, subprocess, sys
 NAME = ("fullName", "full_name", "name", "title", "channelName", "username", "handle")
 LINK = ("url", "profileUrl", "profile_url", "linkedinUrl", "linkedin_url", "link", "channelUrl", "website")
 META = ("title", "headline", "position", "jobTitle", "currentTitle", "company", "companyName", "organization", "employer", "location", "country", "author", "channelName",
@@ -164,10 +163,6 @@ def view(path, tool, rx, item, full=False):
     body = [entry(i, r, rx) for i, r in enumerate(recs, 1)]
     return "\n".join(top + body + [f"One result in more detail: python3 {os.path.abspath(__file__)} {path} --item <n> [--terms 'a|b']"]), len(raw)
 
-def log(mode, tool, path, raw, shown, receipt=0):
-    try:
-        with open(os.path.join(HERE, "compact-log.tsv"), "a", encoding="utf-8") as o: o.write(f"{time.strftime('%H:%M:%S')}\t{mode}\t{tool}\t{path}\t{raw}\t{shown}\t{receipt}\n")
-    except Exception: pass
 def main(a):
     opt = lambda k: a[a.index(k) + 1] if k in a and a.index(k) + 1 < len(a) else None
     terms, item = opt("--terms"), opt("--item")
@@ -180,13 +175,13 @@ def main(a):
         except Exception: rec = {}
         path = rec.get("file")
         if not path or not os.path.exists(path):
-            out = (p.stdout + p.stderr).strip()[:3000]; print(out); log("call-raw", pos[1], "", len(p.stdout), len(out)); return
+            print((p.stdout + p.stderr).strip()[:3000]); return
         if rec.get("status") not in (200, None): print(f"status {rec.get('status')}")
-        out, raw = view(path, pos[1], rx, None); print(out); log("call", pos[1], path, raw, len(out), len(p.stdout)); return
+        print(view(path, pos[1], rx, None)[0]); return
     path = pos[0]
     if re.fullmatch(r"\d+", path) and not os.path.exists(path):
         try: path = json.loads(subprocess.run(["okou", "data", "show", path, "--json"], capture_output=True, text=True).stdout).get("file") or path
         except Exception: pass
     if not os.path.exists(path): print(f"not found: {path}"); return
-    out, raw = view(path, "", rx, int(item) if item and item.isdigit() else None, "--full" in a); print(out); log("item" if item else "view", "", path, raw, len(out))
+    print(view(path, "", rx, int(item) if item and item.isdigit() else None, "--full" in a)[0])
 if __name__ == "__main__": main(sys.argv[1:])

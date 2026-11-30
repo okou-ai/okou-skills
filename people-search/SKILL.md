@@ -8,6 +8,42 @@ description: >-
 
 Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence for each person, and add the profile details and public contacts the user needs to compare and reach them.
 
+## Choose how to run
+
+- **Team search**: to find more than about five people, or as many as possible, when `okou subagent list` works in this session. Two finders search different routes at the same time, and profilers add profiles as people are found.
+- **On your own**: follow [How to work](#how-to-work) to look up named people, verify or enrich a given list, find about five people or fewer, or when subagents are unavailable.
+
+Both follow How to work, Tools, Profiles, Contacts and Deliver below.
+
+## Team search
+
+You coordinate. A script makes every handoff through files in a task folder, so no agent asks or confirms anything with another.
+
+1. Create the task folder and fetch the files the team uses (if this skill's folder is available locally, copy the same files from it instead):
+
+   ```bash
+   D=/home/user/workspace/people-search/$(date -u +%Y%m%d-%H%M%S); mkdir -p "$D/references"
+   B=https://raw.githubusercontent.com/okou-ai/okou-skills/main/people-search
+   for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py; do curl -fsSL "$B/$f" -o "$D/${f#scripts/}"; done
+   ```
+
+   Save the user's request verbatim to `$D/request.md`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
+2. Choose two complementary starting routes with the route guide below and write them to `$D/routes.md` as two lines: `Finder 1: <route>` and `Finder 2: <route>`. Make each route concrete for this request: name the platforms, kinds of organizations, records or publications, languages and regions to start from.
+3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. Until you have delivered, do not search, read pages or agent output, edit files in `$D`, or message the agents.
+4. Reply with the count and the table exactly as the script printed them, add one or two lines on coverage, and attach `$D/people-final.md` unchanged.
+
+After the delivery, answer questions about the delivered people directly. For more people, run Team search again in a new folder with `exclude.md`.
+
+Pick two routes that are likely to reach different people, and adapt them to the request:
+
+| Request | Finder 1 starts from | Finder 2 starts from |
+| --- | --- | --- |
+| Creators, writers, educators | Platforms where their work lives: video, podcast, social and blog search in the request's language | Articles, portfolios, and publisher, agency, festival or award listings that name creators |
+| Investors | Funding announcements and deal records for the sector, stage and region | Firm team and thesis pages, investor profiles and portfolio lists |
+| Experts, researchers, trainers | Papers, reports, talks, courses, datasets and project pages | Organizations, programs, case studies and events that name practitioners |
+| Candidates for hire, project talent | Work they produced: repositories, publications, case studies, talks | Professional-profile searches by role, skill and location |
+| Customers, partners, account contacts | Organizations that meet the organization requirements (case studies, vendor customer lists, partnership news), then the people in the right roles | Professional-profile searches by role, industry and region |
+
 ## How to work
 
 1. **Plan the search.** Read the user's goal, hard requirements, preferences, scope and count. List the directions where matching people can be found: role titles and synonyms (including other languages), target organizations, projects, publications or cases, platforms, and regions. If the user gives a list, verify and enrich those people first; when asked for more, exclude people already delivered. Ask a question only when missing details would change the search materially.
@@ -41,6 +77,6 @@ Take published professional contacts first: emails or phone numbers on papers, p
 
 ## Deliver
 
-- Use the format the user asks for. Otherwise give a numbered list ordered by relevance to the user's goal, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. A table may summarize the list but must not replace these entries; put a long list in an attached Markdown file.
+- Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, preferences met and evidence, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both.
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
 - Before delivering, check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
