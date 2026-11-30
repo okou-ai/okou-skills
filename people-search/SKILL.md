@@ -10,8 +10,10 @@ Find the people who meet the user's requirements, as many as public evidence sup
 
 ## Choose how to run
 
-- **Team search**: when the user asks for clearly more than around ten people or gives no number, and `okou subagent list` works in this session. Two finders search different routes at the same time, and profilers add profiles as people are found.
-- **On your own**: follow [How to work](#how-to-work) to look up named people, verify or enrich a given list, find around ten people or fewer, or when subagents are unavailable.
+Choose based on the user's goal and expected breadth of results, not a fixed headcount.
+
+- **Single agent**: for a focused search or a small set of people, including named-person lookups and verifying or enriching a given list. Follow [How to work](#how-to-work). Also use this mode when subagents are unavailable.
+- **Team search**: when the user expects a larger set of matching people or broader coverage, and subagents are available (check with `okou subagent list`). Two finders search different routes at the same time, and profilers add profiles as people are found.
 
 Both follow How to work, Tools, Profiles, Contacts and Deliver below.
 
