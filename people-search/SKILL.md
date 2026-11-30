@@ -10,8 +10,8 @@ Find the people who meet the user's requirements, as many as public evidence sup
 
 ## Choose how to run
 
-- **Team search**: to find more than about five people, or as many as possible, when `okou subagent list` works in this session. Two finders search different routes at the same time, and profilers add profiles as people are found.
-- **On your own**: follow [How to work](#how-to-work) to look up named people, verify or enrich a given list, find about five people or fewer, or when subagents are unavailable.
+- **Team search**: when the user asks for more than about ten people or gives no number, and `okou subagent list` works in this session. Two finders search different routes at the same time, and profilers add profiles as people are found.
+- **On your own**: follow [How to work](#how-to-work) to look up named people, verify or enrich a given list, find about ten people or fewer, or when subagents are unavailable.
 
 Both follow How to work, Tools, Profiles, Contacts and Deliver below.
 
@@ -29,8 +29,8 @@ You coordinate. A script makes every handoff through files in a task folder, so 
 
    Save the user's request verbatim to `$D/request.md`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
 2. Choose two complementary starting routes with the route guide below and write them to `$D/routes.md` as two lines: `Finder 1: <route>` and `Finder 2: <route>`. Make each route concrete for this request: name the platforms, kinds of organizations, records or publications, languages and regions to start from.
-3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. Until you have delivered, do not search, read pages or agent output, edit files in `$D`, or message the agents.
-4. Reply with the count and the table exactly as the script printed them, add one or two lines on coverage, and attach `$D/people-final.md` unchanged.
+3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. Until you have delivered, do not search, read pages, agent output or the files in `$D`, edit them, or message the agents.
+4. Reply with the count and the table exactly as the script printed them, add one or two lines on coverage, and attach `$D/people-final.md` unchanged; it holds the numbered entries in the same order. If the user asked for a number, reply with that many rows from the top of the table and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone.
 
 After the delivery, answer questions about the delivered people directly. For more people, run Team search again in a new folder with `exclude.md`.
 
