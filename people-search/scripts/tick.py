@@ -54,11 +54,13 @@ def merge(people):
         for part in re.split(r"(?m)^(?=### )", open(f, encoding="utf-8").read()):
             if part.startswith("### "):
                 e = re.split(r"(?m)^#{1,2} ", part)[0].rstrip()
-                written.setdefault(norm(re.split(r"\s[—–-]\s", e[4:].splitlines()[0])[0]), e)
+                heading = re.split(r"\s[—–-]\s", e[4:].splitlines()[0], maxsplit=1)
+                written.setdefault((norm(heading[0]), norm(heading[1]) if len(heading) > 1 else ""), e)
     def find(r):
-        n, links = norm(r.get("name")), [nu(x) for x in (r.get("links") or []) if isinstance(x, str) and x.strip()]
+        identity = (norm(r.get("name")), norm(r.get("affiliation") or r.get("organization")))
+        links = {nu(x) for x in (r.get("links") or []) if isinstance(x, str) and x.strip()}
         for k, e in written.items():
-            if k == n or (n and (k.startswith(n + " ") or n.startswith(k + " "))) or any(l and l in nu(e) for l in links): return k
+            if k == identity or links & {nu(x) for x in re.findall(r"https?://[^\s)\]>|]+", e)}: return k
     def fit(e, finder_rel):
         m = re.search(r"Fit:\s*preferences met (\d+) of \d+;\s*evidence (direct|indirect);\s*relevance (\d)", e, re.I)
         return (-int(m.group(1)), m.group(2).lower() != "direct", -int(m.group(3)), -finder_rel) if m else (0, True, 0, -finder_rel)
@@ -70,7 +72,6 @@ def merge(people):
             links = " · ".join(dict.fromkeys([x for x in (r.get("links") or []) if isinstance(x, str)] + [x.get("url", "") for x in (r.get("sources") or []) if isinstance(x, dict)]))
             e = "\n".join([f"### {r.get('name')} — {r.get('affiliation') or r.get('organization') or ''}", f"- **Role:** {r.get('role', '')}", f"- **Why they match:** {r.get('why', '')}", f"- **Sources:** {links}"])
         entries.append((fit(e, r.get("relevance") or 0), len(entries), e, r))
-    entries += [(fit(e, 0), len(entries) + i, e, None) for i, e in enumerate(written.values())]
     entries = [(e, r) for _, _, e, r in sorted(entries, key=lambda x: x[:2])]
     count = f"**{len(entries)} people recommended**"
     table = ["| # | Person | Why they match | Preferences · evidence | Contact |", "| --- | --- | --- | --- | --- |"] + [row(i, e, r) for i, (e, r) in enumerate(entries, 1)]

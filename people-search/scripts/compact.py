@@ -124,6 +124,7 @@ def records(d):
             if items and len(items) == len(x):
                 ks = set().union(*(set(v) for v in items[:5]))
                 score = 3 * len(ks & set(NAME + LINK + TEXT)) + min(len(items), 20)
+                if any((v.get("fullName") or v.get("firstName")) and (v.get("headline") or v.get("positions") or v.get("profileUrl")) for v in items): score += 100
                 if score > best[0]: best[:] = [score, x]
             for v in x[:3]: visit(v, depth + 1)
     visit(d, 0)
