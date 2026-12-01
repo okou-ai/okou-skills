@@ -26,13 +26,13 @@ You coordinate. A script makes every handoff through files in a task folder, so 
    ```bash
    D=/home/user/workspace/people-search/$(date -u +%Y%m%d-%H%M%S); mkdir -p "$D/references"
    B=https://raw.githubusercontent.com/okou-ai/okou-skills/main/people-search
-   for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py; do curl -fsSL "$B/$f" -o "$D/${f#scripts/}"; done
+   for f in SKILL.md references/tool-evidence.md references/save-results.md scripts/tick.py scripts/compact.py; do curl -fsSL "$B/$f" -o "$D/${f#scripts/}"; done
    ```
 
-   Save the user's request verbatim to `$D/request.md`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
+   Save the user's request verbatim to `$D/request.md`. Initialize `$D/people.json` with the task's `title`, `scenario` (general unless its purpose is clear), the user's known IANA `time_zone` (otherwise UTC), and empty `people`, `leads` and `coverage` arrays; the script fills this same file before delivery. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
 2. Choose two complementary starting routes with the route guide below and write them to `$D/routes.md` as two lines: `Finder 1: <route>` and `Finder 2: <route>`. Make each route concrete for this request: name the platforms, kinds of organizations, records or publications, languages and regions to start from.
-3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. Until you have delivered, do not search, read pages, agent output or the files in `$D`, edit them, or message the agents.
-4. Reply with the count and the table exactly as the script printed them, add one or two lines on coverage, and attach `$D/people-final.md` unchanged; it holds the numbered entries in the same order. If the user asked for a number, reply with that many rows from the top of the table and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone.
+3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md` plus the complete structured `$D/people.json`. Until you have delivered, do not search, inspect pages, agent output or the files in `$D`, edit them, or message the agents; privately uploading the two finished files is allowed.
+4. Reply with the count and the table exactly as the script printed them, add one or two lines on coverage, and attach `$D/people-final.md` unchanged; it holds the numbered entries in the same order. Also privately attach `$D/people.json` for later reuse, without inspecting or rewriting its records. If the user asked for a number, reply with that many rows from the top of the table and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone.
 
 After the delivery, answer questions about the delivered people directly. For more people, choose how to run again; if using Team search, start a new folder with `exclude.md`.
 
@@ -50,7 +50,7 @@ Pick two routes that are likely to reach different people, and adapt them to the
 
 1. **Plan the search.** Read the user's goal, hard requirements, preferences, scope and count. List the directions where matching people can be found: role titles and synonyms (including other languages), target organizations, projects, publications or cases, platforms, and regions. If the user gives a list, verify and enrich those people first; when asked for more, exclude people already delivered. Ask a question only when missing details would change the search materially.
 2. **Search and skim.** Work through each direction with the matching tool below. Skim titles, links and snippets first, and open full pages only for promising results.
-3. **Confirm and record.** Count a person only when public evidence shows each hard requirement is met, including requirements about their organization, such as which processes its systems cover; the person's own profile counts when it describes those systems or processes in their current role. A title, keyword or project announcement alone is not enough. Keep the link, a short quote, and the profile facts from the same page. Write each confirmed person to `people.md` as soon as you have them, and anyone with a requirement still unconfirmed as a lead with what is missing.
+3. **Confirm and record.** Count a person only when public evidence shows each hard requirement is met, including requirements about their organization, such as which processes its systems cover; the person's own profile counts when it describes those systems or processes in their current role. A title, keyword or project announcement alone is not enough. Keep the link, a short quote, and the profile facts from the same page. Write each confirmed person to `people.md` as soon as you have them, and anyone with a requirement still unconfirmed as a lead with what is missing. At the same time maintain a private `people.json` with the request, task scenario, user time zone and `people`, `leads` and `coverage`: keep each person's `name`, `affiliation`, `role`, `links`, `why`, `excerpt`, `sources`, stable `person_id`, full `profile` and sourced `contacts` (`kind`, `channel`, `value`, `source_url`). Update it as profiles are researched, not by reparsing the final report later.
 4. **Keep going.** Use what you learn, such as co-authors, teammates and related organizations, to open new directions. Paid search tools bill per returned record, so request about 10 records first and page further only while the results stay relevant. Continue until every direction is covered or new searches mostly return people already in `people.md`, within the user's count, time and cost limits.
 5. **Deliver from `people.md`.** Keep every confirmed person unless the user set a count.
 
@@ -75,25 +75,11 @@ Research the profile details that matter for this request and this person instea
 
 ## Contacts
 
-Take published professional contacts first: emails or phone numbers on papers, personal or team pages, GitHub and company pages, or business contacts in platform bios. Record the source, and label shared, press or agency channels as indirect. Look up a work email with `contact_enrich` only for selected people without a public one. Never guess an email or look for personal phone numbers or emails; write "No public contact found" when there is none.
+Take published professional contacts first: emails or phone numbers on papers, personal or team pages, GitHub and company pages, or business contacts in platform bios. Record the source, and label shared, press or agency channels as indirect. Preserve explicit contact restrictions and their sources; when they prohibit outreach for this task, record `crm["Do not contact"]: true`. A public channel is not consent. Look up a work email with `contact_enrich` only for selected people without a public one. Never guess an email or look for personal phone numbers or emails; write "No public contact found" when there is none.
 
 ## Deliver
 
 - Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, preferences met and evidence, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both.
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
-- When working on your own, before delivering, check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
-
-## Save results on request
-
-After the normal delivery, if there are at least two confirmed people useful for ongoing follow-up, offer once in the conversation's language to save the list as Google Sheets or CSV. Skip the offer if a format is already requested, saving was declined, or this task was already offered it. Do not block delivery or create a spreadsheet before the user chooses. In Team search, keep the printed table and attachment unchanged; this does not allow inspecting or changing task files before delivery.
-
-When the user chooses, read [Save results](references/save-results.md). Reuse the delivered facts; preserve every person, full profiles, evidence and contact provenance. Use the bundled English template, with unverified leads separate and scenario-appropriate stages. No extra search, automatic outreach, public sharing or synchronization. Run in a private task directory:
-
-```bash
-python3 <skill-dir>/scripts/people_export.py prepare --input result.json --output people.json
-python3 <skill-dir>/scripts/people_export.py csv --input people.json --out-dir csv-output
-# Sheets only after the user's explicit choice and authorization:
-python3 <skill-dir>/scripts/people_export.py sheets --input people.json --state-dir sheets-state --approved
-# For an explicitly requested empty template instead of people.json:
-python3 <skill-dir>/scripts/people_export.py empty --output empty.json --scenario general
-```
+- When working on your own, before delivering, check that everyone confirmed in `people.md` is in the report and `people.json`, in the same order, with complete profiles, sources and contact provenance. Privately attach both files; use `okou web upload-file -f people.json --visibility only-me --json` for the reusable dataset and retain its actual artifact ID.
+- After normal delivery, offer once to save a multi-person list useful for follow-up as Google Sheets in Drive or CSV, unless the user already chose a format, declined, or was already offered saving. Only after the user chooses, follow [Save results](references/save-results.md) to reuse that same `people.json` and the full [English CRM workbook](templates/crm-template.xlsx). Do not search again, reconstruct the report, create a table in advance, or start outreach/synchronization.
