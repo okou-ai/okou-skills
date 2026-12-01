@@ -70,6 +70,17 @@ and task-appropriate expansion and stopping.
 /plugin install people-search@vm0-skills
 ```
 
+## Slides motion
+
+[slides-motion](slides-motion/SKILL.md) adds page transitions and element animations
+to existing PPTX or HTML slide decks. Beats follow what each slide says. Scripts
+compile native PowerPoint animations or a no-UI HTML motion layer, and then check
+that every slide's final state still matches the original.
+
+```bash
+/plugin install slides-motion@vm0-skills
+```
+
 ## Event flyer pack
 
 [event-flyer-pack](event-flyer-pack/SKILL.md) creates coordinated event flyers,

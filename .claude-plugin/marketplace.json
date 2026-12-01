@@ -159,6 +159,15 @@
         "./customer-intel",
         "./research-synthesis"
       ]
+    },
+    {
+      "name": "slides-motion",
+      "description": "Add tasteful page transitions and element animations to PPTX or HTML slide decks: beats follow what each slide says, scripts compile native PowerPoint animations or a no-UI HTML layer, and the final state is verified against the original.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./slides-motion"
+      ]
     }
   ]
 }

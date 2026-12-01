@@ -7,6 +7,7 @@ on:
       - "people-search/**"
       - "office/**"
       - "extract-template/**"
+      - "slides-motion/**"
       - ".github/workflows/validate-skills.yml"
   push:
     branches:
@@ -16,6 +17,7 @@ on:
       - "people-search/**"
       - "office/**"
       - "extract-template/**"
+      - "slides-motion/**"
       - ".github/workflows/validate-skills.yml"
 
 jobs:
@@ -141,6 +143,11 @@ jobs:
 
       - name: People search regression tests
         run: python3 -m unittest discover -s people-search/tests -v
+      - name: Slides motion tests
+        run: |
+          python3 -m unittest discover -s slides-motion/tests -v
+          node --check slides-motion/templates/motion.js
+          python3 -m compileall -q slides-motion/scripts
 
   presentation-syntax:
     runs-on: ubuntu-latest
