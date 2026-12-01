@@ -1,0 +1,36 @@
+{
+  "template_version": "1.1.0",
+  "locale": "en_US",
+  "time_zone": "UTC",
+  "default_capacity": 200,
+  "columns": [
+    {"key": "person_id", "title": "Person ID", "width": 140},
+    {"key": "name", "title": "Name", "width": 160},
+    {"key": "organization", "title": "Organization", "width": 190},
+    {"key": "role", "title": "Role", "width": 180},
+    {"key": "match_reason", "title": "Match evidence", "width": 300},
+    {"key": "profile", "title": "Profile", "width": 320},
+    {"key": "sources", "title": "Sources", "width": 260},
+    {"key": "contacts", "title": "Professional contact", "width": 230},
+    {"key": "contact_sources", "title": "Contact sources", "width": 260},
+    {"key": "verification", "title": "Verification", "width": 110},
+    {"key": "stage", "title": "Relationship stage", "width": 145},
+    {"key": "owner", "title": "Owner", "width": 130},
+    {"key": "next_followup_on", "title": "Next follow-up", "width": 140},
+    {"key": "next_action", "title": "Next action", "width": 260},
+    {"key": "do_not_contact", "title": "Do not contact", "width": 120},
+    {"key": "created_on", "title": "Created on", "width": 140},
+    {"key": "closed_on", "title": "Closed on", "width": 140},
+    {"key": "last_contact_on", "title": "Last contact (calculated)", "width": 175, "automatic": true},
+    {"key": "interaction_count", "title": "Interaction count (calculated)", "width": 175, "automatic": true},
+    {"key": "followup_status", "title": "Follow-up status (calculated)", "width": 185, "automatic": true},
+    {"key": "followup_plan", "title": "Follow-up plan", "width": 145},
+    {"key": "notes", "title": "Notes", "width": 280}
+  ],
+  "scenarios": {
+    "general": {"title": "General relationships", "stages": ["To review", "Contacted", "In conversation", "Keep in touch", "Completed", "On hold", "Not pursuing"]},
+    "sales": {"title": "Sales leads", "stages": ["New lead", "Contacted", "Demo scheduled", "Needs assessment", "Proposal / negotiation", "Won", "Lost", "On hold"]},
+    "recruiting": {"title": "Recruiting candidates", "stages": ["To review", "Contacted", "Screened", "Interviewing", "Hired", "Not a fit", "On hold"]},
+    "partnership": {"title": "Partnerships", "stages": ["To review", "Contacted", "In conversation", "Proposal discussion", "Partnering", "Not proceeding", "On hold"]}
+  }
+}

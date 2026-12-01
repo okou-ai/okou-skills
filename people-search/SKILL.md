@@ -82,3 +82,18 @@ Take published professional contacts first: emails or phone numbers on papers, p
 - Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, preferences met and evidence, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both.
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
 - When working on your own, before delivering, check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
+
+## Save results on request
+
+After the normal delivery, if there are at least two confirmed people useful for ongoing follow-up, offer once in the conversation's language to save the list as Google Sheets or CSV. Skip the offer if a format is already requested, saving was declined, or this task was already offered it. Do not block delivery or create a spreadsheet before the user chooses. In Team search, keep the printed table and attachment unchanged; this does not allow inspecting or changing task files before delivery.
+
+When the user chooses, read [Save results](references/save-results.md). Reuse the delivered facts; preserve every person, full profiles, evidence and contact provenance. Use the bundled English template, with unverified leads separate and scenario-appropriate stages. No extra search, automatic outreach, public sharing or synchronization. Run in a private task directory:
+
+```bash
+python3 <skill-dir>/scripts/people_export.py prepare --input result.json --output people.json
+python3 <skill-dir>/scripts/people_export.py csv --input people.json --out-dir csv-output
+# Sheets only after the user's explicit choice and authorization:
+python3 <skill-dir>/scripts/people_export.py sheets --input people.json --state-dir sheets-state --approved
+# For an explicitly requested empty template instead of people.json:
+python3 <skill-dir>/scripts/people_export.py empty --output empty.json --scenario general
+```

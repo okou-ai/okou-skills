@@ -1,0 +1,201 @@
+{
+  "schema_version": "1.0",
+  "title": "Fictional people follow-up example (not real contacts)",
+  "request": "Offline test only: every person, organization, recorder and interaction is fictional. This fixture contains no real identities, contacts, account IDs or permission to contact anyone.",
+  "scenario": "general",
+  "generated_at": "2025-02-15T10:00:00+00:00",
+  "time_zone": "UTC",
+  "people": [
+    {
+      "person_id": "fictional-person-alpha",
+      "name": "Fictional Person Alpha",
+      "organization": "Fictional Organization Alpha",
+      "role": "Fictional product researcher",
+      "profile_url": "https://example.invalid/fictional/people/person-alpha",
+      "match_reason": "The fictional evidence confirms a product research focus that matches this example request.",
+      "profile": "Fictional profile: Person Alpha works at Fictional Organization Alpha on interviews, requirements and prototype reviews.\nFictional quote: \"Keep commas, quotes and line breaks\"; this is not a real person's record.",
+      "verification": "confirmed",
+      "sources": [
+        {
+          "url": "https://example.invalid/fictional/evidence/person-alpha",
+          "label": "Fictional evidence, not a real source page"
+        }
+      ],
+      "contacts": [
+        {
+          "kind": "verified_work",
+          "channel": "email",
+          "value": "fictional.person-alpha@example.invalid",
+          "source_url": "https://example.invalid/fictional/contact-sources/person-alpha"
+        }
+      ],
+      "missing": [],
+      "followup": {
+        "stage": "In conversation",
+        "owner": "Fictional Owner Alpha",
+        "next_followup_on": "2025-02-15",
+        "next_action": "Review the fictional feedback within this offline example; do not send anything.",
+        "do_not_contact": false,
+        "created_on": "2025-02-01",
+        "closed_on": "",
+        "plan": "continue",
+        "notes": "Fictional note: track \"research progress\", without sending a message.\nThis second line belongs to the same note."
+      }
+    },
+    {
+      "person_id": "fictional-person-alpha-beta",
+      "name": "Fictional Person Alpha",
+      "organization": "Fictional Organization Beta",
+      "role": "Fictional service designer",
+      "profile_url": "https://example.invalid/fictional/people/person-alpha-beta",
+      "match_reason": "The fictional evidence supports service design experience; this is a different person from the namesake at Fictional Organization Alpha.",
+      "profile": "Fictional profile: this example designer belongs only to Fictional Organization Beta. Do not merge the two namesakes or drop a confirmed record because no contact is known.",
+      "verification": "confirmed",
+      "sources": [
+        "https://example.invalid/fictional/evidence/person-alpha-beta"
+      ],
+      "contacts": [],
+      "missing": [],
+      "followup": {
+        "stage": "To review",
+        "owner": "",
+        "next_followup_on": "",
+        "next_action": "Add only supported evidence; do not invent contact details or consent.",
+        "do_not_contact": null,
+        "created_on": "",
+        "closed_on": "",
+        "plan": "continue",
+        "notes": "No contact, owner or creation date is known. Leave unknowns blank; null is not permission to contact anyone."
+      }
+    },
+    {
+      "person_id": "fictional-person-gamma",
+      "name": "Fictional Person Gamma",
+      "organization": "Fictional Organization Gamma",
+      "role": "Fictional operations adviser",
+      "profile_url": "https://example.invalid/fictional/people/person-gamma",
+      "match_reason": "The fictional operations background matches the example request, but the follow-up rules prohibit contact.",
+      "profile": "Fictional profile: this example operations adviser has an explicit do-not-contact flag. A due date or Continue plan cannot override it.",
+      "verification": "confirmed",
+      "sources": [
+        {
+          "url": "https://example.invalid/fictional/evidence/person-gamma",
+          "label": "Fictional qualification evidence"
+        }
+      ],
+      "contacts": [
+        {
+          "kind": "public_professional",
+          "channel": "website",
+          "value": "https://example.invalid/fictional/contact-pages/person-gamma",
+          "source_url": "https://example.invalid/fictional/contact-sources/person-gamma"
+        }
+      ],
+      "missing": [],
+      "followup": {
+        "stage": "On hold",
+        "owner": "Fictional Owner Beta",
+        "next_followup_on": "2025-02-14",
+        "next_action": "Retain the do-not-contact flag; do not contact anyone.",
+        "do_not_contact": true,
+        "created_on": "2025-02-02",
+        "closed_on": "",
+        "plan": "continue",
+        "notes": "Do not contact takes priority over an overdue date or Continue plan; no real interaction is created."
+      }
+    },
+    {
+      "person_id": "fictional-person-delta",
+      "name": "Fictional Person Delta",
+      "organization": "Fictional Organization Delta",
+      "role": "Fictional partnership coordinator",
+      "profile_url": "https://example.invalid/fictional/people/person-delta",
+      "match_reason": "The fictional coordinator completed an example project but still has an explicit follow-up plan.",
+      "profile": "Fictional profile: this example partnership coordinator works at Fictional Organization Delta. Completed describes relationship progress and does not automatically cancel follow-up.",
+      "verification": "confirmed",
+      "sources": [
+        "https://example.invalid/fictional/evidence/person-delta"
+      ],
+      "contacts": [
+        {
+          "kind": "indirect",
+          "channel": "email",
+          "value": "fictional.partnership-delta@example.invalid",
+          "source_url": "https://example.invalid/fictional/contact-sources/person-delta"
+        }
+      ],
+      "missing": [],
+      "followup": {
+        "stage": "Completed",
+        "owner": "Fictional Owner Alpha",
+        "next_followup_on": "2025-02-18",
+        "next_action": "Review the fictional project after completion; do not perform real outreach.",
+        "do_not_contact": false,
+        "created_on": "2025-02-01",
+        "closed_on": "2025-02-10",
+        "plan": "continue",
+        "notes": "A completed stage and known closed date do not cancel an explicit follow-up plan."
+      }
+    },
+    {
+      "person_id": "fictional-person-epsilon",
+      "name": "Fictional Person Epsilon",
+      "organization": "Fictional Organization Epsilon",
+      "role": "",
+      "profile_url": "https://example.invalid/fictional/people/person-epsilon",
+      "match_reason": "Only a fictional lead is available; the role and all matching requirements are not yet confirmed.",
+      "profile": "Fictional profile: this is an unverified example lead. Keep it separate from confirmed people and do not invent a role or contact details.",
+      "verification": "unverified",
+      "sources": [
+        {
+          "url": "https://example.invalid/fictional/evidence/person-epsilon-partial",
+          "label": "Fictional partial evidence awaiting verification"
+        }
+      ],
+      "contacts": [],
+      "missing": [
+        "The role is unverified",
+        "Evidence for all example requirements is unverified"
+      ],
+      "followup": {
+        "stage": "",
+        "owner": "",
+        "next_followup_on": "",
+        "next_action": "Verify the fictional evidence first; do not record it as an interaction.",
+        "do_not_contact": null,
+        "created_on": "",
+        "closed_on": "",
+        "plan": "continue",
+        "notes": "Keep this record under Unverified leads. Research and drafts are not completed interactions."
+      }
+    }
+  ],
+  "interactions": [
+    {
+      "person_id": "fictional-person-alpha",
+      "date": "2025-02-04",
+      "channel": "Email",
+      "summary": "Fictional occurred interaction: Fictional Owner Alpha exchanged an example email with Fictional Person Alpha on 2025-02-04; this is not an unsent draft.\nThe fictional exchange includes commas, and \"quoted\" requirements.",
+      "feedback": "The fictional participant requested an interview summary in this offline example.",
+      "recorded_by": "Fictional Recorder Alpha",
+      "next_action": "Review the fictional feedback without sending anything.",
+      "source_url": "https://example.invalid/fictional/interactions/occurred-001"
+    },
+    {
+      "person_id": "fictional-person-delta",
+      "date": "2025-02-10",
+      "channel": "Email",
+      "summary": "Fictional occurred interaction: Fictional Owner Alpha and Fictional Person Delta completed an example project email exchange on 2025-02-10. This record is not a registration, search result or draft.",
+      "feedback": "The fictional participant confirmed completion and an example follow-up review; this grants no real-world consent.",
+      "recorded_by": "Fictional Recorder Beta",
+      "next_action": "Keep the fictional follow-up plan; the closed date does not cancel the reminder.",
+      "source_url": "https://example.invalid/fictional/interactions/occurred-002"
+    }
+  ],
+  "coverage": [
+    "Entirely fictional data for offline public-template tests only.",
+    "Four confirmed people, one unverified lead and two explicitly occurred fictional interactions; every URL and email uses example.invalid.",
+    "Keep namesakes at different organizations separate, retain confirmed people without contacts, prioritize Do not contact, and allow follow-up after completion.",
+    "No real CRM records, contacts, account IDs or cloud services are used."
+  ]
+}
