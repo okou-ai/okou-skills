@@ -26,10 +26,17 @@ class ScriptsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.compact = runpy.run_path(str(ROOT / "scripts/compact.py"))
+        # Item views note what was opened next to the script; keep that out of the repository.
+        cls.scratch = tempfile.TemporaryDirectory()
+        cls.compact["view"].__globals__["R"] = cls.scratch.name
         tick = ROOT / "scripts/tick.py"
         cls.tick = {"__file__": str(tick)}
         # Load helpers without executing the scheduler's file/CLI operations.
         exec(compile(tick.read_text().partition('\nsp = ')[0], str(tick), "exec"), cls.tick)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.scratch.cleanup()
 
     def merge(self, people, profiles=""):
         with tempfile.TemporaryDirectory() as directory:
