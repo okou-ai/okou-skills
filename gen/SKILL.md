@@ -15,8 +15,6 @@ okou generate -h
 
 ## Delivery Format
 
-Choose the delivery format before selecting a generation command, and honor the user's explicit format request.
-
 For ambiguous cases, choose the format based on how the user will use the result. Use HTML when charts, spatial relationships, side-by-side layouts, or necessary interactions materially improve understanding, comparison, exploration, or presentation. Static text-and-image layouts are sufficient; interactivity is not required. Use Markdown for linear reading, copying or editing, or when headings, lists, and simple tables are sufficient.
 
 ## Core Commands
@@ -33,8 +31,7 @@ Run `okou generate <type>` with no generation input to list available providers 
 
 1. Identify the artifact type from the user's request.
    - Use `image` for raster images, edits, references, thumbnails, icons, illustrations, and visual assets.
-   - Use Open Design artifact commands for websites, decks, HTML reports and docs, posters, dashboards, and mobile UI prototypes.
-   - For Markdown reports and documents, author Markdown directly rather than invoking an HTML generation command.
+   - Use Open Design artifact commands for websites, decks, reports, posters, docs, dashboards, and mobile UI prototypes.
    - Use connector-listing commands for text, code, document, or non-speech audio generation.
 
 2. Discover current capability before committing.
