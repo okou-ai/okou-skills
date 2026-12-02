@@ -31,7 +31,7 @@ Run `okou generate <type>` with no generation input to list available providers 
 
 1. Identify the artifact type from the user's request.
    - Use `image` for raster images, edits, references, thumbnails, icons, illustrations, and visual assets.
-   - Use Open Design artifact commands for websites, decks, reports, posters, docs, dashboards, and mobile UI prototypes.
+   - Use Open Design artifact commands for websites, decks, HTML reports and docs, posters, dashboards, and mobile UI prototypes.
    - Use connector-listing commands for text, code, document, or non-speech audio generation.
 
 2. Discover current capability before committing.
