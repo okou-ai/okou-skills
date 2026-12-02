@@ -1,35 +1,33 @@
-# Save the delivered people into the CRM template
+# Save results
 
-The reusable template is the complete [English CRM workbook](../templates/crm-template.xlsx), not a field specification. Open it directly in Excel or upload it to Google Drive. It already contains the client database, interaction log, overview, chart, formulas, dropdowns, scenario choices and instructions. Exporting fills a new copy; it does not rebuild the workbook or overwrite an existing CRM.
+Use this only after the user replies that they want to manage the delivered people. If they did not say how, ask: a Google Sheet in their Google Drive, or a CSV file.
 
-## Reuse the saved result
+Start from our blank template and fill it with the people already delivered. Do not search again, change who qualifies or their order, or design a new layout.
 
-Use the task's private `people.json`, created during research and preserved before delivery. Team search writes it together with `people-final.md`; single-agent work keeps it alongside `people.md`. If the file is no longer local, download its actual private artifact ID. Do not re-search, buy enrichment or reconstruct the final Markdown report to change format. If no structured result was retained, disclose the missing input rather than inventing a dataset.
+- `templates/crm-template.xlsx`: the full English CRM workbook: Clients, Unverified leads, Interactions, a CRM Overview with due follow-ups, Instructions, dropdowns and formulas. Used for Google Sheets.
+- `templates/crm-empty.csv`: the same columns as a header-only CSV.
+- `scripts/save_crm.py`: copies the template and fills it with your rows.
 
-The file retains the existing finder records in delivered order: `people` for confirmed people, `leads` with the unproven requirements, and `coverage`. Each confirmed record keeps its original identity, matching facts, excerpts and evidence sources, plus its stable `person_id`, full `profile` and sourced `contacts`. Contacts retain their kind, channel, value and source together. Missing contacts never remove a qualified person. Keep the full report too; the CRM does not replace it.
+`S` is this skill's folder. If these files are not available there, download them from `https://raw.githubusercontent.com/okou-ai/okou-skills/main/people-search/` into a work folder with the same `scripts/` and `templates/` layout, and use that folder as `S`.
 
-Optional task metadata is `title`, `scenario` (`general`, `sales`, `recruiting`, `partnership`) and IANA `time_zone` (default `UTC`). Choose from the user's purpose, not from guessed sales intent. The workbook's scenario selector remains editable. Optional `crm` fields use the workbook's English column headings; fill them only from explicit facts. Unknown owner, stage, amount, priority, contact restriction and historical dates stay blank. Lookup, registration, booking and export dates are not contact history. Only explicitly dated, sourced interactions belong in optional `interactions`.
+## 1. Write rows.json
 
-## Load the bundled resources
+Write a JSON array with one object per delivered person, in delivered order, keyed by the template's column headings. Take the values from the delivered results (in Team search, `$D/people-final.md`) and copy the text as is; for a long list, extract it with a short script rather than retyping it.
 
-`S` is the directory containing this skill's `SKILL.md`; work in the task's private output directory, not in the skill source. Installed packages already contain the workbook and helper. Only if those resources are absent in a raw-download task, fetch them into that task's skill directory:
+| Column | Value |
+| --- | --- |
+| `Client ID` | `P001`, `P002`, … in delivered order |
+| `Contact name`, `Company / organization`, `Role` | As delivered |
+| `Professional contact`, `Contact provenance` | The delivered contact and where it was published; blank when none was found |
+| `Match evidence`, `Evidence sources` | Why they match, and the source links |
+| `Full profile` | The person's full delivered entry |
+| `Verification notes` | `Confirmed` |
 
-```bash
-mkdir -p "$S/scripts" "$S/templates"
-B=https://raw.githubusercontent.com/okou-ai/okou-skills/main/people-search
-for f in scripts/save_crm.py templates/crm-template.xlsx templates/crm-empty.csv; do curl -fsSL "$B/$f" -o "$S/$f"; done
-```
+Add the unconfirmed leads after them with `Record type` set to `Unverified` and `Verification notes` set to what is still missing; they go to the Unverified leads tab. Set `Do not contact` to `Yes` only when the results record that the person does not want this kind of contact. Leave the other columns, such as stage, owner, dates and follow-up, blank unless the user gave them, and never fill the calculated columns.
 
-## Save the chosen format
+## 2. Save the chosen format
 
-For CSV, run `python3 "$S/scripts/save_crm.py" csv --input people.json --out-dir csv-output`. Privately upload `people.csv` and, when produced, `leads-to-verify.csv` and `interactions.csv`; return their actual links. CSV preserves full profiles and provenance as literal text, with computed values as snapshots. It has no live formulas, chart or dropdowns.
+- **CSV**: run `python3 "$S/scripts/save_crm.py" csv rows.json --out people.csv`, then deliver `people.csv` with the current integration's `upload-file` command.
+- **Google Sheets**: check that Google Drive and Google Sheets are connected with `okou connector status google-drive` and `okou connector status google-sheets`; if not, ask the user to connect them. Then run `python3 "$S/scripts/save_crm.py" sheets rows.json --title "<list name>" --scenario <general|sales|recruiting|partnership> --time-zone <user's IANA time zone>`, choosing the scenario from the user's purpose (`general` when unclear). It imports a copy of the template into the user's Drive as a private Google Sheet, restores the template's dropdowns and date checks that the import drops, and fills only the input columns, so the formulas, overview and styles stay as in the template. Return the printed `spreadsheetUrl`. If it stops after printing `Created`, give the user that link and the error instead of running it again.
 
-For Google Sheets, proceed only after the user chooses and authorizes creating a new spreadsheet. Check the current authorized Google Drive and Google Sheets connectors with `okou connector status google-drive --json` and `okou connector status google-sheets --json`; both must be connected to the intended same Google account. Diagnose permissions through the platform's connector flow, never collect tokens or passwords. Then run:
-
-```bash
-python3 "$S/scripts/save_crm.py" sheets --input people.json --state-dir sheets-state --approved
-```
-
-The helper imports the committed workbook into a new private Google spreadsheet, restores the original XLSX dropdown/date/ID validation rules that Drive conversion drops, then fills only input cells using literal values. The rules are read from the workbook, not redefined as a second design. Template formulas, chart and styles remain in the copy. It does not share publicly, contact anyone or create synchronization. Do-not-contact overrides every reminder, unverified leads stay outside the formal due list, and relationship stages do not decide whether follow-up continues.
-
-Read back counts, verification groups, full profiles, contact provenance, dropdowns and formula errors. Return the actual `spreadsheetUrl`; privately retain the dataset and reviewed completion receipt. The state directory binds the dataset and workbook hashes. A completed state returns the existing workbook by GET only; an unfinished or uncertain create/write stops for inspection, never automatic replay. Do not change the state directory merely to evade an unfinished attempt. Report a Sheets failure accurately; CSV is an alternative only when the user chooses it. Appending to or replacing an existing workbook requires a separate request and conflict handling.
+Do not share the sheet, contact anyone or set up syncing. When the user later asks to add people or record progress, update the same sheet or file.
