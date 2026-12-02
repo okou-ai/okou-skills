@@ -33,7 +33,7 @@ You plan the beats; the bundled scripts write the PowerPoint XML or the HTML run
 | Key evidence that is hard to find, such as one row of a long table | Highlighted in the beat that talks about it | `highlight` |
 | The last step of a loop | Nudges the first step after it appears | `pulse` |
 
-**Parallel items: one beat or none?** Give them one beat when they are the slide's main content and the presenter introduces them after the title; a title-first moment is fine here. Let them arrive with the slide when they are context, such as an agenda or an overview.
+**Parallel items: one beat or none?** Give them one beat when they are the slide's main content and the presenter introduces them after the title. Let them arrive with the slide when they are context, such as an agenda or an overview.
 
 **Charts.** A chart is evidence, so by default it arrives with its title. When comparing lengths is the point, let the bars grow instead. If the chart reads in an order, such as a legend that says "progress first, success second", give each series its own beat. Value labels can fade in with their bars.
 

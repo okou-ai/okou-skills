@@ -169,10 +169,20 @@ def main():
                         warns.append(f'slide {n} beat {k}: unit {unit} contains a placeholder and cannot be grouped; its shapes appear together instead')
                         for u in unit: items.append({'spid':u,'eff':umotion,'start':'with'}); unit_of[u]=u
                         continue
-                    g,contig,_=group_unit(root,[shapes[u] for u in unit],next_id,sw,sh)
-                    if not contig: warns.append(f'slide {n} beat {k}: unit {unit} is not adjacent in the shape order; grouping moves the shapes in between, which can change stacking and reading order. Prefer adjacent shapes, or check the order')
-                    for u in unit: unit_of[u]=str(next_id)
-                    items.append({'spid':str(next_id),'eff':umotion,'start':'with'}); next_id+=1
+                    # Group only runs of adjacent shapes, so no shape outside the unit is moved
+                    # (moving shapes would change stacking and reading order). The runs appear together.
+                    kids=list(sp_tree(root)); pos={u:kids.index(shapes[u]) for u in unit}; runs=[]
+                    for u in sorted(unit,key=pos.get):
+                        if runs and pos[u]==pos[runs[-1][-1]]+1: runs[-1].append(u)
+                        else: runs.append([u])
+                    if len(runs)>1: warns.append(f'slide {n} beat {k}: unit {unit} is not adjacent in the shape order; its {len(runs)} adjacent parts are grouped separately and appear together, so nothing is reordered')
+                    for run in runs:
+                        if len(run)>1:
+                            group_unit(root,[shapes[u] for u in run],next_id,sw,sh)
+                            for u in run: unit_of[u]=str(next_id)
+                            items.append({'spid':str(next_id),'eff':umotion,'start':'with'}); next_id+=1
+                        else:
+                            unit_of[run[0]]=run[0]; items.append({'spid':run[0],'eff':umotion,'start':'with'})
                 else:
                     unit_of[unit[0]]=unit[0]; items.append({'spid':unit[0],'eff':umotion,'start':'with'})
             extra=0
