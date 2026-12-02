@@ -57,8 +57,11 @@ for i, sl in enumerate(slides, 1):
             sel = f'{path} > {step(k)}'
             txt = all_text(k)
             blocks = sum(1 for c in k.kids if c.tag not in INLINE and c.tag not in ('script', 'style'))
-            own = k.tag in ('img', 'svg', 'table', 'canvas', 'video', 'figure', 'tr', 'li') or txt
+            style = (k.attrs.get('style') or '').replace(' ', '')
+            bar = not txt and 'background' in style and re.search(r'(^|;)(width|height):[\d.]+%', style)
+            own = k.tag in ('img', 'svg', 'table', 'canvas', 'video', 'figure', 'tr', 'li') or txt or bar
             note = f' [{blocks} blocks]' if blocks > 1 else ''
+            if bar: txt = ''; note = f" [bar {re.search(r'(?:width|height):([\d.]+%)', style).group(1)}]"
             if own: lines.append(f"{'  ' * depth}- `{sel}`{note}  {('“' + txt[:70] + '”') if txt else '[' + k.tag + ']'}")
             if depth < 7 and k.tag not in ('svg', 'p', 'h1', 'h2', 'h3', 'h4'): walk(k, sel, depth + 1)
     walk(sl, ':scope', 0)

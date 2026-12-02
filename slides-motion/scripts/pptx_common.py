@@ -9,7 +9,7 @@ NS={'p':'http://schemas.openxmlformats.org/presentationml/2006/main',
 P='{%s}'%NS['p']; A='{%s}'%NS['a']
 SHAPE_TAGS=('sp','grpSp','graphicFrame','pic','cxnSp')
 W,H=1600,900   # all pixel boxes are expressed on a 1600x900 canvas
-META_NAME=re.compile(r'page[-_ ]?num|slide ?number|footnote|footer|source|logo|date',re.I)
+META_NAME=re.compile(r'page[-_ ]?num|slide ?number|footnote|footer|source|logo',re.I)
 META_PH={'sldNum','ftr','dt'}
 TITLE_PH={'title','ctrTitle'}
 

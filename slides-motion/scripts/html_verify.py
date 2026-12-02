@@ -40,7 +40,8 @@ for _ in range(40):
     time.sleep(0.5)
 if not isinstance(ready, dict) or not ready.get('ready'): problems.append(f'runtime did not start: {ready}')
 else:
-    planned = {s['slide']: len(s.get('beats', [])) for s in plan.get('slides', [])}
+    visual = lambda b: b.get('show') or b.get('highlight') or b.get('pulse')
+    planned = {s['slide']: sum(1 for b in s.get('beats', []) if visual(b)) for s in plan.get('slides', [])}   # narration-only beats need no click
     total = ev('JSON.stringify(HTMLSlidesMotion.state)')['totalPages']
     for page in range(1, total + 1):
         st = ev(f'HTMLSlidesMotion.goTo({page}); JSON.stringify(HTMLSlidesMotion.state)')
@@ -49,7 +50,12 @@ else:
             st = ev('HTMLSlidesMotion.next(); JSON.stringify(HTMLSlidesMotion.state)')
             if st['page'] != page or st['step'] != k: problems.append(f'slide {page}: expected beat {k}, got page {st["page"]} step {st["step"]}')
         if st['hidden']: problems.append(f'slide {page}: {st["hidden"]} element(s) still hidden after the last beat')
-        if st['beats']: subprocess.run(S + ['screenshot', f'{rep}/final-{page:03d}.png'], capture_output=True)
+        if st['beats']:
+            for _ in range(30):   # let every animation finish before capturing the final state
+                if ev('JSON.stringify(HTMLSlidesMotion.state)').get('running', 0) == 0: break
+                time.sleep(0.1)
+            time.sleep(0.2)
+            subprocess.run(S + ['screenshot', f'{rep}/final-{page:03d}.png'], capture_output=True)
     err = ev('JSON.stringify(document.documentElement.dataset.hsmError || null)')
     if err: problems.append(f'runtime error: {err}')
 subprocess.run(S + ['close'], capture_output=True)

@@ -150,6 +150,10 @@ def main():
             if b.get('motion','fade') not in ('fade','rise','grow'): errors.append(f'slide {n} beat {k}: motion must be fade, rise or grow'); continue
             items=[]; units_read=0
             for unit in b.get('show',[]):
+                umotion=b.get('motion','fade')
+                if isinstance(unit,dict):   # {"ids": [...], "motion": "fade"} overrides the beat's motion for this unit
+                    umotion=unit.get('motion',umotion); unit=unit.get('ids',[])
+                    if umotion not in ('fade','rise','grow'): errors.append(f'slide {n} beat {k}: motion must be fade, rise or grow'); continue
                 unit=[str(u) for u in (unit if isinstance(unit,list) else [unit])]
                 bad=[u for u in unit if u not in shapes]
                 if bad: errors.append(f'slide {n} beat {k}: no top-level shape {bad}; use ids from inventory.md'); continue
@@ -163,14 +167,14 @@ def main():
                 if len(unit)>1:
                     if any(ph_type(shapes[u]) for u in unit):
                         warns.append(f'slide {n} beat {k}: unit {unit} contains a placeholder and cannot be grouped; its shapes appear together instead')
-                        for u in unit: items.append({'spid':u,'eff':b.get('motion','fade'),'start':'with'}); unit_of[u]=u
+                        for u in unit: items.append({'spid':u,'eff':umotion,'start':'with'}); unit_of[u]=u
                         continue
                     g,contig,_=group_unit(root,[shapes[u] for u in unit],next_id,sw,sh)
                     if not contig: warns.append(f'slide {n} beat {k}: unit {unit} is not contiguous in z-order; grouping may change the stacking of shapes in between')
                     for u in unit: unit_of[u]=str(next_id)
-                    items.append({'spid':str(next_id),'eff':b.get('motion','fade'),'start':'with'}); next_id+=1
+                    items.append({'spid':str(next_id),'eff':umotion,'start':'with'}); next_id+=1
                 else:
-                    unit_of[unit[0]]=unit[0]; items.append({'spid':unit[0],'eff':b.get('motion','fade'),'start':'with'})
+                    unit_of[unit[0]]=unit[0]; items.append({'spid':unit[0],'eff':umotion,'start':'with'})
             extra=0
             if b.get('highlight'):
                 box=add_highlight(root,b['highlight'],next_id,sw,sh,bg); report['overlays'].append({'slide':n,'box':box})
@@ -179,7 +183,9 @@ def main():
                 pid=unit_of.get(str(b['pulse']),str(b['pulse']))
                 if pid not in unit_of.values() and pid not in shapes: errors.append(f'slide {n} beat {k}: pulse target {b["pulse"]} not found')
                 else: items.append({'spid':pid,'eff':'pulse','start':'after','delay':150}); extra=0.6
-            if items: items[0]['start']='click'
+            if not items:   # narration only: the segment talks about what is already on screen, so no click
+                sched.append({'label':b.get('label',''),'hold':hold_for(0,b.get('say'),0),'targets':[],'narration_only':True}); continue
+            items[0]['start']='click'
             beats_items.append(items)
             sched.append({'label':b.get('label',''),'hold':hold_for(units_read,b.get('say'),extra),'targets':[i['spid'] for i in items]})
         kinds={shape_id(e):etree.QName(e).localname for e in top_shapes(root)}
@@ -192,16 +198,23 @@ def main():
         entry_units=sum(read_units(text_of(e)) for i,e in shapes.items() if i not in seen and not is_meta(e))
         report['slides'].append({'slide':n,'transition':tr,'entry_hold':hold_for(entry_units,s.get('entry_say'),0),'beats':sched})
         if plan.get('write_notes') and (s.get('entry_say') or any(b.get('say') for b in s.get('beats',[]))):
-            lines=([s['entry_say']] if s.get('entry_say') else [])+[f"[click {k}] {b['say']}" for k,b in enumerate(s.get('beats',[]),1) if b.get('say')]
+            lines=[s['entry_say']] if s.get('entry_say') else []; click=0
+            for b in s.get('beats',[]):
+                if not b.get('say') and not (b.get('show') or b.get('highlight') or b.get('pulse')): continue
+                if b.get('show') or b.get('highlight') or b.get('pulse'):
+                    click+=1
+                    if b.get('say'): lines.append(f"[click {click}] {b['say']}")
+                elif b.get('say'): lines.append(b['say'])
             if not write_notes(z,files,part,lines): warns.append(f'slide {n} has no notes page; script not written')
-        labels='; '.join(b.get('label','') for b in s.get('beats',[])) or 'all at once'
-        summary.append(f"| {n} {s.get('claim','')} | {len(s.get('beats',[]))} | {labels} |")
+        visual=lambda b: b.get('show') or b.get('highlight') or b.get('pulse')
+        labels='; '.join(b.get('label','')+('' if visual(b) else ' (narration only)') for b in s.get('beats',[])) or 'all at once'
+        summary.append(f"| {n} {s.get('claim','')} | {sum(1 for b in s.get('beats',[]) if visual(b))} | {labels} |")
     if errors:
         print('Plan errors; fix motion-plan.json and run again:'); [print(' -',e) for e in errors]; sys.exit(1)
     with zipfile.ZipFile(a.dst,'w',zipfile.ZIP_DEFLATED) as out:
         for info in z.infolist(): out.writestr(info,files.get(info.filename) or z.read(info.filename))
     tot=sum(s['entry_hold']+0.5+sum(b['hold'] for b in s['beats']) for s in report['slides'])
-    report['total_seconds']=round(tot,1); report['clicks']=sum(len(s['beats']) for s in report['slides'])
+    report['total_seconds']=round(tot,1); report['clicks']=sum(1 for s in report['slides'] for b in s['beats'] if not b.get('narration_only'))
     if a.report: json.dump(report,open(a.report,'w'),ensure_ascii=False,indent=1)
     if a.summary: open(a.summary,'w').write('\n'.join(summary)+'\n')
     print(f"OK {a.dst}: {report['clicks']} clicks")

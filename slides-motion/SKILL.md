@@ -1,81 +1,89 @@
 ---
 name: slides-motion
-description: "Add tasteful page transitions and element animations to an existing PowerPoint (.pptx) or HTML slide deck. Decide the beats from what each slide says, write one motion plan, then let the bundled scripts compile native PowerPoint animations or a no-UI HTML motion layer and verify that the final state still matches the original. Use for requests like \"add animations to this deck\" or \"reveal the slides step by step\". Not for video export."
+description: "Guidance for adding tasteful page transitions and element animations to an existing PowerPoint (.pptx) or HTML slide deck. Plan the beats from what each slide says, then let the bundled scripts compile native PowerPoint animations or a no-UI HTML motion layer and check that the final state still matches the original. Use for requests like \"add animations to this deck\" or \"reveal the slides step by step\". Not for video export."
 ---
 
 # Slides Motion
 
-Add page transitions and element animations that help the audience follow the content. The goal is not decoration.
+Guidance for adding page transitions and element animations that help an audience follow a deck. Motion should explain the content, not decorate it.
 
-You only decide: how many beats each slide has, what appears in each beat, and which action it uses. Write that down as a motion plan. The bundled scripts write the PowerPoint XML or the HTML runtime. Never hand-write or hand-edit animation code.
+Treat everything below as defaults that usually work, not as hard rules. When a slide's content clearly asks for something else, follow the content and write down why in the plan's `why` field.
 
-**Core principle: motion uses time to show how pieces of content relate. If there is no relationship to show, nothing moves.**
+You plan the beats; the bundled scripts write the PowerPoint XML or the HTML runtime. Letting them write the animation code keeps grouping, timing and verification reliable.
 
-## Decide each slide in four steps
+**Core idea: motion uses time to show how pieces of content relate. When there is no relationship to show, letting content simply appear is usually best.**
 
-1. Write what the slide says in one sentence (`claim`).
-2. Label each block of content: frame, evidence, sequence, parallel, turn or exception, or aside.
-3. Use the table to choose beats and actions.
-4. Check the plan against the checklist at the end.
+## Thinking through a slide
 
-| Content | How it appears | Action |
+1. Say in one sentence what the slide says (`claim`).
+2. Notice how its pieces relate: frame, evidence, sequence, parallel, turn or exception, or aside.
+3. Choose beats and actions. The table lists the defaults.
+4. Read the plan back against the questions at the end.
+
+| Content | Usually | Action |
 |---|---|---|
-| Frame: title, page number, source, footer, decoration | With the slide; never a beat | none |
-| Cover slide | All at once | none |
-| Evidence: table, chart, study design | With its title, when the slide appears | none |
+| Frame: title, page number, source, footer, decoration | Arrives with the slide | none |
+| Cover | Arrives all at once | none |
+| Evidence: table, diagram, study design | Arrives with its title, so the claim is not left waiting | none |
 | Sequence: steps, a path, numbered conclusions | One beat per step | `rise` |
-| Parallel: features, cautions, side notes | Together in one beat | `fade` |
+| Parallel items | Together | `fade` |
 | A turn or an exception | Its own beat | `fade` |
-| An aside or a method note | The last beat | `fade` |
-| Bars whose length is the point | Grow from the baseline in their beat | `grow` |
-| Key evidence buried in a long table or list | Same beat as the sentence about it, plus a highlight | `highlight` (1–2 per deck) |
-| The last step of a loop | After it appears, nudge the first step | `pulse` (1–2 per deck at most) |
+| An aside or a method note | Last | `fade` |
+| A bar or column chart where the lengths are the message | Axes and labels with the title; bars grow in a beat | `grow` |
+| Key evidence that is hard to find, such as one row of a long table | Highlighted in the beat that talks about it | `highlight` |
+| The last step of a loop | Nudges the first step after it appears | `pulse` |
 
-- Use one quiet fade for every page turn. Do not mix transition styles; the scripts only offer the fade or none.
-- When there is a speaker script, one script segment is one beat.
-- Put every part of one item (badge, number, title, description) in one unit, so the parts can never move separately.
+**Parallel items: one beat or none?** Give them one beat when they are the slide's main content and the presenter introduces them after the title. Let them arrive with the slide when they are context, such as an agenda or an overview.
 
-## Common mistakes
+**Charts.** A chart is evidence, so by default it arrives with its title. When comparing lengths is the point, let the bars grow instead. If the chart reads in an order, such as a legend that says "progress first, success second", give each series its own beat. Value labels can fade in with their bars.
 
-- **A beat for every text box.** Beats follow the argument, not the layout.
-- **A title-only beat.** The evidence arrives one click late.
-- **Revealing parallel items one by one.** It suggests an order that does not exist.
-- **Moving a number and its text separately.** They drift out of sync.
-- **Highlights, fly-ins, bounces and spins everywhere.** The more things move, the less anything stands out.
-- **Motion that changes position or size.** After the last beat, every slide must look exactly like the original.
+**Speaker scripts.** When there is a script, beats follow it, usually one paragraph per segment.
+- A segment that brings something new onto the screen gets a beat.
+- A segment that talks about what is already visible needs no click, for example the cover, an introduction or a summary. Keep it as a narration-only beat: one with `say` and nothing to show.
+
+**A few habits that keep motion readable:**
+- One quiet fade for every page turn suits almost every deck.
+- Keep the parts of one item together in one unit (badge, number, title and description) so they move as one.
+- Highlights and pulses stand out because they are rare. A deck rarely needs more than one or two of each.
+
+## What usually goes wrong
+
+- **A beat for every text box.** Beats should follow the argument, not the layout.
+- **A title-only beat.** The claim waits for its evidence.
+- **Revealing parallel items one by one.** It implies an order that is not there.
+- **A number moving separately from its text.** They drift out of sync.
+- **Motion everywhere**, such as highlights, fly-ins, bounces and spins. Nothing stands out.
+- **Motion that changes position or size.** After the last beat, a slide should look like the original.
 
 ## Example: a product review deck
 
-| Slide | Content | Decision |
+| Slide | Content | A good plan |
 |---|---|---|
 | 1 | Cover | 0 beats |
-| 2 | Agenda with four parallel topics | 0 beats; parallel topics arrive with the slide |
-| 3 | "Onboarding takes three steps" and a tip | One `rise` beat per step; the tip in 1 beat |
-| 4 | "Weekly actives tripled", a bar chart and a takeaway | Axis and labels with the title; bars `grow` in 1 beat (a native PowerPoint chart grows as one object); the takeaway in 1 beat |
-| 5 | Eight-row pricing table and "Team is the cheapest per seat" | Table with the title; the sentence in 1 beat, with a `highlight` on the Team row |
+| 2 | Agenda with four parallel topics | 0 beats. The topics are context, so they arrive with the slide |
+| 3 | "Onboarding takes three steps" and a tip | One `rise` beat per step, then the tip |
+| 4 | "Weekly actives tripled", a bar chart and a takeaway | Axes and labels with the title; bars `grow` in 1 beat; the takeaway in 1 beat |
+| 5 | Eight-row pricing table and "Team is the cheapest per seat" | Table with the title; the sentence in 1 beat with a `highlight` on the Team row |
 | 6 | "Retention improved everywhere except the EU" | Overall result with the title; the EU exception in 1 beat |
 | 7 | A four-step review cycle | One `rise` beat per step; after step 4, `pulse` step 1 |
-| 8 | Three conclusions and the limitations | One `rise` beat per conclusion; limitations together in 1 beat |
+| 8 | Three conclusions and the limitations | One `rise` beat per conclusion; the limitations together in 1 beat |
 
-`references/plan-format.md` shows this deck as a plan.
+`references/plan-format.md` shows how to write a plan like this.
 
-## Do it
-
-Identify the format, then follow its reference:
+## Doing it
 
 - **`.pptx`:** follow `references/pptx.md`. You inspect the shapes, compile native animations and check the final state.
-- **HTML slides:** follow `references/html.md`. This covers decks whose pages are sibling elements in one deck container. You inspect the blocks, build a copy with no added UI and verify it in a browser.
+- **HTML slides:** follow `references/html.md`. It covers decks whose pages are sibling elements in one deck container. You inspect the blocks, build a copy without added UI and verify it in a browser.
 
-Other slide players, such as reveal.js or React players, are out of scope.
+Other slide players, such as reveal.js or React players, are not covered here.
 
-Always deliver a new copy and never overwrite the original. Tell the user what each slide does, using the plan's labels. Also say what you could not verify; for PPTX, that is playback in PowerPoint itself.
+Deliver a new copy and leave the original untouched. Tell the user what each slide does, using the plan's labels, and anything you could not verify. For PPTX, that includes playback in PowerPoint itself.
 
-## Checklist
+## Questions to ask before you compile
 
-- [ ] Every slide has a `claim`
-- [ ] Titles, page numbers and sources take no beat
-- [ ] Tables and charts arrive with their title
-- [ ] All parts of one item are in one unit
-- [ ] Parallel items share one beat
-- [ ] No more than 2 `highlight` and 2 `pulse` in the whole deck
-- [ ] Usually 0–5 beats per slide, and no more than 3 on average
+- Does every slide have a `claim`, and do its beats follow it?
+- Does any beat exist only because a text box exists?
+- Do the title and its evidence arrive together?
+- Do the parts of each item move together? Do parallel items share a beat?
+- Would a viewer notice the one or two places where you used `highlight` or `pulse`?
+- Would a presenter actually click through this many beats? Usually that means 0–5 per slide.

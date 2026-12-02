@@ -90,6 +90,17 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual([(g['selector'], g['step'], g['effect']) for g in config['groups']], [('h1', 1, 'rise'), ('p', 2, 'fade')])
         self.assertEqual([(a['kind'], a['step']) for a in config['accents']], [('highlight', 2), ('pulse', 2)])
 
+    def test_narration_only_beats_take_no_click_and_targets_can_override_motion(self):
+        plan = self.base / 'plan.json'
+        plan.write_text(json.dumps({'slides': [{'slide': 1, 'beats': [
+            {'say': 'Introduce the slide first.'},
+            {'show': ['h1', {'selector': 'p', 'motion': 'fade'}], 'motion': 'grow'}]}]}))
+        run = self.run_builder('--plan', str(plan))
+        self.assertEqual(run.returncode, 0, run.stderr)
+        html = (self.output / 'index.html').read_text()
+        config = json.loads(html.split('<script type="application/json" data-hsm-config>')[1].split('</script>')[0])
+        self.assertEqual([(g['selector'], g['step'], g['effect']) for g in config['groups']], [('h1', 1, 'grow'), ('p', 1, 'fade')])
+
     def test_plan_without_beats_adds_no_element_motion(self):
         run = self.run_builder()
         self.assertEqual(run.returncode, 0, run.stderr)

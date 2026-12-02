@@ -19,12 +19,13 @@ for n,part in enumerate(slide_paths(z),1):
         if kind=='grpSp': d['children']=[shape_name(c) for c in e if etree.QName(c).localname in SHAPE_TAGS]
         if kind=='graphicFrame' and e.find('.//a:tbl',NS) is not None: d['table_rows']=[' | '.join(r['cells']) for r in table_rows(e)]
         shapes.append(d)
-    notes=''
+    notes=[]
     np_=notes_path(z,part)
     if np_:
         nr=etree.fromstring(z.read(np_))
         for sp in nr.iter(P+'sp'):
-            if ph_type(sp)=='body': notes=text_of(sp)
+            if ph_type(sp)=='body':   # keep paragraph boundaries: each paragraph is a candidate script segment
+                notes=[t for t in (''.join((r.text or '') for r in p_.iter(A+'t')).strip() for p_ in sp.iter(A+'p')) if t]
     slides.append({'slide':n,'part':part,'renumbered':dups,'bg':slide_bg(root),'has_animation':root.find('p:timing',NS) is not None,
                    'has_transition':root.find('.//p:transition',NS) is not None,'notes':notes,'shapes':shapes})
 json.dump({'slide_size_emu':[sw,sh],'canvas':[W,H],'slides':slides},open(f'{a.out}/inventory.json','w'),ensure_ascii=False,indent=1)
@@ -37,7 +38,9 @@ with open(f'{a.out}/inventory.md','w') as f:
             tag=(' meta' if d['meta'] else '')+(f" ph={d['ph']}" if d['ph'] else '')
             f.write(f"| {d['id']} | {d['kind']}{tag} | {d['name'][:28]} | {','.join(str(round(v)) for v in d['box']) if d['box'] else '-'} | {d['units']} | {d['text'][:110].replace('|','/')} |\n")
             for i,r in enumerate(d.get('table_rows',[])): f.write(f"|  | row {i} | | | | {r[:110].replace('|','/')} |\n")
-        if s['notes']: f.write(f"\nnotes: {s['notes'][:300]}\n")
+        if s['notes']:
+            f.write('\nnotes (one line per paragraph):\n')
+            for i,t in enumerate(s['notes'],1): f.write(f'  {i}. {t}\n')
         f.write('\n')
 if a.pages:
     from PIL import Image, ImageDraw, ImageFont

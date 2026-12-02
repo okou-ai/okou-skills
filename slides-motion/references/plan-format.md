@@ -38,7 +38,8 @@ PPTX and HTML use the same plan. Only the way you point at content differs.
 **Each slide**
 - `slide`: the 1-based page number.
 - `claim`: one sentence saying what the slide says. Required.
-- `beats`: one entry per click. Content that is in no beat arrives with the slide. A slide with no beats appears all at once.
+- `beats`: usually one entry per click. Content that is in no beat arrives with the slide. A slide with no beats appears all at once.
+- `entry_say` (optional): what the presenter says when the slide appears.
 
 **Each beat**
 - `show`: the targets that appear together in this beat.
@@ -46,15 +47,27 @@ PPTX and HTML use the same plan. Only the way you point at content differs.
 - `label` and `why`: short notes that the user sees in the summary.
 - `highlight` (optional): marks key evidence in the same beat.
 - `pulse` (optional): nudges one target after this beat appears.
-- `say` (optional): the script segment for this beat.
+- `say` (optional): the script segment for this beat. A beat with only `say` and nothing to show is narration only: it needs no click, and the scripts skip it.
 
 ## Targets
 
 | | PPTX | HTML |
 |---|---|---|
-| A unit in `show` | A shape id from `inventory.md`, or a list of ids. A list becomes one grouped object. | A selector from `inventory-html.md`. Every match appears together. Use `{"selector": "...", "count": 2}` to pin the number of matches. |
+| A unit in `show` | A shape id from `inventory.md`, or a list of ids. A list becomes one grouped object. `{"ids": [...], "motion": "fade"}` gives this unit its own action. | A selector from `inventory-html.md`. Every match appears together. Use `{"selector": "...", "count": 2}` to pin the number of matches, and add `"motion"` to give this target its own action. |
 | `highlight` | `{"table": "<id>", "rows": ["text in the row"]}`, or `{"box": [x, y, w, h]}` on a 1600×900 canvas. Optional: `"color": "FFD34D"`, `"alpha": 30`. | A selector, or `{"selector": "...", "count": 2, "color": "rgba(255,211,77,.35)"}`. Target whole rows or blocks. |
 | `pulse` | A shape id, or any member of a unit | A selector |
+
+### A chart that reads in order (HTML)
+
+Bars grow while their value labels fade in, one beat per series:
+
+```json
+{"show": [{"selector": ":scope … > div > div:nth-child(2) > div:nth-child(1) > div:nth-child(1)", "count": 6},
+          {"selector": ":scope … > div > div:nth-child(2) > div:nth-child(1) > span", "count": 6, "motion": "fade"}],
+ "motion": "grow", "label": "Progress rate first"}
+```
+
+To select one series across all rows, drop the `:nth-child(...)` from the step that changes from row to row. Then pin `count`.
 
 HTML plans also take an optional `"html"` object. Its defaults are:
 

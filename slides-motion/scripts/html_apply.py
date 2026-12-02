@@ -50,7 +50,9 @@ def target(value, where):
     if isinstance(value, dict) and isinstance(value.get('selector'), str) and value['selector'].strip():
         if 'count' in value and (type(value['count']) is not int or value['count'] < 1):
             raise ValueError(f'{where}: count must be a positive integer')
-        return {k: value[k] for k in ('selector', 'count', 'color') if k in value}
+        if 'motion' in value and value['motion'] not in MOTIONS:
+            raise ValueError(f'{where}: motion must be fade, rise or grow')
+        return {k: value[k] for k in ('selector', 'count', 'color', 'motion') if k in value}
     raise ValueError(f'{where}: expected a CSS selector or an object with "selector"')
 
 
@@ -80,9 +82,11 @@ def to_runtime(plan):
             if motion not in MOTIONS:
                 raise ValueError(f'{where}: motion must be fade, rise or grow')
             if not beat.get('show') and not beat.get('highlight') and not beat.get('pulse'):
-                raise ValueError(f'{where}: a beat must show, highlight or pulse something')
+                continue   # narration only: nothing new appears, so no click
+            k = step = sum(1 for b in slide['beats'][:k] if b.get('show') or b.get('highlight') or b.get('pulse'))
             for item in beat.get('show', []):
-                config['groups'].append({'page': page, 'step': k, 'effect': motion, **target(item, where)})
+                spec = target(item, where)
+                config['groups'].append({'page': page, 'step': step, 'effect': spec.pop('motion', motion), **spec})
             if beat.get('highlight'):
                 config['accents'].append({'page': page, 'step': k, 'kind': 'highlight', 'delay': 300, **target(beat['highlight'], where)})
             if beat.get('pulse'):
