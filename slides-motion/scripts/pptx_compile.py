@@ -207,7 +207,7 @@ def main():
                 elif b.get('say'): lines.append(b['say'])
             if not write_notes(z,files,part,lines): warns.append(f'slide {n} has no notes page; script not written')
         visual=lambda b: b.get('show') or b.get('highlight') or b.get('pulse')
-        labels='; '.join(b.get('label','')+(f" ({b['why']})" if b.get('why') else '')+('' if visual(b) else ' [narration only]') for b in s.get('beats',[])) or 'all at once'
+        labels='; '.join(b.get('label','')+('' if visual(b) else ' [narration only]') for b in s.get('beats',[])) or 'all at once'
         summary.append(f"| {n} {s.get('claim','')} | {sum(1 for b in s.get('beats',[]) if visual(b))} | {labels} |")
     if errors:
         print('Plan errors; fix motion-plan.json and run again:'); [print(' -',e) for e in errors]; sys.exit(1)

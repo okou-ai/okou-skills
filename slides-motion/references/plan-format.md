@@ -44,7 +44,8 @@ PPTX and HTML use the same plan. Only the way you point at content differs.
 **Each beat**
 - `show`: the targets that appear together in this beat.
 - `motion`: `fade` (default), `rise` or `grow`.
-- `label` and `why`: short notes. Both appear in the generated summary, so write `why` as the reason a viewer would care.
+- `label`: a short name for the beat. It appears in the generated summary.
+- `why`: the reason for this beat. It is for your own reasoning and for review, and it does not appear in the summary.
 - `highlight` (optional): marks key evidence in the same beat.
 - `pulse` (optional): nudges one target after this beat appears.
 - `say` (optional): the script segment for this beat. A beat with only `say` and nothing to show is narration only: it needs no click, and the scripts skip it.
