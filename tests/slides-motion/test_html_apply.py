@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """html_apply.py: deterministic valid/invalid-input tests; no browser or network required.
-run: python3 -m unittest discover -s slides-motion/tests"""
+run: python3 -m unittest discover -s tests/slides-motion"""
 import json
 import subprocess
 import sys
@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'html_apply.py'
+SCRIPT = Path(__file__).resolve().parents[2] / 'slides-motion' / 'scripts' / 'html_apply.py'
 HTML = '''<!doctype html><html><head><title>Fixture</title></head><body>
 <div class="deck"><!-- BEGIN SLIDES --><div class="slide"><div class="stage"><div class="fit"><h1>Original title</h1><p>Original value: 70.0%</p></div></div></div><!-- END SLIDES --></div>
 <script data-deck-navigation>window.oldNavigation = true;</script></body></html>'''

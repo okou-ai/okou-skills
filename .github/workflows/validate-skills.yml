@@ -8,6 +8,7 @@ on:
       - "office/**"
       - "extract-template/**"
       - "slides-motion/**"
+      - "tests/slides-motion/**"
       - ".github/workflows/validate-skills.yml"
   push:
     branches:
@@ -18,6 +19,7 @@ on:
       - "office/**"
       - "extract-template/**"
       - "slides-motion/**"
+      - "tests/slides-motion/**"
       - ".github/workflows/validate-skills.yml"
 
 jobs:
@@ -145,7 +147,7 @@ jobs:
         run: python3 -m unittest discover -s people-search/tests -v
       - name: Slides motion tests
         run: |
-          python3 -m unittest discover -s slides-motion/tests -v
+          python3 -m unittest discover -s tests/slides-motion -v
           node --check slides-motion/templates/motion.js
           python3 -m compileall -q slides-motion/scripts
 
