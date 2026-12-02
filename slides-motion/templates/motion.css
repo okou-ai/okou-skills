@@ -1,0 +1,42 @@
+/* Headless enhancement: no controls, no reserved viewport space. */
+html.hsm-ready .hsm-managed { scrollbar-width: none; overscroll-behavior: contain; }
+html.hsm-ready .hsm-managed::-webkit-scrollbar { display: none; }
+html.hsm-ready .hsm-mark {
+  background-image: linear-gradient(var(--hsm-mark), var(--hsm-mark)) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100%;
+}
+html.hsm-ready .hsm-hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+@media print {
+  @page { size: __PRINT_WIDTH__px __PRINT_HEIGHT__px; margin: 0; }
+  html.hsm-ready, html.hsm-ready body { overflow: visible !important; background: white; }
+  html.hsm-ready .hsm-managed {
+    position: static !important;
+    height: auto !important;
+    width: __PRINT_WIDTH__px !important;
+    overflow: visible !important;
+    scroll-snap-type: none !important;
+  }
+  html.hsm-ready .hsm-slide {
+    width: __PRINT_WIDTH__px !important;
+    height: __PRINT_HEIGHT__px !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  html.hsm-ready .hsm-slide:last-child { break-after: auto; page-break-after: auto; }
+  html.hsm-ready .hsm-stage { width: __PRINT_WIDTH__px !important; height: __PRINT_HEIGHT__px !important; }
+  html.hsm-ready .hsm-mark {
+  background-image: linear-gradient(var(--hsm-mark), var(--hsm-mark)) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100%;
+}
+html.hsm-ready .hsm-hidden { opacity: 1 !important; visibility: visible !important; }
+  html.hsm-ready [data-hsm], html.hsm-ready .hsm-stage {
+    animation: none !important;
+    transition: none !important;
+  }
+}
