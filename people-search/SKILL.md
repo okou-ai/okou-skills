@@ -13,9 +13,9 @@ Find the people who meet the user's requirements, as many as public evidence sup
 Choose based on the user's goal and expected breadth of results, not a fixed headcount.
 
 - **Single agent**: for a focused search or a small set of people, including named-person lookups and verifying or enriching a given list. Follow [How to work](#how-to-work). Also use this mode when subagents are unavailable.
-- **Team search**: when the user expects a larger set of matching people or broader coverage, and subagents are available (check with `okou subagent list`). Two finders search different routes at the same time, and profilers add profiles as people are found.
+- **Team search**: when the user expects a larger set of matching people or broader coverage, and subagents are available (check with `okou subagent list`). Two finders search different routes at the same time; the list is delivered without profiles, and profilers then write profiles only for the people the user picks.
 
-Both follow How to work, Tools, Profiles, Contacts and Deliver below.
+Both follow How to work, Tools, Profiles, Contacts and Deliver below. Both deliver in two steps: first the people and why they match, then profiles and contacts for the people the user chooses.
 
 ## Team search
 
@@ -29,12 +29,22 @@ You coordinate. A script makes every handoff through files in a task folder, so 
    for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py; do curl -fsSL "$B/$f" -o "$D/${f#scripts/}"; done
    ```
 
-   Save the user's request verbatim to `$D/request.md`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
+   Save the user's request verbatim to `$D/request.md`. If the user asked for a number of people, write only that number to `$D/target.txt`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
 2. Choose two complementary starting routes with the route guide below and write them to `$D/routes.md` as two lines: `Finder 1: <route>` and `Finder 2: <route>`. Make each route concrete for this request: name the platforms, kinds of organizations, records or publications, languages and regions to start from.
-3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. Until you have delivered, do not search, read pages, agent output or the files in `$D`, edit them, or message the agents.
-4. Reply with the count and the table exactly as the script printed them, add one or two lines on coverage, and attach `$D/people-final.md` unchanged; it holds the numbered entries in the same order. If the user asked for a number, reply with that many rows from the top of the table and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone. End with the offer to manage the list from [Deliver](#deliver).
+3. Write the hard requirements to `$D/checks.json`, so each search result shows the finders which requirements it meets:
 
-After the delivery, answer questions about the delivered people directly. For more people, choose how to run again; if using Team search, start a new folder with `exclude.md`.
+   ```json
+   {"fields": [{"label": "Based in the UK", "field": "location", "any": ["United Kingdom", "UK", "England", "London"]}],
+    "requirements": [{"label": "Beauty content", "terms": "makeup|beauty|skincare|cosmetics"}]}
+   ```
+
+   Under `requirements`, give each hard requirement a short label and the words and phrases that show it, in the languages of the likely sources. Use `fields` only for a requirement that a profile field states (`location`, `title`, `company` or `language`) and list every spelling sources use: a result whose field contradicts all of them is hidden from the finders, so leave the field check out when the field may be worded differently.
+4. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE` or `WAVE`. The script starts the finders and stops them when the requested number is reached; without a number, after 10 minutes of searching once at least 5 people are found; at 20 minutes; or when both finders have covered their routes. It then prints the list and writes `$D/people-list.md`. When a requested number is not reached after 10 minutes, it prints the people found so far followed by `WAVE`: post that table as a progress update, say the search continues, and run the loop again. Until you have delivered, do not search, read pages, agent output or the files in `$D`, edit them, or message the agents.
+5. Deliver the list: reply with the count and the table exactly as the script printed them, and attach `$D/people-list.md` unchanged; it holds each person's evidence, the leads and the finders' coverage notes. If the user asked for a number, show that many rows and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone. End with one question: should you add profiles and contacts for all of them, the top few or the ones the user names, or keep searching? Base the advice on the coverage notes the script printed: name directions the finders did not reach, or say that new searches mostly returned people already found.
+6. When the user picks people to profile, run `for i in $(seq 1 30); do python3 "$D/tick.py" profile '<selection>' && break; sleep 20; done` until it prints `DONE`. `<selection>` is `all`, `top 5`, numbers from the delivered table such as `1,3,5-7`, or names separated by `;`. Up to 3 profilers write those people's profiles and contacts at the same time. Reply with the table as printed, attach `$D/people-final.md` unchanged, and end with the offer to manage the list from [Deliver](#deliver).
+7. When the user asks for more people, start a new folder: list everyone delivered in `exclude.md`, and begin the routes from the directions the coverage notes say were not reached.
+
+After the delivery, answer questions about the delivered people directly.
 
 Pick two routes that are likely to reach different people, and adapt them to the request:
 
@@ -52,7 +62,7 @@ Pick two routes that are likely to reach different people, and adapt them to the
 2. **Search and skim.** Work through each direction with the matching tool below. Skim titles, links and snippets first, and open full pages only for promising results.
 3. **Confirm and record.** Count a person only when public evidence shows each hard requirement is met, including requirements about their organization, such as which processes its systems cover; the person's own profile counts when it describes those systems or processes in their current role. A title, keyword or project announcement alone is not enough. Keep the link, a short quote, and the profile facts from the same page. Write each confirmed person to `people.md` as soon as you have them, and anyone with a requirement still unconfirmed as a lead with what is missing.
 4. **Keep going.** Use what you learn, such as co-authors, teammates and related organizations, to open new directions. Paid search tools bill per returned record, so request about 10 records first and page further only while the results stay relevant. Continue until every direction is covered or new searches mostly return people already in `people.md`, within the user's count, time and cost limits.
-5. **Deliver from `people.md`.** Keep every confirmed person unless the user set a count.
+5. **Deliver from `people.md` in two steps.** Once you have the requested number, or about 5–10 people for an open request, deliver them with role, organization and why they match, with links, before writing profiles. Then ask whether to add profiles and contacts for all of them, some of them, or to keep searching, and write profiles only for the people the user picks. Keep every confirmed person unless the user set a count.
 
 ## Tools
 
@@ -79,7 +89,8 @@ Take published professional contacts first: emails or phone numbers on papers, p
 
 ## Deliver
 
+- First deliver the people without profiles: a table with rank, name with role and organization, and why they match in one sentence with a link. After the user picks people to profile, deliver their entries as below.
 - Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, preferences met and evidence, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both.
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
 - When working on your own, before delivering, check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
-- After delivering a list of people, offer once to manage it as a Google Sheet in the user's Google Drive or as a CSV file. Only when the user replies that they want this, follow [Save results](references/save-results.md).
+- After the final delivery (the profiled list, or the first list when the user wants no profiles), offer once to manage it as a Google Sheet in the user's Google Drive or as a CSV file. Only when the user replies that they want this, follow [Save results](references/save-results.md).

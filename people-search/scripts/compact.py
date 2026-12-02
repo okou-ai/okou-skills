@@ -3,6 +3,10 @@
   python3 compact.py <saved file or ref> [--terms 'a|b']             short entries for a saved response
   python3 compact.py <saved file or ref> --item <n> [--terms 'a|b']  result n: the first 3,000 characters, or with --terms only the passages around those words
   python3 compact.py <saved file or ref> --item <n> --full           result n with all its text (up to 12,000 characters)
+  python3 compact.py confirm <saved file> --item <n> --finder <k> --why '<why>' --relevance <1-5> [--terms 'a|b'] [--name ..] [--role ..] [--affiliation ..] [--link <url>] [--also <file>:<n>]
+                                                                    record a confirmed person; the script copies name, role, links, excerpt and sources from the saved result
+  python3 compact.py lead <saved file> --item <n> --finder <k> --missing '<what is not shown yet>' [--name ..]
+Lists hide people already in candidates-*.jsonl, leads-*.jsonl or exclude.md, and, when checks.json exists, show for each result which requirement it meets.
 """
 import json, os, re, subprocess, sys
 NAME = ("fullName", "full_name", "name", "title", "channelName", "username", "handle")
@@ -145,6 +149,140 @@ def cost(d):
     a = p.get("amount") if isinstance(p, dict) else None
     return a.get("value") if isinstance(a, dict) else None
 
+R = os.path.dirname(os.path.abspath(__file__))
+PERSON = ("fullName", "full_name", "name", "channelName", "username", "handle")
+def nkey(s): return re.sub(r"[^\w]+", " ", (s or "").lower()).strip()
+def nurl(u): return re.sub(r"^https?://(www\.)?", "", (u or "").strip()).rstrip("/").lower()
+def is_person(r): return bool(r.get("fullName") or r.get("full_name") or r.get("firstName") or r.get("headline") or r.get("positions") or r.get("profileUrl") or r.get("linkedinUrl") or r.get("username") or r.get("handle") or r.get("channelName"))
+def person_name(r):
+    if r.get("firstName") and not first(r, PERSON): return f"{r.get('firstName')} {r.get('lastName') or ''}".strip()
+    return first(r, PERSON) if is_person(r) else ""
+def person_links(r):
+    return list(dict.fromkeys(str(r[k]) for k in LINK if isinstance(r.get(k), str) and r[k].startswith("http"))) if is_person(r) else []
+def listed():
+    """People already recorded or excluded: name -> (tag, affiliation words) and link -> tag."""
+    names, links = {}, {}
+    files = sorted(__import__("glob").glob(f"{R}/candidates-*.jsonl")) + sorted(__import__("glob").glob(f"{R}/leads-*.jsonl"))
+    for f in files:
+        tag = "listed" if "candidates-" in f else "lead"
+        for line in open(f, encoding="utf-8", errors="replace"):
+            try: x = json.loads(line)
+            except Exception: continue
+            if not isinstance(x, dict) or not x.get("name"): continue
+            names.setdefault(nkey(x["name"]), (tag, set(nkey(x.get("affiliation")).split())))
+            for u in (x.get("links") or []) + ([x.get("url")] if x.get("url") else []):
+                if isinstance(u, str) and u.strip(): links.setdefault(nurl(u), tag)
+    if os.path.exists(f"{R}/exclude.md"):
+        for line in open(f"{R}/exclude.md", encoding="utf-8", errors="replace"):
+            for u in re.findall(r"https?://[^\s)\]>|,]+", line): links.setdefault(nurl(u), "excluded")
+            nm = re.sub(r"https?://\S+", " ", line); nm = re.split(r"\s[—–|-]\s|[,(|]", re.sub(r"^[\s*#\-\d.]+", "", nm))[0].strip(" *")
+            if 2 < len(nm) < 60: names.setdefault(nkey(nm), ("excluded", set()))
+    return names, links
+def seen(r, names, links):
+    """'listed', 'excluded' or 'lead' when this result is a person already handled: same profile link, or same name and organization."""
+    hit = next((links[nurl(u)] for u in person_links(r) if nurl(u) in links), None)
+    if hit: return hit
+    nm = nkey(person_name(r))
+    if nm and nm in names:
+        tag, aff = names[nm]
+        org = set(nkey(" ".join(values(r, {"companyName", "company", "organization", "employer", "channelName"}) + roles(r, True))).split())
+        if tag == "excluded" or not aff or not org or aff & org: return tag
+    return None
+FIELDS = {"location": ("location", "country", "city", "region", "geo", "locality", "addressCountry", "countryCode", "state"),
+          "title": ("title", "headline", "position", "jobTitle", "currentTitle", "occupation"),
+          "company": ("company", "companyName", "organization", "employer"),
+          "language": ("language", "languages", "lang")}
+def checks():
+    try: return json.load(open(f"{R}/checks.json", encoding="utf-8"))
+    except Exception: return {}
+def values(x, keys, depth=0):
+    out = []
+    if depth > 4: return out
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k in keys and isinstance(v, (str, int, float)) and str(v).strip(): out.append(str(v))
+            elif isinstance(v, (dict, list)) and k not in NOISE: out += values(v, keys, depth + 1)
+    elif isinstance(x, list):
+        for v in x[:5]: out += values(v, keys, depth + 1)
+    return out
+def alltext(x, out=None, depth=0):
+    """Every text value of a result, including short bios and headlines, without links."""
+    out = [] if out is None else out
+    if depth > 6: return out
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k not in NOISE and not SKIP.search(k): alltext(v, out, depth + 1)
+    elif isinstance(x, list):
+        for v in x: alltext(v, out, depth + 1)
+    elif isinstance(x, str) and len(x.strip()) >= 3 and not re.match(r"https?://\S+$", x.strip()):
+        out.append(clean(x))
+    return out
+def marks(r, ck):
+    """One line per requirement in checks.json: ✓ with the field or passage, ✗ when a field contradicts it, ? when nothing shows it."""
+    lines, fails = [], []
+    for c in (ck.get("fields") or []) if is_person(r) else []:
+        vals = values(r, set(c.get("keys") or FIELDS.get(c.get("field"), ())))
+        ok = [v for v in vals if any(t.lower() in v.lower() for t in c.get("any") or [])]
+        if ok: lines.append(f"    {c.get('label')}: ✓ {short(ok[0], 80)}")
+        elif vals: lines.append(f"    {c.get('label')}: ✗ {short(vals[0], 80)}"); fails.append(f"{c.get('label')}: {short(vals[0], 40)}")
+        else: lines.append(f"    {c.get('label')}: ? not shown")
+    body = None
+    for c in ck.get("requirements") or []:
+        terms = [t.strip() for t in str(c.get("terms") or "").split("|") if t.strip()]
+        if not terms: continue
+        body = body if body is not None else " … ".join(dict.fromkeys(alltext(r)))
+        w = windows(body, re.compile("|".join(re.escape(t) for t in terms), re.I), 110, 1)
+        lines.append(f"    {c.get('label')}: " + (f"✓ {w}" if w else "? not shown"))
+    return lines, fails
+def remember(path, item, r):
+    with open(f"{R}/viewed.tsv", "a", encoding="utf-8") as o: o.write(f"{path}\t{item}\t{person_name(r)}\n")
+def viewed():
+    out = set()
+    if os.path.exists(f"{R}/viewed.tsv"):
+        for line in open(f"{R}/viewed.tsv", encoding="utf-8", errors="replace"):
+            p = line.rstrip("\n").split("\t")
+            if len(p) >= 3 and p[2]: out.add(nkey(p[2]))
+    return out
+def load(path):
+    try: return records(json.loads(open(path, encoding="utf-8", errors="replace").read()))
+    except Exception: return []
+def excerpt(r, rx):
+    if rx:
+        w = windows(" … ".join(dict.fromkeys(alltext(r))), rx, 300, 4)
+        if w: return short(w, 1500)
+    return short(" … ".join(texts(r) or list(dict.fromkeys(alltext(r)))), 1500)
+def record(a, opt, opts, kind):
+    path, item, k = a[1] if len(a) > 1 else "", opt("--item"), opt("--finder") or "1"
+    if not os.path.exists(path) or not (item or "").isdigit(): return f"usage: compact.py {kind} <saved file> --item <n> --finder <k> ..."
+    recs = load(path); n = int(item)
+    if not 1 <= n <= len(recs): return f"no result {n}; this response has {len(recs)}"
+    r = recs[n - 1]
+    name = opt("--name") or person_name(r)
+    if not name: return "this result names no person (it is a page or an organization): add --name '<the person>' and, if known, --role and --affiliation"
+    url = first(r, LINK) or (str(r.get("id")) if str(r.get("id", "")).startswith("http") else "")
+    if kind == "lead":
+        with open(f"{R}/leads-{k}.jsonl", "a", encoding="utf-8") as o: o.write(json.dumps({"name": name, "url": url, "missing": opt("--missing") or ""}, ensure_ascii=False) + "\n")
+        return f"lead recorded: {name}"
+    names, links = listed()
+    links_own = list(dict.fromkeys(opts("--link") + person_links(r)))
+    hit = next((links[nurl(u)] for u in links_own if nurl(u) in links), None) or (seen(r, names, links) if person_name(r) else None)
+    if not hit and nkey(name) in names and names[nkey(name)][0] != "lead" and (not names[nkey(name)][1] or set(nkey(opt("--affiliation") or "").split()) & names[nkey(name)][1] or not opt("--affiliation")): hit = names[nkey(name)][0]
+    if hit in ("listed", "excluded"): return f"already {hit}: {name}; not recorded again"
+    cur = roles(r, True)
+    role = opt("--role") or (cur[0].split(" @ ")[0] if cur else "") or (first(r, ("headline", "jobTitle", "position", "currentTitle")) if is_person(r) else "")
+    aff = opt("--affiliation") or (cur[0].split(" @ ")[1].split(" (")[0] if cur and " @ " in cur[0] else "") or first(r, ("companyName", "company", "organization", "employer", "channelName"))
+    terms = opt("--terms"); rx = re.compile("|".join(re.escape(t.strip()) for t in terms.split("|") if t.strip()), re.I) if terms else None
+    sources = [{"url": url, "saved_file": os.path.abspath(path), "item": n}]
+    for x in opts("--also"):
+        f, _, i = x.rpartition(":")
+        rs = load(f) if os.path.exists(f) else []
+        if i.isdigit() and 1 <= int(i) <= len(rs): sources.append({"url": first(rs[int(i) - 1], LINK), "saved_file": os.path.abspath(f), "item": int(i)})
+    rel = opt("--relevance")
+    row = {"name": name, "affiliation": aff, "role": role, "links": links_own, "why": opt("--why") or "", "excerpt": excerpt(r, rx), "sources": sources, "relevance": int(rel) if (rel or "").isdigit() else None}
+    with open(f"{R}/candidates-{k}.jsonl", "a", encoding="utf-8") as o: o.write(json.dumps(row, ensure_ascii=False) + "\n")
+    total = sum(1 for t, _ in listed()[0].values() if t == "listed")
+    return f"confirmed: {name}" + (f" — {role}" if role else "") + (f" @ {aff}" if aff else "") + f" ({total} people recorded so far)"
+
 def view(path, tool, rx, item, full=False):
     raw = open(path, encoding="utf-8", errors="replace").read()
     try: d = json.loads(raw)
@@ -152,7 +290,9 @@ def view(path, tool, rx, item, full=False):
     recs = records(d)
     if item:
         if not 1 <= item <= len(recs): return f"no result {item}; this response has {len(recs)}", len(raw)
-        return detail(item, recs[item - 1], rx, full), len(raw)
+        remember(path, item, recs[item - 1])
+        ck = checks(); extra = marks(recs[item - 1], ck)[0] if ck else []
+        return detail(item, recs[item - 1], rx, full) + ("\n" + "\n".join(extra) if extra else ""), len(raw)
     c, status = cost(d), find(d, re.compile(r"^status$"))
     top = [f"{tool or 'response'}: {len(recs)} results" + (f" · ${c:g}" if isinstance(c, (int, float)) else "") + f" · full response {path}"]
     nxt = find(d, re.compile(r"scroll_?token|next_?(page_?)?(token|cursor)|^cursor$", re.I))
@@ -161,11 +301,25 @@ def view(path, tool, rx, item, full=False):
     if not recs and job: top.append(f"status {status}; job {job} is not finished; read it with the matching *_get tool")
     err = find(d, re.compile(r"^error$"))
     if err: top.append("error: " + short(json.dumps(err, ensure_ascii=False) if not isinstance(err, str) else err, 400))
-    body = [entry(i, r, rx) for i, r in enumerate(recs, 1)]
+    names, links = listed(); seen_before, ck = viewed(), checks()
+    body, hidden, failed = [], [], []
+    for i, r in enumerate(recs, 1):
+        tag = seen(r, names, links)
+        if tag in ("listed", "excluded"): hidden.append(f"[{i}] {short(person_name(r), 40)} ({tag})"); continue
+        lines, fails = marks(r, ck) if ck else ([], [])
+        if fails: failed.append(f"[{i}] {short(person_name(r) or first(r, NAME), 40)} ({'; '.join(fails)})"); continue
+        e = entry(i, r, None if ck else rx) if not lines else "\n".join(head(i, r) + lines)
+        note = " [already a lead]" if tag == "lead" else " [opened before]" if nkey(person_name(r)) in seen_before else ""
+        if note: e = e.replace("\n", note + "\n", 1) if "\n" in e else e + note
+        body.append(e)
+    if hidden: body.append("Already recorded, hidden: " + ", ".join(hidden))
+    if failed: body.append("Fail a field requirement, hidden: " + ", ".join(failed))
     return "\n".join(top + body + [f"One result in more detail: python3 {os.path.abspath(__file__)} {path} --item <n> [--terms 'a|b']"]), len(raw)
 
 def main(a):
     opt = lambda k: a[a.index(k) + 1] if k in a and a.index(k) + 1 < len(a) else None
+    opts = lambda k: [a[i + 1] for i, x in enumerate(a[:-1]) if x == k]
+    if a and a[0] in ("confirm", "lead"): print(record(a, opt, opts, a[0])); return
     terms, item = opt("--terms"), opt("--item")
     rx = re.compile("|".join(re.escape(t.strip()) for t in terms.split("|") if t.strip()), re.I) if terms else None
     pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] not in ("--terms", "--item"))]

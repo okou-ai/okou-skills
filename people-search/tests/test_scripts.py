@@ -115,6 +115,61 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("Expert 1", body)
         self.assertIn("Expert 2", body)
 
+    def run_compact(self, directory, *args):
+        import contextlib, io, sys
+        g = {"__name__": "__main__", "__file__": str(Path(directory, "compact.py"))}
+        out, argv = io.StringIO(), sys.argv
+        sys.argv = ["compact.py", *args]
+        try:
+            with contextlib.redirect_stdout(out):
+                exec(compile((ROOT / "scripts/compact.py").read_text(), "compact.py", "exec"), g)
+        finally:
+            sys.argv = argv
+        return out.getvalue()
+
+    def test_confirm_copies_fields_and_lists_hide_recorded_people(self):
+        records = [{"fullName": "Alice Moore", "headline": "Head of Growth", "location": "London, United Kingdom",
+                    "profileUrl": "https://example.invalid/alice", "about": "We built our agent with Claude.",
+                    "currentPosition": {"title": "Head of Growth", "companyName": "Acme"}},
+                   {"fullName": "Bob Lee", "headline": "VP Sales", "location": "Berlin, Germany",
+                    "profileUrl": "https://example.invalid/bob", "about": "Sales leader."},
+                   {"title": "How we ship agents", "url": "https://example.invalid/post", "text": "Dan Wu uses Claude daily."}]
+        with tempfile.TemporaryDirectory() as directory:
+            source = str(Path(directory, "response.json"))
+            Path(source).write_text(json.dumps({"data": {"results": records}}))
+            Path(directory, "checks.json").write_text(json.dumps({
+                "fields": [{"label": "Location", "field": "location", "any": ["United Kingdom", "London"]}],
+                "requirements": [{"label": "Uses Claude", "terms": "Claude"}]}))
+            listing = self.run_compact(directory, source)
+            self.assertIn("Location: ✓ London, United Kingdom", listing)
+            self.assertIn("Uses Claude: ✓", listing)
+            self.assertIn("Fail a field requirement, hidden: [2] Bob Lee", listing)
+            receipt = self.run_compact(directory, "confirm", source, "--item", "1", "--finder", "1",
+                                       "--why", "Leads growth; uses Claude.", "--relevance", "4", "--terms", "Claude")
+            self.assertIn("confirmed: Alice Moore — Head of Growth @ Acme", receipt)
+            row = json.loads(Path(directory, "candidates-1.jsonl").read_text())
+            self.assertEqual(row["links"], ["https://example.invalid/alice"])
+            self.assertIn("Claude", row["excerpt"])
+            self.assertEqual(row["sources"][0]["item"], 1)
+            self.assertIn("already listed", self.run_compact(directory, "confirm", source, "--item", "1", "--finder", "2", "--why", "x"))
+            self.assertIn("names no person", self.run_compact(directory, "confirm", source, "--item", "3", "--finder", "2", "--why", "x"))
+            self.assertIn("confirmed: Dan Wu", self.run_compact(directory, "confirm", source, "--item", "3", "--finder", "2",
+                                                                "--name", "Dan Wu", "--why", "Uses Claude daily.", "--relevance", "3"))
+            self.assertIn("Already recorded, hidden: [1] Alice Moore (listed)", self.run_compact(directory, source))
+
+    def test_selection_follows_the_delivered_order(self):
+        people = [person(f"Expert {i}", "Lab", f"https://example.invalid/{i}", relevance=6 - i) for i in range(1, 6)]
+        with tempfile.TemporaryDirectory() as directory:
+            self.tick["R"] = directory
+            summary = self.tick["listing"](people, "test")
+            self.assertIn("**5 people found** (test)", summary)
+            self.assertIn("| 1 | Expert 1", summary)
+            pick = lambda a: [p["name"] for p in self.tick["select"](a, people)]
+            self.assertEqual(pick("top 2"), ["Expert 1", "Expert 2"])
+            self.assertEqual(pick("1,3-4"), ["Expert 1", "Expert 3", "Expert 4"])
+            self.assertEqual(pick("Expert 5"), ["Expert 5"])
+            self.assertEqual(len(pick("all")), 5)
+
 
 if __name__ == "__main__":
     unittest.main()
