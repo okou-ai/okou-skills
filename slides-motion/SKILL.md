@@ -24,8 +24,8 @@ You plan the beats; the bundled scripts write the PowerPoint XML or the HTML run
 |---|---|---|
 | Frame: title, page number, source, footer, decoration | Arrives with the slide | none |
 | Cover | Arrives all at once | none |
-| Evidence: table, diagram, study design | Arrives with its title, so the claim is not left waiting | none |
-| Sequence: steps, a path, numbered conclusions | One beat per step | `rise` |
+| Evidence: data table, chart, study design | Arrives with its title, so the claim is not left waiting | none |
+| Sequence: steps, a path, a flow diagram, numbered conclusions | One beat per step; the title can stand alone first | `rise` |
 | Parallel items | Together | `fade` |
 | A turn or an exception | Its own beat | `fade` |
 | An aside or a method note | Last | `fade` |
@@ -33,13 +33,14 @@ You plan the beats; the bundled scripts write the PowerPoint XML or the HTML run
 | Key evidence that is hard to find, such as one row of a long table | Highlighted in the beat that talks about it | `highlight` |
 | The last step of a loop | Nudges the first step after it appears | `pulse` |
 
-**Parallel items: one beat or none?** Give them one beat when they are the slide's main content and the presenter introduces them after the title. Let them arrive with the slide when they are context, such as an agenda or an overview.
+**Parallel items: one beat or none?** Give them one beat when they are the slide's main content and the presenter introduces them after the title; a title-first moment is fine here. Let them arrive with the slide when they are context, such as an agenda or an overview.
 
 **Charts.** A chart is evidence, so by default it arrives with its title. When comparing lengths is the point, let the bars grow instead. If the chart reads in an order, such as a legend that says "progress first, success second", give each series its own beat. Value labels can fade in with their bars.
 
 **Speaker scripts.** When there is a script, beats follow it, usually one paragraph per segment.
 - A segment that brings something new onto the screen gets a beat.
 - A segment that talks about what is already visible needs no click, for example the cover, an introduction or a summary. Keep it as a narration-only beat: one with `say` and nothing to show.
+- When the script and the slide's structure disagree, follow the script, because the presenter will speak in that order. For example, two steps covered in one paragraph share one beat. Still keep each item's parts together in one unit.
 
 **A few habits that keep motion readable:**
 - One quiet fade for every page turn suits almost every deck.
@@ -49,7 +50,7 @@ You plan the beats; the bundled scripts write the PowerPoint XML or the HTML run
 ## What usually goes wrong
 
 - **A beat for every text box.** Beats should follow the argument, not the layout.
-- **A title-only beat.** The claim waits for its evidence.
+- **Evidence held back.** When a table or chart supports the title's claim, showing the title alone makes the claim wait. A title-first moment before a sequence or a list the presenter introduces is fine.
 - **Revealing parallel items one by one.** It implies an order that is not there.
 - **A number moving separately from its text.** They drift out of sync.
 - **Motion everywhere**, such as highlights, fly-ins, bounces and spins. Nothing stands out.

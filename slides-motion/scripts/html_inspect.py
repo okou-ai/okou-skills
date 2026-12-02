@@ -8,7 +8,7 @@ INLINE = {'span', 'b', 'i', 'em', 'strong', 'small', 'sup', 'sub', 'a', 'br', 'c
           'circle', 'line', 'polyline', 'polygon', 'g', 'defs', 'stop', 'lineargradient', 'text', 'use'}
 class Node:
     def __init__(s, tag, attrs, parent):
-        s.tag, s.attrs, s.parent, s.kids, s.text = tag, dict(attrs), parent, [], ''
+        s.tag, s.attrs, s.parent, s.kids, s.text, s.own = tag, dict(attrs), parent, [], '', ''
     @property
     def classes(s): return (s.attrs.get('class') or '').split()
 class Tree(HTMLParser):
@@ -23,6 +23,7 @@ class Tree(HTMLParser):
         if n is not s.root: s.cur = n.parent
     def handle_data(s, d):
         n = s.cur
+        if n.tag in INLINE: n.own += d   # inline elements also keep their own text (value labels)
         while n is not s.root:   # attribute text to the nearest block ancestor
             n.text += ' ' + d if n.tag not in INLINE else ''
             if n.tag not in INLINE: break
@@ -63,6 +64,11 @@ for i, sl in enumerate(slides, 1):
             note = f' [{blocks} blocks]' if blocks > 1 else ''
             if bar: txt = ''; note = f" [bar {re.search(r'(?:width|height):([\d.]+%)', style).group(1)}]"
             if own: lines.append(f"{'  ' * depth}- `{sel}`{note}  {('“' + txt[:70] + '”') if txt else '[' + k.tag + ']'}")
+            if bar:   # value labels next to a bar are usually inline elements; list them so they can fade with the bar
+                for lab in k.parent.kids:
+                    label = re.sub(r'\s+', ' ', lab.own + ' '.join(c.own for c in lab.kids)).strip()
+                    if lab is not k and lab.tag in INLINE and label:
+                        lines.append(f"{'  ' * depth}- `{path} > {step(lab)}` [label]  “{label[:40]}”")
             if depth < 7 and k.tag not in ('svg', 'p', 'h1', 'h2', 'h3', 'h4'): walk(k, sel, depth + 1)
     walk(sl, ':scope', 0)
     lines.append('')

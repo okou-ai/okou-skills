@@ -34,6 +34,7 @@ PY=/tmp/slides-motion-venv/bin/python
 ## How the compiler works
 
 - **Units.** A unit with several ids is wrapped in one native group, so its parts appear in the same frame. Placeholders cannot be grouped; they appear together instead.
+- **Adjacent shapes.** Build units from shapes that sit next to each other in `inventory.md`. If the compiler warns that a unit is not adjacent, the shapes in between were moved. Their stacking and reading order may have changed, which the pixel check cannot see; prefer a different grouping.
 - **Charts.** A native chart is one object. `grow` wipes the whole chart in from the left, and its bars cannot move separately.
 - **Text boxes.** One text box moves as a whole. If several items share a single text box, either reveal them together or let them arrive with the slide.
 - **Narration-only beats.** Beats that have only `say` create no click. With `write_notes`, their text still goes into the notes in order.

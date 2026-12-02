@@ -170,7 +170,7 @@ def main():
                         for u in unit: items.append({'spid':u,'eff':umotion,'start':'with'}); unit_of[u]=u
                         continue
                     g,contig,_=group_unit(root,[shapes[u] for u in unit],next_id,sw,sh)
-                    if not contig: warns.append(f'slide {n} beat {k}: unit {unit} is not contiguous in z-order; grouping may change the stacking of shapes in between')
+                    if not contig: warns.append(f'slide {n} beat {k}: unit {unit} is not adjacent in the shape order; grouping moves the shapes in between, which can change stacking and reading order. Prefer adjacent shapes, or check the order')
                     for u in unit: unit_of[u]=str(next_id)
                     items.append({'spid':str(next_id),'eff':umotion,'start':'with'}); next_id+=1
                 else:
@@ -207,7 +207,7 @@ def main():
                 elif b.get('say'): lines.append(b['say'])
             if not write_notes(z,files,part,lines): warns.append(f'slide {n} has no notes page; script not written')
         visual=lambda b: b.get('show') or b.get('highlight') or b.get('pulse')
-        labels='; '.join(b.get('label','')+('' if visual(b) else ' (narration only)') for b in s.get('beats',[])) or 'all at once'
+        labels='; '.join(b.get('label','')+(f" ({b['why']})" if b.get('why') else '')+('' if visual(b) else ' [narration only]') for b in s.get('beats',[])) or 'all at once'
         summary.append(f"| {n} {s.get('claim','')} | {sum(1 for b in s.get('beats',[]) if visual(b))} | {labels} |")
     if errors:
         print('Plan errors; fix motion-plan.json and run again:'); [print(' -',e) for e in errors]; sys.exit(1)

@@ -49,6 +49,7 @@ else:
         for k in range(1, st['beats'] + 1):
             st = ev('HTMLSlidesMotion.next(); JSON.stringify(HTMLSlidesMotion.state)')
             if st['page'] != page or st['step'] != k: problems.append(f'slide {page}: expected beat {k}, got page {st["page"]} step {st["step"]}')
+            if st['enabled'] and not st['running']: problems.append(f'slide {page} beat {k}: no animation started')
         if st['hidden']: problems.append(f'slide {page}: {st["hidden"]} element(s) still hidden after the last beat')
         if st['beats']:
             for _ in range(30):   # let every animation finish before capturing the final state
