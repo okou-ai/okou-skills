@@ -157,6 +157,23 @@ class ScriptsTest(unittest.TestCase):
                                                                 "--name", "Dan Wu", "--why", "Uses Claude daily.", "--relevance", "3"))
             self.assertIn("Already recorded, hidden: [1] Alice Moore (listed)", self.run_compact(directory, source))
 
+    def test_confirm_quotes_the_person_on_a_page_and_refuses_the_wrong_result(self):
+        intro = "Top 25 Australian beauty influencers for your brand. " + "Brands love these creators. " * 30
+        records = [{"title": "Top Australian beauty influencers", "url": "https://example.invalid/list",
+                    "text": intro + "7. Chloe Morello (@chloemorello) is a Sydney beauty YouTuber with 2.6M subscribers. " + "Other creators follow. " * 30},
+                   {"fullName": "Omar Hamza", "headline": "Inventory Section head", "profileUrl": "https://example.invalid/omar",
+                    "about": "Inventory management at a Cairo plant."}]
+        with tempfile.TemporaryDirectory() as directory:
+            source = str(Path(directory, "response.json"))
+            Path(source).write_text(json.dumps({"data": {"results": records}}))
+            receipt = self.run_compact(directory, "confirm", source, "--item", "1", "--finder", "1", "--name", "Chloe Morello",
+                                       "--why", "Sydney beauty YouTuber.", "--relevance", "4", "--terms", "beauty|Australian")
+            self.assertIn("confirmed: Chloe Morello", receipt)
+            row = json.loads(Path(directory, "candidates-1.jsonl").read_text())
+            self.assertIn("Chloe Morello (@chloemorello) is a Sydney beauty YouTuber", row["excerpt"])
+            self.assertIn("does not mention Ahmed Gaber (it is about Omar Hamza)",
+                          self.run_compact(directory, "confirm", source, "--item", "2", "--finder", "1", "--name", "Ahmed Gaber", "--why", "x"))
+
     def test_selection_follows_the_delivered_order(self):
         people = [person(f"Expert {i}", "Lab", f"https://example.invalid/{i}", relevance=6 - i) for i in range(1, 6)]
         with tempfile.TemporaryDirectory() as directory:

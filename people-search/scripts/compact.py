@@ -246,9 +246,20 @@ def viewed():
 def load(path):
     try: return records(json.loads(open(path, encoding="utf-8", errors="replace").read()))
     except Exception: return []
-def excerpt(r, rx):
+def words(name): return [t for t in nkey(name).split() if (len(t) >= 3 or not t.isascii()) and t not in ("mrs", "prof")]
+def mentions(r, name):
+    """Whether result r names this person: one of the name's words appears in its text."""
+    blob = nkey(" ".join(alltext(r)) + " " + person_name(r))
+    return any(re.search(rf"(?<!\w){re.escape(t)}(?!\w)", blob) if t.isascii() else t in blob for t in words(name)) or not words(name)
+def excerpt(r, rx, name=""):
+    text = " … ".join(dict.fromkeys(alltext(r)))
+    if words(name) and not set(words(person_name(r))) & set(words(name)):
+        # A page or someone else's record: quote the passages that name this person, not the top of the page.
+        nrx = re.compile(re.escape(name) if re.search(re.escape(name), text, re.I) else "|".join(re.escape(t) for t in sorted(words(name), key=len, reverse=True)), re.I)
+        w = windows(text, nrx, 450, 2)
+        if w: return short(w, 1500)
     if rx:
-        w = windows(" … ".join(dict.fromkeys(alltext(r))), rx, 300, 4)
+        w = windows(text, rx, 300, 4)
         if w: return short(w, 1500)
     return short(" … ".join(texts(r) or list(dict.fromkeys(alltext(r)))), 1500)
 def record(a, opt, opts, kind):
@@ -259,6 +270,8 @@ def record(a, opt, opts, kind):
     r = recs[n - 1]
     name = opt("--name") or person_name(r)
     if not name: return "this result names no person (it is a page or an organization): add --name '<the person>' and, if known, --role and --affiliation"
+    if kind == "confirm" and not mentions(r, name):
+        return f"result {n} does not mention {name}" + (f" (it is about {person_name(r)})" if person_name(r) else "") + ": check the item number, or confirm from a result that names them"
     url = first(r, LINK) or (str(r.get("id")) if str(r.get("id", "")).startswith("http") else "")
     if kind == "lead":
         with open(f"{R}/leads-{k}.jsonl", "a", encoding="utf-8") as o: o.write(json.dumps({"name": name, "url": url, "missing": opt("--missing") or ""}, ensure_ascii=False) + "\n")
@@ -278,7 +291,7 @@ def record(a, opt, opts, kind):
         rs = load(f) if os.path.exists(f) else []
         if i.isdigit() and 1 <= int(i) <= len(rs): sources.append({"url": first(rs[int(i) - 1], LINK), "saved_file": os.path.abspath(f), "item": int(i)})
     rel = opt("--relevance")
-    row = {"name": name, "affiliation": aff, "role": role, "links": links_own, "why": opt("--why") or "", "excerpt": excerpt(r, rx), "sources": sources, "relevance": int(rel) if (rel or "").isdigit() else None}
+    row = {"name": name, "affiliation": aff, "role": role, "links": links_own, "why": opt("--why") or "", "excerpt": excerpt(r, rx, name), "sources": sources, "relevance": int(rel) if (rel or "").isdigit() else None}
     with open(f"{R}/candidates-{k}.jsonl", "a", encoding="utf-8") as o: o.write(json.dumps(row, ensure_ascii=False) + "\n")
     total = sum(1 for t, _ in listed()[0].values() if t == "listed")
     return f"confirmed: {name}" + (f" — {role}" if role else "") + (f" @ {aff}" if aff else "") + f" ({total} people recorded so far)"
