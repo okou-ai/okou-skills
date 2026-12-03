@@ -8,6 +8,22 @@ description: >-
 
 Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence for each person, and add the profile details and public contacts the user needs to compare and reach them.
 
+## Clarify before searching
+
+Before choosing how to run, read the request and relevant earlier messages for the user's goal, hard requirements and preferences. For discovery, use the relevant fields below to spot important gaps. For named lookups or work on an existing list, focus on the people and scope the user specified.
+
+| Use case | Fields to consider |
+| --- | --- |
+| Hiring | Role and seniority, required skills, relevant experience, on-site location or remote requirements |
+| Customer prospecting | Target industry, company size and region, contact role, relevant business signals |
+| Finding creators | Platform, content niche, audience region, follower count or engagement |
+| Finding experts or interviewees | Specialty, hands-on project experience, professional background, working language |
+| Finding investors or partners | Sector, investment stage or partnership type, region, relevant deals or projects |
+
+Ask only if a missing detail matters to the user's goal, is unresolved in context, and different answers would substantially change who qualifies or where to look. If needed, do a brief background lookup to understand a term or the scope.
+
+For the most consequential gap, ask one question in a normal chat reply and end the turn before searching for candidates or starting finders. On the user's next reply, apply the answer and proceed. Proceed directly if the request is clear enough or the user asks to use the available criteria. Keep unspecified or unrestricted fields open. Use hard requirements to qualify people and preferences to rank them.
+
 ## Choose how to run
 
 Choose based on the user's goal and expected breadth of results, not a fixed headcount.
@@ -19,7 +35,7 @@ Both follow How to work, Tools, Profiles, Contacts and Deliver below.
 
 ## Team search
 
-You coordinate. A script makes every handoff through files in a task folder, so no agent asks or confirms anything with another.
+You coordinate. A script makes every handoff through files in a task folder, so no agent asks or confirms anything with another. Include the user's clarified criteria when writing `request.md`.
 
 1. Create the task folder and fetch the files the team uses (if this skill's folder is available locally, copy the same files from it instead):
 
@@ -48,7 +64,7 @@ Pick two routes that are likely to reach different people, and adapt them to the
 
 ## How to work
 
-1. **Plan the search.** Read the user's goal, hard requirements, preferences, scope and count. List the directions where matching people can be found: role titles and synonyms (including other languages), target organizations, projects, publications or cases, platforms, and regions. If the user gives a list, verify and enrich those people first; when asked for more, exclude people already delivered. Ask a question only when missing details would change the search materially.
+1. **Plan the search.** Read the user's goal, hard requirements, preferences, scope and count. List the directions where matching people can be found: role titles and synonyms (including other languages), target organizations, projects, publications or cases, platforms, and regions. If the user gives a list, verify and enrich those people first; when asked for more, exclude people already delivered.
 2. **Search and skim.** Work through each direction with the matching tool below. Skim titles, links and snippets first, and open full pages only for promising results.
 3. **Confirm and record.** Count a person only when public evidence shows each hard requirement is met, including requirements about their organization, such as which processes its systems cover; the person's own profile counts when it describes those systems or processes in their current role. A title, keyword or project announcement alone is not enough. Keep the link, a short quote, and the profile facts from the same page. Write each confirmed person to `people.md` as soon as you have them, and anyone with a requirement still unconfirmed as a lead with what is missing.
 4. **Keep going.** Use what you learn, such as co-authors, teammates and related organizations, to open new directions. Paid search tools bill per returned record, so request about 10 records first and page further only while the results stay relevant. Continue until every direction is covered or new searches mostly return people already in `people.md`, within the user's count, time and cost limits.
