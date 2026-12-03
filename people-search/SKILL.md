@@ -24,11 +24,6 @@ Ask only if a missing detail matters to the user's goal, is unresolved in contex
 
 For the most consequential gap, ask one question in a normal chat reply and end the turn before searching for candidates or starting finders. On the user's next reply, apply the answer and proceed. Proceed directly if the request is clear enough or the user asks to use the available criteria. Keep unspecified or unrestricted fields open. Use hard requirements to qualify people and preferences to rank them.
 
-- For "Hire product managers with AI experience who can work on-site," ask which city they need to work in.
-- For "Find product managers with AI experience for remote interviews," start searching with location open.
-
-In Team search, append relevant criteria from the conversation, including the user's clarification, to `request.md` after the original request. Mark any changes that supersede earlier criteria.
-
 ## Choose how to run
 
 Choose based on the user's goal and expected breadth of results, not a fixed headcount.
@@ -40,7 +35,7 @@ Both follow How to work, Tools, Profiles, Contacts and Deliver below.
 
 ## Team search
 
-You coordinate. A script makes every handoff through files in a task folder, so no agent asks or confirms anything with another.
+You coordinate. A script makes every handoff through files in a task folder, so no agent asks or confirms anything with another. Include the user's clarified criteria when writing `request.md`.
 
 1. Create the task folder and fetch the files the team uses (if this skill's folder is available locally, copy the same files from it instead):
 
