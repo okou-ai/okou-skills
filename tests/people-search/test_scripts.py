@@ -1,4 +1,5 @@
-"""Offline regression tests; no data calls or subagents are started."""
+"""people-search scripts: offline regression tests; no data calls or subagents are started.
+run: python3 -m unittest discover -s tests/people-search"""
 import json
 from pathlib import Path
 import runpy
@@ -6,7 +7,7 @@ import tempfile
 import unittest
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "people-search"
 
 
 def person(name, affiliation, url, relevance=3):
@@ -35,7 +36,7 @@ class ScriptsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             self.tick["R"] = directory
             Path(directory, "profiles-1.md").write_text(profiles)
-            summary = self.tick["merge"](self.tick["entries"](people), self.tick["WORDS"]["en"], None)
+            summary = self.tick["merge"](self.tick["entries"](people), None)
             return summary, Path(directory, "people-final.md").read_text()
 
     def test_profile_list_keeps_all_records_and_item_access(self):
@@ -122,7 +123,7 @@ class ScriptsTest(unittest.TestCase):
             self.tick["R"] = directory
             Path(directory, "profiles-1.md").write_text(profile(people[1], "BUILDS_TOOLS"))
             es = self.tick["entries"](people)
-            site = self.tick["page"](es, self.tick["WORDS"]["en"], "People found")
+            site = self.tick["page"](es, "People found")
             csvs = list(Path(site).glob("people-*.csv"))
             self.assertEqual(len(csvs), 1)
             index = Path(site, "index.html").read_text()
@@ -130,9 +131,9 @@ class ScriptsTest(unittest.TestCase):
             text = csvs[0].read_text(encoding="utf-8-sig")
             self.assertIn("expert1@lab.example", text)
             self.assertIn("Expert 1 builds agents.", text)
-            self.assertIn("expert1@lab.example", "\n".join(self.tick["table"](es, self.tick["WORDS"]["en"])))
+            self.assertIn("expert1@lab.example", "\n".join(self.tick["table"](es)))
             self.assertIn("https://example.invalid/2", index)
-            self.assertIn("| 1 | Expert 2", "\n".join(self.tick["table"](es, self.tick["WORDS"]["en"])))
+            self.assertIn("| 1 | Expert 2", "\n".join(self.tick["table"](es)))
 
 if __name__ == "__main__":
     unittest.main()

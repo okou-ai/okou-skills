@@ -58,10 +58,8 @@ def leads():
             try: out.append(json.loads(line))
             except Exception: pass
     return out
-WORDS = {"en": {"title": "People found", "csv": "Download CSV", "n": "#", "person": "Person", "why": "Why they match", "evidence": "Evidence", "contact": "Contact",
-                "profile": "Profile", "links": "Links", "role": "Role", "org": "Organization", "none": "No public contact found yet", "first": "{n} people found so far", "final": "{n} people, {p} with profiles", "page": "Live page with the table and a CSV download"},
-         "zh": {"title": "找到的人", "csv": "下载 CSV", "n": "#", "person": "人选", "why": "匹配理由", "evidence": "证据", "contact": "联系方式",
-                "profile": "画像", "links": "链接", "role": "职位", "org": "机构", "none": "暂未找到公开联系方式", "first": "目前找到 {n} 人", "final": "共 {n} 人，{p} 人已有画像", "page": "实时页面（表格和 CSV 下载）"}}
+WORDS = {"title": "People found", "csv": "Download CSV", "n": "#", "person": "Person", "why": "Why they match", "evidence": "Evidence", "contact": "Contact",
+         "profile": "Profile", "links": "Links", "role": "Role", "org": "Organization", "none": "No public contact found yet", "first": "{n} people found so far", "final": "{n} people, {p} with profiles", "page": "Live page with the table and a CSV download"}
 def profiles():
     written = {}
     for f in glob.glob(f"{R}/profiles-*.md"):
@@ -89,28 +87,28 @@ def entries(people):
         k = find(r); e = written.pop(k) if k else None
         out.append((fit(e, r.get("relevance") or 0), len(out), e, r))
     return [(e, r) for _, _, e, r in sorted(out, key=lambda x: x[:2])]
-def contact_of(e, r, w):
+def contact_of(e, r):
     c = label(e, "contact") if e else ""
     if c: return c
     if r.get("contact") and not re.fullmatch(r"\W*none( found)?\W*", str(r["contact"]), re.I): return str(r["contact"])
     ls = [x for x in (r.get("links") or []) if isinstance(x, str) and x.startswith("http")]
-    return ls[0] if ls else w["none"]
+    return ls[0] if ls else WORDS["none"]
 def quotes(r): return [r["excerpt"]] if r.get("excerpt") else []
-def table(es, w):
-    rows = [f"| {w['n']} | {w['person']} | {w['why']} | {w['contact']} |", "| --- | --- | --- | --- |"]
+def table(es):
+    rows = [f"| {WORDS['n']} | {WORDS['person']} | {WORDS['why']} | {WORDS['contact']} |", "| --- | --- | --- | --- |"]
     for i, (e, r) in enumerate(es, 1):
         ro = " · ".join(x for x in (cell(r.get("role"), 50), cell(r.get("affiliation") or r.get("organization"), 50)) if x)
-        ls = links_of(r); why = re.split(r"(?<=[.!?。！？])\s+", cell(r.get("why"), 400))[0]
-        rows.append(f"| {i} | {cell(r.get('name'), 60)}{f' ({ro})' if ro else ''} | {cell(why, 160)}{f' [link]({ls[0]})' if ls else ''} | {cell(contact_of(e, r, w), 80)} |")
+        ls = links_of(r); why = re.split(r"(?<=[.!?\u3002\uff01\uff1f])\s+", cell(r.get("why"), 400))[0]
+        rows.append(f"| {i} | {cell(r.get('name'), 60)}{f' ({ro})' if ro else ''} | {cell(why, 160)}{f' [link]({ls[0]})' if ls else ''} | {cell(contact_of(e, r), 80)} |")
     return rows
-def page(es, w, title):
+def page(es, title):
     """Write page/index.html and a content-named CSV; return the page directory."""
     d = f"{R}/page"; os.makedirs(d, exist_ok=True)
     for f in glob.glob(f"{d}/people-*.csv"): os.remove(f)
     rows = [[i, r.get("name") or "", r.get("role") or "", r.get("affiliation") or r.get("organization") or "", r.get("why") or "", "\n".join(quotes(r)),
-             " ".join(links_of(r)), contact_of(e, r, w), label(e, "profile") if e else ""] for i, (e, r) in enumerate(es, 1)]
+             " ".join(links_of(r)), contact_of(e, r), label(e, "profile") if e else ""] for i, (e, r) in enumerate(es, 1)]
     buf = io.StringIO(); c = csv.writer(buf)
-    c.writerow([w["n"], w["person"], w["role"], w["org"], w["why"], w["evidence"], w["links"], w["contact"], w["profile"]]); c.writerows(rows)
+    c.writerow([WORDS["n"], WORDS["person"], WORDS["role"], WORDS["org"], WORDS["why"], WORDS["evidence"], WORDS["links"], WORDS["contact"], WORDS["profile"]]); c.writerows(rows)
     data = buf.getvalue().encode("utf-8-sig"); name = f"people-{hashlib.sha256(data).hexdigest()[:12]}.csv"
     open(f"{d}/{name}", "wb").write(data)
     esc = lambda x: html.escape(str(x))
@@ -121,12 +119,12 @@ def page(es, w, title):
         f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)}</title>'
         '<style>body{font:14px/1.5 system-ui,sans-serif;margin:24px;color:#222}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px;vertical-align:top;text-align:left}'
         'th{background:#f6f6f6}small{color:#555}a{color:#0b57d0;word-break:break-all}</style></head><body>'
-        f'<h1>{esc(w["title"])}</h1><p><a href="{name}" download>{esc(w["csv"])}</a></p><table><tr><th>{w["n"]}</th><th>{esc(w["person"])}</th><th>{esc(w["why"])}</th>'
-        f'<th>{esc(w["contact"])}</th><th>{esc(w["profile"])}</th></tr>{body}</table></body></html>')
+        f'<h1>{esc(WORDS["title"])}</h1><p><a href="{name}" download>{esc(WORDS["csv"])}</a></p><table><tr><th>{WORDS["n"]}</th><th>{esc(WORDS["person"])}</th><th>{esc(WORDS["why"])}</th>'
+        f'<th>{esc(WORDS["contact"])}</th><th>{esc(WORDS["profile"])}</th></tr>{body}</table></body></html>')
     return d
-def publish(s, es, w, title, now):
+def publish(s, es, title, now):
     """Redeploy the page to the same link when its content changed; return the link, or None when it is not published."""
-    d = page(es, w, title); digest = hashlib.sha256(open(f"{d}/index.html", "rb").read()).hexdigest()
+    d = page(es, title); digest = hashlib.sha256(open(f"{d}/index.html", "rb").read()).hexdigest()
     pg = s.setdefault("page", {})
     if pg.get("digest") == digest: return pg.get("url")
     cover = f"{R}/page-cover.png"; sh("okou", "host", "screenshot", d, "--out", cover)
@@ -135,19 +133,19 @@ def publish(s, es, w, title, now):
     try: j = json.loads(out.stdout); pg.update(slug=j["publicSlug"], url=j.get("aliasUrl") or j.get("url"), digest=digest, t=now)
     except Exception: pg["error"] = (out.stdout + out.stderr)[-300:]; pg["t"] = now
     return pg.get("url")
-def merge(es, w, url):
+def merge(es, url):
     """people-final.md: table, profiles (or the finder record), leads and coverage; returns the chat summary."""
-    filled = 0; out = ["# Recommended people", "", w["final"].format(n=len(es), p=sum(1 for e, _ in es if e)), ""] + table(es, w) + ["", "## Profiles", ""]
+    filled = 0; out = ["# Recommended people", "", WORDS["final"].format(n=len(es), p=sum(1 for e, _ in es if e)), ""] + table(es) + ["", "## Profiles", ""]
     for i, (e, r) in enumerate(es, 1):
         if e is None:
             filled += 1
             e = "\n".join([f"### {r.get('name')} — {r.get('affiliation') or r.get('organization') or ''}", f"- **Role:** {r.get('role', '')}", f"- **Why they match:** {r.get('why', '')}",
-                           f"- **Evidence:** {' | '.join(quotes(r))}", f"- **Contact:** {contact_of(None, r, w)}", f"- **Sources:** {' · '.join(links_of(r))}"])
+                           f"- **Evidence:** {' | '.join(quotes(r))}", f"- **Contact:** {contact_of(None, r)}", f"- **Sources:** {' · '.join(links_of(r))}"])
         out += [re.sub(r"^### ", f"### {i}. ", e, count=1), ""]
     out += ["## Leads requiring verification", ""] + ([f"- **{x.get('name', '?')}** — {x.get('url', '')} — {x.get('missing', '')}" for x in leads()] or ["None."])
     out += ["", "## Coverage", ""] + (coverage() or ["No coverage notes."])
     open(f"{R}/people-final.md", "w", encoding="utf-8").write("\n".join(out).rstrip() + "\n")
-    return "\n".join([w["final"].format(n=len(es), p=len(es) - filled), ""] + table(es, w) + ["", f"{w['page']}: {url or 'not published'}", f"Full profiles, leads and coverage: {R}/people-final.md"])
+    return "\n".join([WORDS["final"].format(n=len(es), p=len(es) - filled), ""] + table(es) + ["", f"{WORDS['page']}: {url or 'not published'}", f"Full profiles, leads and coverage: {R}/people-final.md"])
 def stopall(s, now):
     for aid, a in s["agents"].items():
         if a["status"] == "running": sh("okou", "subagent", "kill", aid); a["status"] = "stopped"; a["end"] = now
@@ -156,7 +154,7 @@ if __name__ == "__main__":
     s = json.load(open(sp)) if os.path.exists(sp) else {"agents": {}, "assigned": [], "batches": 0}
     now, req = time.time(), open(f"{R}/request.md", encoding="utf-8").read().strip()
     s.setdefault("t0", now); s.setdefault("start_failures", 0)
-    w = WORDS["zh" if re.search(r"[一-鿿]", req) else "en"]; title = cell(w["title"] + ": " + req.splitlines()[0], 70)
+    title = cell(WORDS["title"] + ": " + req.splitlines()[0], 70)
     late, t, goal = now - s["t0"] > DEADLINE, now - s["t0"], target()
     run = running_ids()
     for aid, a in s["agents"].items():
@@ -195,13 +193,13 @@ if __name__ == "__main__":
     running = len(finding) + profiling
     finished = searched and not finding and not pending and profiling == 0
     if finished or (late and running == 0) or t > DEADLINE + GRACE or (s["start_failures"] >= 10 and running == 0):
-        stopall(s, now); es = entries(candidates()); url = publish(s, es, w, title, now) if es else None
+        stopall(s, now); es = entries(candidates()); url = publish(s, es, title, now) if es else None
         s["done"] = now; json.dump(s, open(sp, "w"), indent=1)
-        print(merge(es, w, url) + ("" if finished else "\n(Stopped at the time limit.)")); print("DONE"); sys.exit(0)
+        print(merge(es, url) + ("" if finished else "\n(Stopped at the time limit.)")); print("DONE"); sys.exit(0)
     if not s.get("first") and people and ((goal and len(people) >= goal) or (t >= FIRST_AT and len(people) >= MIN_FIRST) or t >= CAP or (searched and not finding)):
-        es = entries(people); url = publish(s, es, w, title, now); s["first"] = now; json.dump(s, open(sp, "w"), indent=1)
-        merge(es, w, url); os.replace(f"{R}/people-final.md", f"{R}/people-first.md")
-        print("\n".join([w["first"].format(n=len(people)), ""] + table(es, w) + ["", f"{w['page']}: {url or 'not published'}"])); print("FIRST"); sys.exit(0)
-    if s.get("first") and now - s.get("page", {}).get("t", 0) >= PUBLISH_EVERY: publish(s, entries(people), w, title, now)
+        es = entries(people); url = publish(s, es, title, now); s["first"] = now; json.dump(s, open(sp, "w"), indent=1)
+        merge(es, url); os.replace(f"{R}/people-final.md", f"{R}/people-first.md")
+        print("\n".join([WORDS["first"].format(n=len(people)), ""] + table(es) + ["", f"{WORDS['page']}: {url or 'not published'}"])); print("FIRST"); sys.exit(0)
+    if s.get("first") and now - s.get("page", {}).get("t", 0) >= PUBLISH_EVERY: publish(s, entries(people), title, now)
     json.dump(s, open(sp, "w"), indent=1)
     sys.exit(1)

@@ -9,6 +9,7 @@ on:
       - "extract-template/**"
       - "slides-motion/**"
       - "tests/slides-motion/**"
+      - "tests/people-search/**"
       - ".github/workflows/validate-skills.yml"
   push:
     branches:
@@ -20,6 +21,7 @@ on:
       - "extract-template/**"
       - "slides-motion/**"
       - "tests/slides-motion/**"
+      - "tests/people-search/**"
       - ".github/workflows/validate-skills.yml"
 
 jobs:
@@ -144,7 +146,7 @@ jobs:
           echo "No _ACCESS_TOKEN references found. ✓"
 
       - name: People search regression tests
-        run: python3 -m unittest discover -s people-search/tests -v
+        run: python3 -m unittest discover -s tests/people-search -v
       - name: Slides motion tests
         run: |
           python3 -m unittest discover -s tests/slides-motion -v
