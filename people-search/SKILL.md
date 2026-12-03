@@ -29,9 +29,9 @@ For the most consequential gap, ask one question in a normal chat reply and end 
 Choose based on the user's goal and expected breadth of results, not a fixed headcount.
 
 - **Single agent**: for a focused search or a small set of people, including named-person lookups and verifying or enriching a given list. Follow [How to work](#how-to-work). Also use this mode when subagents are unavailable.
-- **Team search**: when the user expects a larger set of matching people or broader coverage, and subagents are available (check with `okou subagent list`). Two finders search different routes at the same time, and profilers add profiles as people are found.
+- **Team search**: when the user expects a larger set of matching people or broader coverage, and subagents are available (check with `okou subagent list`). Two finders search different routes at the same time while profilers write profiles for everyone confirmed; the first list is posted as soon as it is ready, and a web page with the table and a CSV download updates in place until the end.
 
-Both follow How to work, Tools, Profiles, Contacts and Deliver below.
+Both follow How to work, Tools, Profiles, Contacts and Deliver below. Both deliver in two steps without waiting for the user: first the people, why they match and their public contacts, then profiles for everyone who meets the requirements.
 
 ## Team search
 
@@ -45,12 +45,14 @@ You coordinate. A script makes every handoff through files in a task folder, so 
    for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py; do curl -fsSL "$B/$f" -o "$D/${f#scripts/}"; done
    ```
 
-   Save the user's request verbatim to `$D/request.md`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
+   Save the user's request verbatim to `$D/request.md`. If the user asked for a number of people, write only that number to `$D/target.txt`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
 2. Choose two complementary starting routes with the route guide below and write them to `$D/routes.md` as two lines: `Finder 1: <route>` and `Finder 2: <route>`. Make each route concrete for this request: name the platforms, kinds of organizations, records or publications, languages and regions to start from.
-3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. Until you have delivered, do not search, read pages, agent output or the files in `$D`, edit them, or message the agents.
-4. Reply with the count and the table exactly as the script printed them, add one or two lines on coverage, and attach `$D/people-final.md` unchanged; it holds the numbered entries in the same order. If the user asked for a number, reply with that many rows from the top of the table and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone. End with the offer to manage the list from [Deliver](#deliver).
+3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, stops them when the requested number is reached, at 20 minutes or when both have covered their routes, and has up to 3 profilers write profiles for everyone confirmed while the search goes on. It prints `DONE` once the finders have stopped and everyone found has a profile, or at the 80-minute limit. Until `DONE`, do not search, read pages, agent output or the files in `$D`, edit them, or message the agents.
+4. When the script prints `FIRST` (at the requested number; otherwise after 10 minutes once at least 5 people are found, or with whoever has been found at 20 minutes or when the finders stop earlier), post the count, the table and the page link exactly as printed as a progress update: say the search and the profiles continue and the page updates in place. Do not ask anything; run the loop again right away.
+5. When it prints `DONE`, reply with the count, the table and the page link as printed, and attach `$D/people-final.md` unchanged; it holds each profile, the leads and the finders' coverage notes. If the user asked for a number, show that many rows and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone. Name the directions the coverage notes say were not reached, and end with the offer to manage the list from [Deliver](#deliver).
+6. When the user asks for more people, start a new folder: list everyone delivered in `exclude.md`, and begin the routes from the directions the coverage notes say were not reached.
 
-After the delivery, answer questions about the delivered people directly. For more people, choose how to run again; if using Team search, start a new folder with `exclude.md`.
+After the delivery, answer questions about the delivered people directly.
 
 Pick two routes that are likely to reach different people, and adapt them to the request:
 
@@ -68,7 +70,7 @@ Pick two routes that are likely to reach different people, and adapt them to the
 2. **Search and skim.** Work through each direction with the matching tool below. Skim titles, links and snippets first, and open full pages only for promising results.
 3. **Confirm and record.** Count a person only when public evidence shows each hard requirement is met, including requirements about their organization, such as which processes its systems cover; the person's own profile counts when it describes those systems or processes in their current role. A title, keyword or project announcement alone is not enough. Keep the link, a short quote, and the profile facts from the same page. Write each confirmed person to `people.md` as soon as you have them, and anyone with a requirement still unconfirmed as a lead with what is missing.
 4. **Keep going.** Use what you learn, such as co-authors, teammates and related organizations, to open new directions. Paid search tools bill per returned record, so request about 10 records first and page further only while the results stay relevant. Continue until every direction is covered or new searches mostly return people already in `people.md`, within the user's count, time and cost limits.
-5. **Deliver from `people.md`.** Keep every confirmed person unless the user set a count.
+5. **Deliver from `people.md` in two steps.** Once you have the requested number, or about 5–10 people for an open request, post them as a progress update with role, organization, why they match with links, and their public contacts. Keep going without waiting for a reply: finish the search, write profiles for everyone confirmed, then deliver the final list. Keep every confirmed person unless the user set a count.
 
 ## Tools
 
@@ -91,11 +93,12 @@ Research the profile details that matter for this request and this person instea
 
 ## Contacts
 
-Take published professional contacts first: emails or phone numbers on papers, personal or team pages, GitHub and company pages, or business contacts in platform bios. Record the source, and label shared, press or agency channels as indirect. Look up a work email with `contact_enrich` only for selected people without a public one. Never guess an email or look for personal phone numbers or emails; write "No public contact found" when there is none.
+Take published professional contacts first: emails or phone numbers on papers, personal or team pages, GitHub and company pages, or business contacts in platform bios. Record the source, and label shared, press or agency channels as indirect. Look up a work email with `contact_enrich` only when the user asks for email addresses and the person has no public one. Never guess an email or look for personal phone numbers or emails; write "No public contact found" when there is none.
 
 ## Deliver
 
-- Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, preferences met and evidence, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both.
+- First post the people with their public contacts as a progress update: a table with rank, name with role and organization, why they match in one sentence with a link, and contact. Keep working, then deliver the profiled list as below.
+- Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both, and publishes the table with a CSV download as a web page that updates in place.
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
 - When working on your own, before delivering, check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
-- After delivering a list of people, offer once to manage it as a Google Sheet in the user's Google Drive or as a CSV file. Only when the user replies that they want this, follow [Save results](references/save-results.md).
+- After the final delivery, offer once to manage it as a Google Sheet in the user's Google Drive, or as a CSV file when there is no page. Only when the user replies that they want this, follow [Save results](references/save-results.md).
