@@ -121,6 +121,14 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("Expert 1", body)
         self.assertIn("Expert 2", body)
 
+    def test_a_profile_keeps_the_quotes_that_confirmed_the_person(self):
+        people = [person("Expert 1", "Lab", "https://example.invalid/1")]
+        people[0]["evidence"] = [{"requirement": "Based in the UK", "quote": "Expert 1 works in London.", "url": "https://example.invalid/1"}]
+        summary, body = self.merge(people, profile(people[0], "BUILDS_TOOLS"))
+        self.assertIn("1 people, 1 with profiles", summary)
+        self.assertIn("BUILDS_TOOLS", body)
+        self.assertIn("Based in the UK: “Expert 1 works in London.”", body)
+
     def run_compact(self, directory, *args):
         import contextlib, io, sys
         g = {"__name__": "__main__", "__file__": str(Path(directory, "compact.py"))}
@@ -205,6 +213,25 @@ class ScriptsTest(unittest.TestCase):
             self.assertEqual([x["url"] for x in row["evidence"]], ["https://example.invalid/ann", "https://example.invalid/thesis"])
             self.assertIn("first check at seed for developer tools", row["evidence"][1]["quote"])
             self.assertEqual(row["contacts"], ["ann@acme.vc", "https://acme.vc/contact"])
+
+    def test_an_organization_requirement_accepts_a_page_about_the_organization(self):
+        records = [{"fullName": "Amy Rowe", "headline": "Repair Lead at Fernhill", "profileUrl": "https://example.invalid/amy",
+                    "about": "I run intake and pricing for the Fernhill repair service."},
+                   {"title": "Fernhill repairs", "url": "https://example.invalid/repairs",
+                    "text": "Fernhill repairs jackets for customers across the UK from its Cornwall workshop."}]
+        with tempfile.TemporaryDirectory() as directory:
+            source = str(Path(directory, "response.json"))
+            Path(source).write_text(json.dumps({"data": {"results": records}}))
+            requirements = [{"label": "Runs the service", "terms": "intake|pricing"},
+                            {"label": "Repairs for UK customers", "terms": ["repair|repairs", "UK|Britain|British"]}]
+            Path(directory, "checks.json").write_text(json.dumps({"requirements": requirements}))
+            confirm = ["confirm", source, "--item", "1", "--finder", "1", "--why", "x", "--relevance", "4", "--affiliation", "Fernhill Ltd", "--also", f"{source}:2"]
+            self.assertIn("not recorded", self.run_compact(directory, *confirm))
+            requirements[1]["about"] = "organization"
+            Path(directory, "checks.json").write_text(json.dumps({"requirements": requirements}))
+            self.assertIn("confirmed: Amy Rowe", self.run_compact(directory, *confirm))
+            row = json.loads(Path(directory, "candidates-1.jsonl").read_text())
+            self.assertEqual(row["evidence"][1]["url"], "https://example.invalid/repairs")
 
     def test_page_has_the_table_and_a_content_named_csv(self):
         people = [person(f"Expert {i}", "Lab", f"https://example.invalid/{i}", relevance=6 - i) for i in (1, 2)]

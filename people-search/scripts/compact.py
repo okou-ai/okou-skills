@@ -262,13 +262,20 @@ def about(r, name):
     if not words(name) or set(words(person_name(r))) & set(words(name)): return text, True
     nrx = re.compile(re.escape(name) if re.search(re.escape(name), text, re.I) else "|".join(re.escape(t) for t in sorted(words(name), key=len, reverse=True)), re.I)
     return windows(text, nrx, 600, 3), False
-def evidence(recs, name):
-    """For each requirement in checks.json, the first passage about this person in these results that shows its words."""
-    out = []
+GENERIC = {"the", "and", "independent", "self", "freelance", "group", "ltd", "limited", "inc", "llc", "plc", "company", "corp", "holdings", "international", "global", "services", "solutions"}
+def org_rx(org):
+    """The first distinctive word of the person's organization, to find passages about it on pages that do not name the person."""
+    w = [t for t in re.findall(r"\w[\w&'.-]*", (org or "").split(" (")[0]) if len(t) >= 3 and t.lower() not in GENERIC]
+    return re.compile(rf"(?<!\w){re.escape(w[0])}(?!\w)", re.I) if w else None
+def evidence(recs, name, org=""):
+    """For each requirement in checks.json, the first passage in these results that shows its words: about this person, or, for a requirement marked "about": "organization", about their organization."""
+    out, orx = [], org_rx(org)
     for c in checks().get("requirements") or []:
         gs = groups(c)
         if not gs: continue
-        hit = next(((passage(about(r, name)[0], gs, 200), u) for r, u in recs if passage(about(r, name)[0], gs, 200)), ("", ""))
+        texts = [(about(r, name)[0], u) for r, u in recs]
+        if orx and c.get("about") == "organization": texts += [(windows(" … ".join(dict.fromkeys(alltext(r))), orx, 600, 3), u) for r, u in recs]
+        hit = next(((p, u) for t, u in texts for p in [passage(t, gs, 200)] if p), ("", ""))
         out.append({"requirement": c.get("label") or "", "quote": short(hit[0], 450), "url": hit[1]})
     return out
 def contacts(recs, name, given):
@@ -336,7 +343,7 @@ def record(a, opt, opts, kind):
         rs = load(f) if os.path.exists(f) else []
         if i.isdigit() and 1 <= int(i) <= len(rs):
             u = first(rs[int(i) - 1], LINK); sources.append({"url": u, "saved_file": os.path.abspath(f), "item": int(i)}); recs.append((rs[int(i) - 1], u))
-    ev = evidence(recs, name); missing = [x["requirement"] for x in ev if not x["quote"]]
+    ev = evidence(recs, name, aff); missing = [x["requirement"] for x in ev if not x["quote"]]
     if missing: return f"not recorded: no passage about {name} in these results shows: {'; '.join(missing)}. Add the saved result that shows it with --also <saved file>:<n>, or record a lead with --missing."
     rel = opt("--relevance")
     row = {"name": name, "affiliation": aff, "role": role, "links": links_own, "why": opt("--why") or "", "evidence": ev, "excerpt": "" if ev else excerpt(r, rx, name),
