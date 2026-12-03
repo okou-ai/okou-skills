@@ -42,7 +42,7 @@ class ScriptsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             self.tick["R"] = directory
             Path(directory, "profiles-1.md").write_text(profiles)
-            summary = self.tick["merge"](people)
+            summary = self.tick["merge"](self.tick["entries"](people), self.tick["WORDS"]["en"], None)
             return summary, Path(directory, "people-final.md").read_text()
 
     def test_profile_list_keeps_all_records_and_item_access(self):
@@ -76,7 +76,7 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("| 2 | Alex Kim (Researcher · Lab Beta) | Qualified at Lab Beta.", summary)
         self.assertIn("ALPHA_ONLY", body)
         self.assertIn("BETA_ONLY", body)
-        self.assertIn("0 without a written profile", summary)
+        self.assertIn("2 people, 2 with profiles", summary)
 
     def test_exact_identity_wins_over_another_profiles_citation(self):
         alpha = person("Alex Kim", "Lab Alpha", "https://example.invalid/alex-alpha", 5)
@@ -86,7 +86,7 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("| 1 | Alex Kim (Researcher · Lab Alpha) | Qualified at Lab Alpha.", summary)
         self.assertIn("ALPHA_ONLY", body)
         self.assertIn("BETA_ONLY", body)
-        self.assertIn("0 without a written profile", summary)
+        self.assertIn("2 people, 2 with profiles", summary)
 
     def test_a_cited_identity_does_not_replace_a_missing_profile(self):
         alpha = person("Alex Kim", "Lab Alpha", "https://example.invalid/alex-alpha", 5)
@@ -95,14 +95,14 @@ class ScriptsTest(unittest.TestCase):
         summary, body = self.merge([alpha, beta], beta_profile)
         self.assertIn("Alex Kim (Researcher · Lab Alpha) | Qualified at Lab Alpha.", summary)
         self.assertIn("BETA_ONLY", body)
-        self.assertIn("1 without a written profile", summary)
+        self.assertIn("2 people, 1 with profiles", summary)
 
     def test_name_and_url_prefixes_do_not_add_unqualified_people(self):
         selected = person("Jordan Lee", "Lab", "https://example.invalid/lee")
         junior = person("Jordan Lee Jr", "Lab", "https://example.invalid/lee-jr")
         extra = person("Outside Person", "Other Lab", "https://example.invalid/outside")
         summary, body = self.merge([selected], profile(junior, "JUNIOR_ONLY") + profile(extra, "EXTRA_ONLY"))
-        self.assertIn("**1 people recommended**", summary)
+        self.assertIn("1 people, 0 with profiles", summary)
         self.assertNotIn("JUNIOR_ONLY", body)
         self.assertNotIn("EXTRA_ONLY", body)
         self.assertIn("### 1. Jordan Lee — Lab", body)
@@ -112,13 +112,12 @@ class ScriptsTest(unittest.TestCase):
         heading = person("Alex J. Kim", "Alpha Research", "http://www.example.invalid/alex/")
         summary, body = self.merge([selected], profile(heading, "CORRECT_PROFILE"))
         self.assertIn("CORRECT_PROFILE", body)
-        self.assertIn("0 without a written profile", summary)
+        self.assertIn("1 people, 1 with profiles", summary)
 
     def test_missing_profiles_keep_every_qualified_person(self):
         people = [person(f"Expert {i}", "Lab", f"https://example.invalid/{i}") for i in (1, 2)]
         summary, body = self.merge(people)
-        self.assertIn("**2 people recommended**", summary)
-        self.assertIn("2 without a written profile", summary)
+        self.assertIn("2 people, 0 with profiles", summary)
         self.assertIn("Expert 1", body)
         self.assertIn("Expert 2", body)
 
@@ -156,7 +155,7 @@ class ScriptsTest(unittest.TestCase):
             self.assertIn("confirmed: Alice Moore — Head of Growth @ Acme", receipt)
             row = json.loads(Path(directory, "candidates-1.jsonl").read_text())
             self.assertEqual(row["links"], ["https://example.invalid/alice"])
-            self.assertIn("Claude", row["excerpt"])
+            self.assertIn("Claude", row["evidence"][0]["quote"])
             self.assertEqual(row["sources"][0]["item"], 1)
             self.assertIn("already listed", self.run_compact(directory, "confirm", source, "--item", "1", "--finder", "2", "--why", "x"))
             self.assertIn("names no person", self.run_compact(directory, "confirm", source, "--item", "3", "--finder", "2", "--why", "x"))
@@ -181,19 +180,50 @@ class ScriptsTest(unittest.TestCase):
             self.assertIn("does not mention Ahmed Gaber (it is about Omar Hamza)",
                           self.run_compact(directory, "confirm", source, "--item", "2", "--finder", "1", "--name", "Ahmed Gaber", "--why", "x"))
 
-    def test_selection_follows_the_delivered_order(self):
-        people = [person(f"Expert {i}", "Lab", f"https://example.invalid/{i}", relevance=6 - i) for i in range(1, 6)]
+    def test_requirements_need_every_word_group_and_a_quote_before_confirming(self):
+        records = [{"fullName": "Ann Lee", "headline": "Partner at Acme Ventures", "profileUrl": "https://example.invalid/ann",
+                    "about": "Founders say Ann helped their open-source library grow. Reach me at ann@acme.vc",
+                    "website": "https://acme.vc/contact"},
+                   {"title": "Acme Ventures thesis", "url": "https://example.invalid/thesis",
+                    "text": "Ann Lee writes the first check at seed for developer tools companies."}]
+        with tempfile.TemporaryDirectory() as directory:
+            source = str(Path(directory, "response.json"))
+            Path(source).write_text(json.dumps({"data": {"results": records}}))
+            Path(directory, "checks.json").write_text(json.dumps({"requirements": [
+                {"label": "Investor", "terms": "partner|investor"},
+                {"label": "Seed devtools focus", "terms": ["seed|first check", "developer tools|devtools"]}]}))
+            listing = self.run_compact(directory, source)
+            self.assertIn("Seed devtools focus: ? not shown", listing)
+            self.assertIn("Seed devtools focus: ✓", listing.split("[2]")[1])
+            refused = self.run_compact(directory, "confirm", source, "--item", "1", "--finder", "1", "--why", "x", "--relevance", "4")
+            self.assertIn("not recorded", refused)
+            self.assertIn("Seed devtools focus", refused)
+            receipt = self.run_compact(directory, "confirm", source, "--item", "1", "--finder", "1", "--why", "Partner; seed devtools.",
+                                       "--relevance", "4", "--also", f"{source}:2")
+            self.assertIn("confirmed: Ann Lee", receipt)
+            row = json.loads(Path(directory, "candidates-1.jsonl").read_text())
+            self.assertEqual([x["url"] for x in row["evidence"]], ["https://example.invalid/ann", "https://example.invalid/thesis"])
+            self.assertIn("first check at seed for developer tools", row["evidence"][1]["quote"])
+            self.assertEqual(row["contacts"], ["ann@acme.vc", "https://acme.vc/contact"])
+
+    def test_page_has_the_table_and_a_content_named_csv(self):
+        people = [person(f"Expert {i}", "Lab", f"https://example.invalid/{i}", relevance=6 - i) for i in (1, 2)]
+        people[0]["contacts"] = ["expert1@lab.example"]
+        people[0]["evidence"] = [{"requirement": "Works on agents", "quote": "Expert 1 builds agents.", "url": "https://example.invalid/1"}]
         with tempfile.TemporaryDirectory() as directory:
             self.tick["R"] = directory
-            summary = self.tick["listing"](people, "test")
-            self.assertIn("**5 people found** (test)", summary)
-            self.assertIn("| 1 | Expert 1", summary)
-            pick = lambda a: [p["name"] for p in self.tick["select"](a, people)]
-            self.assertEqual(pick("top 2"), ["Expert 1", "Expert 2"])
-            self.assertEqual(pick("1,3-4"), ["Expert 1", "Expert 3", "Expert 4"])
-            self.assertEqual(pick("Expert 5"), ["Expert 5"])
-            self.assertEqual(len(pick("all")), 5)
-
+            Path(directory, "profiles-1.md").write_text(profile(people[1], "BUILDS_TOOLS"))
+            es = self.tick["entries"](people)
+            site = self.tick["page"](es, self.tick["WORDS"]["en"], "People found")
+            csvs = list(Path(site).glob("people-*.csv"))
+            self.assertEqual(len(csvs), 1)
+            index = Path(site, "index.html").read_text()
+            self.assertIn(f'href="{csvs[0].name}" download', index)
+            text = csvs[0].read_text(encoding="utf-8-sig")
+            self.assertIn("expert1@lab.example", text)
+            self.assertIn("Works on agents: “Expert 1 builds agents.”", text)
+            self.assertIn("https://example.invalid/2", index)
+            self.assertIn("| 1 | Expert 2", "\n".join(self.tick["table"](es, self.tick["WORDS"]["en"])))
 
 if __name__ == "__main__":
     unittest.main()

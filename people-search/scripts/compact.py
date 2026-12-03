@@ -3,8 +3,8 @@
   python3 compact.py <saved file or ref> [--terms 'a|b']             short entries for a saved response
   python3 compact.py <saved file or ref> --item <n> [--terms 'a|b']  result n: the first 3,000 characters, or with --terms only the passages around those words
   python3 compact.py <saved file or ref> --item <n> --full           result n with all its text (up to 12,000 characters)
-  python3 compact.py confirm <saved file> --item <n> --finder <k> --why '<why>' --relevance <1-5> [--terms 'a|b'] [--name ..] [--role ..] [--affiliation ..] [--link <url>] [--also <file>:<n>]
-                                                                    record a confirmed person; the script copies name, role, links, excerpt and sources from the saved result
+  python3 compact.py confirm <saved file> --item <n> --finder <k> --why '<why>' --relevance <1-5> [--terms 'a|b'] [--name ..] [--role ..] [--affiliation ..] [--link <url>] [--also <file>:<n>] [--contact <email or URL>]
+                                                                    record a confirmed person; the script copies name, role, links, one passage per requirement, public contacts and sources
   python3 compact.py lead <saved file> --item <n> --finder <k> --missing '<what is not shown yet>' [--name ..]
 Lists hide people already in candidates-*.jsonl, leads-*.jsonl or exclude.md, and, when checks.json exists, show for each result which requirement it meets.
 """
@@ -228,12 +228,57 @@ def marks(r, ck):
         else: lines.append(f"    {c.get('label')}: ? not shown")
     body = None
     for c in ck.get("requirements") or []:
-        terms = [t.strip() for t in str(c.get("terms") or "").split("|") if t.strip()]
-        if not terms: continue
+        gs = groups(c)
+        if not gs: continue
         body = body if body is not None else " … ".join(dict.fromkeys(alltext(r)))
-        w = windows(body, re.compile("|".join(re.escape(t) for t in terms), re.I), 110, 1)
+        w = passage(body, gs, 110)
         lines.append(f"    {c.get('label')}: " + (f"✓ {w}" if w else "? not shown"))
     return lines, fails
+def groups(c):
+    """A requirement's word groups: `terms` as one 'a|b' string matches any word; a list of them needs every group in the same passage."""
+    t = c.get("terms") or ""
+    return [re.compile("|".join(re.escape(w.strip()) for w in str(g).split("|") if w.strip()), re.I) for g in (t if isinstance(t, list) else [t]) if str(g).strip(" |")]
+def passage(text, gs, pad):
+    """The first passage where every word group appears, or ''."""
+    for m in gs[0].finditer(text) if gs else []:
+        a, b = max(0, m.start() - pad), min(len(text), m.end() + pad)
+        if all(g.search(text, a, b) for g in gs[1:]): return ("…" if a else "") + text[a:b] + ("…" if b < len(text) else "")
+    return ""
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}")
+CONTACT = re.compile(r"contact|booking|collab|partner|enquir|inquir|media-?kit|work-with|hire-me", re.I)
+def urls(x, out=None, depth=0):
+    out = [] if out is None else out
+    if depth > 6: return out
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k not in NOISE and not SKIP.search(k): urls(v, out, depth + 1)
+    elif isinstance(x, list):
+        for v in x: urls(v, out, depth + 1)
+    elif isinstance(x, str) and re.match(r"https?://\S+$", x.strip()): out.append(x.strip())
+    return out
+def about(r, name):
+    """The text of a result that concerns this person: all of their own record, or the passages that name them on a page."""
+    text = " … ".join(dict.fromkeys(alltext(r)))
+    if not words(name) or set(words(person_name(r))) & set(words(name)): return text, True
+    nrx = re.compile(re.escape(name) if re.search(re.escape(name), text, re.I) else "|".join(re.escape(t) for t in sorted(words(name), key=len, reverse=True)), re.I)
+    return windows(text, nrx, 600, 3), False
+def evidence(recs, name):
+    """For each requirement in checks.json, the first passage about this person in these results that shows its words."""
+    out = []
+    for c in checks().get("requirements") or []:
+        gs = groups(c)
+        if not gs: continue
+        hit = next(((passage(about(r, name)[0], gs, 200), u) for r, u in recs if passage(about(r, name)[0], gs, 200)), ("", ""))
+        out.append({"requirement": c.get("label") or "", "quote": short(hit[0], 450), "url": hit[1]})
+    return out
+def contacts(recs, name, given):
+    """Public contacts in these results: emails about this person, and contact or booking pages in their own records."""
+    out = list(given)
+    for r, _ in recs:
+        text, own = about(r, name)
+        out += [e for e in EMAIL.findall(text) if not re.search(r"\.(png|jpe?g|gif|webp|svg)$", e, re.I)]
+        if own and is_person(r): out += [u for u in urls(r) if CONTACT.search(u.split("?")[0])]
+    return list(dict.fromkeys(out))[:4]
 def remember(path, item, r):
     with open(f"{R}/viewed.tsv", "a", encoding="utf-8") as o: o.write(f"{path}\t{item}\t{person_name(r)}\n")
 def viewed():
@@ -285,13 +330,17 @@ def record(a, opt, opts, kind):
     role = opt("--role") or (cur[0].split(" @ ")[0] if cur else "") or (first(r, ("headline", "jobTitle", "position", "currentTitle")) if is_person(r) else "")
     aff = opt("--affiliation") or (cur[0].split(" @ ")[1].split(" (")[0] if cur and " @ " in cur[0] else "") or first(r, ("companyName", "company", "organization", "employer", "channelName"))
     terms = opt("--terms"); rx = re.compile("|".join(re.escape(t.strip()) for t in terms.split("|") if t.strip()), re.I) if terms else None
-    sources = [{"url": url, "saved_file": os.path.abspath(path), "item": n}]
+    sources, recs = [{"url": url, "saved_file": os.path.abspath(path), "item": n}], [(r, url)]
     for x in opts("--also"):
         f, _, i = x.rpartition(":")
         rs = load(f) if os.path.exists(f) else []
-        if i.isdigit() and 1 <= int(i) <= len(rs): sources.append({"url": first(rs[int(i) - 1], LINK), "saved_file": os.path.abspath(f), "item": int(i)})
+        if i.isdigit() and 1 <= int(i) <= len(rs):
+            u = first(rs[int(i) - 1], LINK); sources.append({"url": u, "saved_file": os.path.abspath(f), "item": int(i)}); recs.append((rs[int(i) - 1], u))
+    ev = evidence(recs, name); missing = [x["requirement"] for x in ev if not x["quote"]]
+    if missing: return f"not recorded: no passage about {name} in these results shows: {'; '.join(missing)}. Add the saved result that shows it with --also <saved file>:<n>, or record a lead with --missing."
     rel = opt("--relevance")
-    row = {"name": name, "affiliation": aff, "role": role, "links": links_own, "why": opt("--why") or "", "excerpt": excerpt(r, rx, name), "sources": sources, "relevance": int(rel) if (rel or "").isdigit() else None}
+    row = {"name": name, "affiliation": aff, "role": role, "links": links_own, "why": opt("--why") or "", "evidence": ev, "excerpt": "" if ev else excerpt(r, rx, name),
+           "contacts": contacts(recs, name, opts("--contact")), "sources": sources, "relevance": int(rel) if (rel or "").isdigit() else None}
     with open(f"{R}/candidates-{k}.jsonl", "a", encoding="utf-8") as o: o.write(json.dumps(row, ensure_ascii=False) + "\n")
     total = sum(1 for t, _ in listed()[0].values() if t == "listed")
     return f"confirmed: {name}" + (f" — {role}" if role else "") + (f" @ {aff}" if aff else "") + f" ({total} people recorded so far)"
