@@ -1,140 +1,174 @@
 ---
 name: computer-use
-description: Operate apps on a desktop host through Computer Use, whether surfaced as Okou Desktop or the still-supported legacy Zero Desktop, when APIs are not enough. Not for remote browser sessions (`okou browser use`), surfaced as Okou Browser or legacy Zero Browser.
+description: Operate macOS desktop apps on a connected Okou Desktop host by running bundled agent-desktop over Desktop Shell (`okou computer-use shell`), with screenshot transfer via `okou pipe` + `rsync`. Not for remote cloud browsers (`okou browser use`).
 ---
 
-# Computer Use
+# Computer Use (`agent-desktop` over Okou Desktop Shell)
 
-## Overview
+Operate apps on a user's connected Mac by running `agent-desktop` (v1.4.0, bundled inside `Okou.app/Contents/Helpers/` and automatically on `PATH` in Desktop Shell) through `okou computer-use shell`. Treat it as an accessibility-first GUI control surface: read the native accessibility tree, act through qualified `@snapshot:eN` refs, and pull screenshots only when visual inspection is actually required.
 
-Use `okou computer-use <command>` to inspect and operate apps on the connected desktop host. Current clients present this as Okou Desktop; still-supported legacy clients may call it Zero Desktop. Treat it as an accessibility-first GUI control surface: read the app state, act through accessibility elements, and inspect screenshots only when visual information is required or the accessibility state is insufficient.
+## Connecting to the Mac
 
-`--app` accepts an app bundle id only, such as `com.apple.Safari` or `com.google.Chrome`. App names like `Safari`, `Google Chrome`, `Slack`, or `WeChat` are display labels only and must not be passed to `--app`.
-
-## Core Workflow
-
-1. List apps and choose the target app's `bundleId`:
-
-```bash
-okou computer-use list-apps
-```
-
-Use the `name` field only to identify the app for yourself, then copy the `bundleId` field. Apps listed without a `bundleId` cannot be targeted.
-
-2. Set the bundle id you found:
+1. Find the Desktop connection with `okou remote list --json` and confirm `accessAllowed` is `true` (if not, request access with `okou remote request-access <device-id> --reason "<purpose>"`).
+2. Pass `--connection-id <connectionId>` to all `okou computer-use shell` and `okou pipe` commands.
+3. Run `agent-desktop status` in Desktop Shell to verify Accessibility and Screen Recording permissions (`Okou.app` grants are inherited by Shell child processes).
+4. Start an isolated `agent-desktop` session per task so concurrent runs do not share snapshot namespaces, and clean up when done:
 
 ```bash
-app_bundle_id="com.apple.Safari"
+# Start a Shell session and isolate agent-desktop state
+okou computer-use shell cmd '
+  SID=$(agent-desktop session start --name okou-run --no-trace | python3 -c "import sys,json; print(json.load(sys.stdin)[\"data\"][\"session_id\"])")
+  export AGENT_DESKTOP_SESSION="$SID"
+  agent-desktop status
+' --connection-id "$CONN_ID" --wait 15
 ```
 
-3. If the app is not running, open it by bundle id:
+Reuse the returned Desktop Shell `--session <shellSessionId>` for subsequent commands in the same task so `AGENT_DESKTOP_SESSION` stays exported, and close both when finished:
 
 ```bash
-okou computer-use open-app --app "$app_bundle_id" --timeout 10
+okou computer-use shell cmd 'agent-desktop session end "$AGENT_DESKTOP_SESSION" && agent-desktop session gc --ended' \
+  --connection-id "$CONN_ID" --session "$SHELL_SID"
+okou computer-use shell close "$SHELL_SID" --connection-id "$CONN_ID"
 ```
 
-4. Inspect the target app by bundle id:
+## Headless Default vs `--headed`
+
+Every `agent-desktop` command runs **headless by default** — it uses the macOS Accessibility API without moving the user's cursor or stealing focus.
+
+- **`--headed` interrupts the user** (stealing focus and moving the physical pointer), so avoid adding `--headed` whenever headless commands can finish the step.
+- **Stopping to ask the user is also an interruption.** Weigh the tradeoff carefully: if a required step cannot complete headless (for example opening a native menu/dialog, `POLICY_DENIED`, or `process_focus` on a shortcut) and completing the task outweighs a brief focus interruption, pass `--headed` on that specific command only, then return to headless for subsequent steps.
+- `close-app --force` discards unsaved work, and `--force` on blocked shortcuts (`cmd+q`, `cmd+shift+q`, `cmd+alt+esc`, `ctrl+cmd+q`, `cmd+shift+delete`) is destructive. Use `--force` only when the user explicitly authorized that effect.
+
+## Keeping Outputs Compact Over Desktop Shell
+
+Desktop Shell reads up to 32 KB per chunk over an interactive PTY. Keep `agent-desktop` responses small and clean:
+
+1. **Known target:** use `agent-desktop find --app "<app>" --role button --name "<label>" --first` (~300 B, no tree dump).
+2. **Dense apps (Chrome, Safari, Electron, IDEs):** start with `snapshot --skeleton -i --compact` (depth 3, typically 4–10 KB), then drill into one container with `snapshot --root '@<sid>:eN' -i --compact`.
+3. **Small apps:** `snapshot -i --compact`. Omit `-i` only when static labels are needed to distinguish rows.
+4. **Large trees or dense drills (>30 KB):** redirect to `/tmp` on the Mac and filter locally with `jq` or `rg` instead of dumping huge JSON over the PTY:
 
 ```bash
-okou computer-use get-app-state --app "$app_bundle_id" --timeout 10
+agent-desktop snapshot --window-id w-123 -i --compact > /tmp/okou-snap.json
+python3 -c 'import json; d=json.load(open("/tmp/okou-snap.json"))["data"]; print(d["snapshot_id"], d["ref_count"], d["complete"])'
+rg -o '"name":"[^"]*Approve[^"]*","ref_id":"[^"]+"' /tmp/okou-snap.json
 ```
 
-5. Read the JSON result:
+## Pulling Screenshots to the Sandbox (`okou pipe` + `rsync`)
 
-- `snapshotId` is required for follow-up actions against the same state.
-- `appState` is expected to be a local file path containing the full accessibility tree. Read or filter that file to find element indexes, roles, labels, URLs, and the focused element.
-- `screenshot` is a local image path under `/tmp/vm0/computer-use/...`. Do not inspect it by default; use the image viewer only when visual judgment matters or the accessibility tree does not expose a usable target.
-- During rollout, older CLI versions may still return `appState` as an inline string. If it is not a path, save the JSON output to a temp file and extract/filter the inline string.
-
-6. Act on elements first, using the same bundle id and snapshot:
+Inspect screenshots only when visual appearance matters or the accessibility tree is insufficient. Capture on the Mac (optionally downscale Retina 2x with `sips -Z 1600` to keep transfers fast), serve `/tmp/okou-shots` read-only with macOS built-in `/usr/bin/rsync --daemon`, and pull into the sandbox over `okou pipe`:
 
 ```bash
-okou computer-use click --app "$app_bundle_id" --snapshot-id <snapshotId> --element-index <index>
-okou computer-use set-value --app "$app_bundle_id" --snapshot-id <snapshotId> --element-index <index> --value "text"
-okou computer-use type-text --app "$app_bundle_id" --snapshot-id <snapshotId> --text "literal text"
-okou computer-use press-key --app "$app_bundle_id" --snapshot-id <snapshotId> --key Command+L
-okou computer-use scroll --app "$app_bundle_id" --snapshot-id <snapshotId> --element-index <index> --direction down --pages 1
+# 1. On the Mac (via Desktop Shell): capture, downscale, and start a temporary loopback rsync daemon
+okou computer-use shell cmd '
+  mkdir -p /tmp/okou-shots
+  agent-desktop screenshot --app "Google Chrome" /tmp/okou-shots/shot.png
+  sips -Z 1600 /tmp/okou-shots/shot.png >/dev/null
+  cat <<EOF > /tmp/okou-shots/rsyncd.conf
+use chroot = no
+pid file = /tmp/okou-shots/rsyncd.pid
+[shots]
+path = /tmp/okou-shots
+read only = yes
+EOF
+  /usr/bin/rsync --daemon --address=127.0.0.1 --port=18730 --config=/tmp/okou-shots/rsyncd.conf
+' --connection-id "$CONN_ID" --session "$SHELL_SID" --wait 15
+
+# 2. In the sandbox: forward port 18730 and pull the PNG
+okou pipe forward 18730 --connection-id "$CONN_ID" &
+PIPE_PID=$!
+# Wait until 127.0.0.1:18730 accepts connections, then pull
+rsync -a rsync://127.0.0.1:18730/shots/shot.png /tmp/mac-shot.png
+kill "$PIPE_PID" 2>/dev/null || true
+
+# 3. Clean up on the Mac when finished
+okou computer-use shell cmd 'kill $(cat /tmp/okou-shots/rsyncd.pid 2>/dev/null) 2>/dev/null || true; rm -rf /tmp/okou-shots' \
+  --connection-id "$CONN_ID" --session "$SHELL_SID"
 ```
 
-7. Re-read state after every meaningful UI change. Element indexes and coordinates can become stale after navigation, scrolling, or opening a new window.
+## Observe, Act, Verify Loop
 
-If a post-action command returns a new `snapshotId` and `appState`, use that new snapshot. Otherwise, explicitly run `get-app-state` again before choosing the next element index or coordinate.
+1. **Observe** with `agent-desktop snapshot -i --compact --app "<app>"` (or `--skeleton` + `--root` for large windows, or `find` for a known control).
+2. **Act** on a qualified ref (`@<snapshot_id>:e<N>`) from that observation. Prefer semantic ref actions over coordinates, and `check` / `uncheck` over `toggle` or `click` because they verify state.
+3. **Verify** with an independent read: a fresh snapshot, `snapshot --root`, or condition-based `wait` (never a blind sleep). A field value alone does not prove an app committed or saved a change.
+4. **Handle errors** by branching on `error.code` and `error.disposition`, never on message text. Retry only when `disposition.retry` is `safe`, following `recovery.strategy`.
 
-## Accessibility-First Policy
-
-- Start with the `appState` accessibility tree. For routine forms, buttons, lists, links, and navigation, do not inspect the screenshot when accessibility roles and labels provide enough information to act safely.
-- If the UI behaves unexpectedly, re-read and filter the latest `appState` before falling back to the screenshot.
-- Inspect the screenshot when the accessibility tree is incomplete or ambiguous, the task depends on visual appearance or layout, or no useful accessibility element exists and coordinate input is required.
-- Use coordinates only after inspecting the screenshot from the same snapshot. Return to element-index actions as soon as the accessibility tree exposes a reliable target.
-
-## App Identity Rules
-
-- Always run `list-apps` before targeting an app unless you already know the exact bundle id from the same host.
-- Always pass the `bundleId` value to `--app`.
-- Never pass display names such as `Slack`, `Safari`, `Google Chrome`, or `WeChat` to `--app`.
-- If a command fails with `app_not_found` and the `--app` value looks like a name, re-run `list-apps`, find the app record, and retry with its `bundleId`.
-- If the target app has no `bundleId` in `list-apps`, report that it is not targetable through Computer Use.
-
-To search the `list-apps` output for a likely target:
+Fast path commands:
 
 ```bash
-apps_json=/tmp/computer-use-apps.json
-okou computer-use list-apps > "$apps_json"
-node -e "const fs=require('fs'); const q=(process.argv[2]||'').toLowerCase(); const apps=JSON.parse(fs.readFileSync(process.argv[1],'utf8')).apps || []; for (const a of apps) { if (!q || String(a.name || '').toLowerCase().includes(q)) console.log([a.name || '', a.bundleId || 'NO_BUNDLE_ID', a.running ? 'running' : 'not running'].join('\t')); }" "$apps_json" "Slack"
+agent-desktop list-apps
+agent-desktop list-windows --app "<app>"
+agent-desktop launch "<app>"                                      # data.window confirms a window is ready
+agent-desktop snapshot -i --compact --app "<app>"                 # small app interactive tree
+agent-desktop snapshot --skeleton -i --compact --app "<app>"      # dense app skeleton (depth 3)
+agent-desktop snapshot --root '@s8f3k2p9:e3' -i --compact         # drill into one container
+agent-desktop find --app "<app>" --role button --name "<label>" --first
+agent-desktop click '@s8f3k2p9:e12' --wait-for "<role>:<text>"    # act + wait + return snapshot
+agent-desktop set-value '@s8f3k2p9:e4' "<text>"                   # replace whole value headless
+agent-desktop type '@s8f3k2p9:e4' "<text>"                        # insert text at caret
+agent-desktop get '@s8f3k2p9:e4' --property value
+agent-desktop press cmd+l --app "<app>"
+agent-desktop close-app "<app>"
 ```
 
-Copy the exact `bundleId` from the matching row into `app_bundle_id`.
+Use `agent-desktop <command> --help` for full flags. Use `--stdin` (`printf '%s' "$SECRET" | agent-desktop type '@ref' --stdin`) for sensitive text so secrets stay out of process arguments and observed result fields.
 
-## Reading App State
+### Batching and Waiting
 
-Accessibility trees can be very large. Prefer the `appState` file returned by the command:
+- Combine known sequential steps in one `batch` to reduce round trips:
+  `agent-desktop batch --stop-on-error '[{"command":"click","args":{"ref_id":"@s8f3k2p9:e5"}},{"command":"wait","args":{"text":"Saved","app":"<app>","timeout":3000}}]'`
+- Read each entry's `ok` field — outer `ok: true` and exit 0 can still contain failed entries. `batch` is not transactional.
+- For lifecycle events (`wait --event window-opened --app "<app>"`), place the action immediately before the event `wait` in the same `batch` so the baseline is captured before the transition.
+- When multiple windows match an app, pass `--window-id <id>` from `list-windows` to avoid `AMBIGUOUS_TARGET`.
 
-```bash
-app_bundle_id="com.apple.Safari"
-state_json=/tmp/computer-use-state.json
-okou computer-use get-app-state --app "$app_bundle_id" --timeout 10 > "$state_json"
-app_state_path=$(node -e "const fs=require('fs'); const r=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); console.log(r.appState)" "$state_json")
-rg -n "Ethan|showcase|sites\\.vm0|Send now" "$app_state_path"
-```
+## Refs and Incomplete Observations
 
-If the CLI still returns inline app state instead of a path, use the transition workaround:
+- Pass refs verbatim as `@<snapshot_id>:e<N>`. Bare `@eN` returns `INVALID_ARGS`.
+- Refs belong to their snapshot and session (`AGENT_DESKTOP_SESSION` / `--session`).
+- A `--root` drill keeps the same `snapshot_id` and preserves refs outside its subtree, replacing only descendant refs.
+- Check `data.complete` even when `ok: true`: `complete: false` or `truncated: true` means budget ran out (raise `--timeout-ms` or drill a narrower `--root`).
+- `STALE_REF`: live element changed or exited — re-observe.
+- `AMBIGUOUS_TARGET`: multiple windows/elements matched — narrow with `--window-id`, `find`, or `--root`.
+- `TREE_TOO_LARGE`: refmap exceeded 1 MB — retry with `--skeleton` then `--root`.
 
-```bash
-state_json=/tmp/computer-use-state.json
-okou computer-use get-app-state --app "$app_bundle_id" --timeout 10 > "$state_json"
-node -e "const fs=require('fs'); const s=JSON.parse(fs.readFileSync(process.argv[1],'utf8')).appState; s.split('\\n').forEach((l,i)=>{ if(/Ethan|showcase|sites\\.vm0|Send now/.test(l)) console.log((i+1)+': '+l) })" "$state_json"
-```
+## Delivery and Damage Prevention
 
-Use filtered output to locate clickable `link`, `button`, `text field`, `checkbox`, or `outline row` entries and their element indexes.
+- Every action returns `data.disposition` (or `error.disposition`) with `delivery` (`not_delivered`, `delivered_verified`, `delivered_unverified`, `delivery_uncertain`, `unknown`) and `retry` (`safe`, `unsafe`, `unknown`).
+- **Retry or substitute only when `disposition.retry` is `safe`.** When `unsafe` or `unknown`, inspect live state first — an action can land even when `ok` is `false`.
+- Clicks/selects also report `data.effect` (`observed`, `indeterminate`, `not_observed`).
+- `key-down`, `key-up`, `mouse-down`, `mouse-up` are unsupported across stateless CLI calls; use atomic `press`, `click`, `double-click`, `right-click`, `hover`, `drag`, `scroll`, `scroll-to`.
+- Never read a value via an app's Copy shortcut (it overwrites the user's clipboard).
 
-## Action Rules
+## macOS Specifics
 
-- Use the same bundle id for `get-app-state` and follow-up actions against that snapshot.
-- Prefer `--element-index` or `--element` over coordinate clicks.
-- Use `--x/--y` only when the screenshot clearly shows the target but the accessibility tree has no useful element.
-- Always pass the matching `--snapshot-id` from the state used to pick the element or coordinate.
-- Use `open-app --app <bundleId>` when the app is not visible or not running.
-- Use `press-key` for reliable shortcuts such as `Command+L`, `Command+T`, `Command+W`, `Enter`, and arrow keys.
-- Use `type-text` only after confirming focus is in the right field.
-- If `type-text` fails with `element_not_editable`, click into a text field first or use `set-value` on a settable text field.
-- Avoid destructive UI actions unless the user explicitly requested them and the current state confirms the target.
+- **App naming:** `--app` accepts display name (`"Google Chrome"`), localized name, or bundle ID (`com.google.Chrome`). When two instances conflict (`AMBIGUOUS_TARGET`), target by bundle ID or `--window-id`.
+- **Native AX element tokens:** macOS refs carry native element tokens, so duplicate controls (twins) stay individually addressable and removed rows fail cleanly with `STALE_REF` instead of clicking a neighbor.
+- **10 supported surfaces:** `window`, `focused`, `menu`, `menubar`, `sheet`, `popover`, `alert`, `dock`, `menu-bar-extras`, `notification-center`.
+  - If an action reports `data.surfaces`, inspect that overlay with `snapshot --surface <kind> --app "<app>"` before acting on the window behind it.
+  - `list-surfaces --app "<app>"` lists open menus, sheets, alerts, popovers, status-bar menus, and system panels; `list-windows` lists ordinary windows.
+  - `press escape --app "<app>"` cancels an open menu or popover in the background.
+- **Off-Space and full-screen windows:** `list-windows`, `snapshot`, and ref actions reach windows on other macOS Spaces without switching Spaces; `screenshot` fails with `ACTION_FAILED` until that window's Space is active.
+- **Headless boundaries on macOS:**
+  - Headless `click`, `type`, `set-value`, `clear`, `scroll`, `expand`, `collapse`, `select` (on lists/tables/outlines), `toggle`, `check`, `uncheck`, `focus`, `scroll-to`, and `mouse-click --window-id <id> --window-xy X,Y` work without taking focus.
+  - Actions that open menus/dialogs (right-click, pop-up/menu buttons, combo boxes, labels ending in `…`/`...`, popover commands, `focus-window`, `minimize` of focused window, `restore` of minimized window, `clipboard-set`/`clipboard-clear`, notification mutations, `hover`, `drag`, `triple-click`, `mouse-click --xy`) return `POLICY_DENIED` headless and require `--headed`.
+  - Headless `press --app` sends `return`/`escape` via accessibility and other keys only when the app has a focused element; modifier shortcuts (`cmd+...`) only reach a frontmost app (`ACTION_FAILED`, `check: process_focus` in background — click the menu item via `--surface menubar` instead, or use `--headed`).
+  - AppKit disables commands such as Save while an app is inactive (`details.kind: target_disabled_app_inactive`).
+- **Chromium and Electron:** `agent-desktop` activates renderer accessibility automatically; a cold renderer can take a few seconds, so re-snapshot with a larger `--timeout-ms` if the first read is thin. For a fresh Chromium/Electron app you can launch yourself, `launch "<app>" --cdp` opens a loopback DevTools port for `agent-browser` (refused if the app is already running; close it when done since local CDP has no auth).
+- **Tables and cells:** Sized tables collapse to one node with `row_count`/`column_count` under `--skeleton`; drill with `--root`. Cells expose `grid_cell` `native_id` (e.g. `B7`) for `find --role cell --native-id B7 --root '<table ref>'`.
+- **File dialogs & file names:** A Save panel's name field takes a file name only (not a path; `/` renders as `:`). Finder file-name text fields refuse `set-value`/`type` (`ACTION_NOT_SUPPORTED`) — rename via the file system or the app's rename command.
+- **Locked screen:** If `status` reports `session.state` as `screen_locked` or `no_console_session` (or actions return `ACTION_FAILED` with those `details.kind`), ask the user to unlock the Mac.
 
-## Browser Pattern
+## Troubleshooting
 
-After clicking a link from another app:
-
-1. Use `list-apps` to find the browser bundle id, such as `com.apple.Safari`, `com.google.Chrome`, or the Arc bundle id returned by the host.
-2. Read or filter the browser `appState` for the address field, page title, links, controls, and focused element.
-3. Use `press-key --app <browserBundleId> --snapshot-id <snapshotId> --key Command+L` plus `type-text` and `Enter` when direct navigation is faster than finding a link.
-4. Inspect the screenshot only when the task depends on layout, design, images, canvas content, or another detail that the accessibility tree does not represent reliably.
-
-## Failure Handling
-
-- `app_not_found`: check whether `--app` was a display name. If so, retry with the app's `bundleId` from `list-apps`. If it was already a bundle id, the app may not be installed, not running, or not targetable on the host.
-- `window_unavailable`: try `open-app --app <bundleId>`, then run `get-app-state` again. If it still fails, report that the app has no controllable window.
-- `element_not_editable`: click into the target text field, re-read state, then use `type-text`; or use `set-value` when a settable text field is available.
-- `permission_denied`, `accessibility_unavailable`, or `screen_recording_unavailable`: report the missing Desktop permission instead of retrying the same command.
+| Error code / symptom | Cause & fix |
+| --- | --- |
+| `PERM_DENIED` | `Okou.app` lacks Accessibility (or Screen Recording for `screenshot`). Ask the user to grant it in Okou Desktop / System Settings, then re-check `agent-desktop permissions`. |
+| `POLICY_DENIED` | Operation cannot run headless (menu/dialog/physical input). Prefer a semantic alternative (`click` on `--surface menubar`, `select`, `set-value`); if none exists and the tradeoff is worth a brief interruption, re-run that single command with `--headed`. |
+| `STALE_REF` / `SNAPSHOT_NOT_FOUND` | Element moved or snapshot is outside current `--session`. Re-snapshot in the same session and retry with the new ref. |
+| `WINDOW_NOT_FOUND` | App has no open window or surface is closed. Run `list-windows` / `list-surfaces` or `launch "<app>"`. |
+| `APP_UNRESPONSIVE` / `TIMEOUT` | Check `disposition.retry` first. If `unsafe`, re-observe before acting. For slow trees, raise `--timeout-ms` or use `--skeleton` + `--root`. |
+| `TREE_TOO_LARGE` | Refmap exceeded 1 MB. Use `snapshot --skeleton -i --compact`, then `snapshot --root <ref>`. |
 
 ## Reporting Back
 
-State what was actually done through Computer Use: apps inspected by bundle id, whether screenshot fallback was needed, and whether actions succeeded. If a desktop action times out or the host is unavailable, say that directly and use a stable fallback only when it still satisfies the user request.
+Report what was done through `agent-desktop` over Desktop Shell (apps inspected, whether `--headed` or `okou pipe` screenshot transfer was used, and verified outcomes), and confirm temporary sessions, daemons, and `/tmp` artifacts were cleaned up.
