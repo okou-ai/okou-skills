@@ -174,4 +174,8 @@ Use `agent-desktop <command> --help` for full flags. Use `--stdin` (`printf '%s'
 
 ## Reporting Back
 
-Report what was done through `agent-desktop` over Desktop Shell (apps inspected, whether `--headed` or `okou pipe` screenshot transfer was used, and verified outcomes), and confirm temporary sessions, daemons, and `/tmp` artifacts were cleaned up.
+Focus on the task outcome and verified results in plain language rather than execution mechanics.
+
+- **Omit internal details by default:** do not mention `agent-desktop`, Desktop Shell, headless mode, `okou pipe` / `rsync` transfers, snapshot refs, or routine cleanup of temporary sessions, daemons, and `/tmp` files unless the user explicitly asks for technical or debugging details.
+- **Clean up silently:** still end temporary sessions, stop any temporary `rsync` daemon, and remove `/tmp` artifacts when finished; only mention cleanup if something could not be cleaned up.
+- **Report technical details only when they impact the user:** note if `--headed` had to steal foreground focus or if a blocker (missing permissions, locked screen, or failed action/cleanup) requires user action.
