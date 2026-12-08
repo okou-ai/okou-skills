@@ -12,21 +12,18 @@ Operate apps on a user's connected Mac by running `agent-desktop` (v1.4.0, bundl
 1. Find the Desktop connection with `okou remote list --json` and confirm `accessAllowed` is `true` (if not, request access with `okou remote request-access <device-id> --reason "<purpose>"`).
 2. Pass `--connection-id <connectionId>` to all `okou computer-use shell` and `okou pipe` commands.
 3. Run `agent-desktop status` in Desktop Shell to verify Accessibility and Screen Recording permissions (`Okou.app` grants are inherited by Shell child processes).
-4. Start an isolated `agent-desktop` session per task with the cursor overlay enabled by default (so the user can follow Okou's clicks, element highlights, and typing caret on visible windows without stealing focus), and clean up when done:
+4. Start an isolated `agent-desktop` session per task so concurrent runs do not share snapshot namespaces, and clean up when done:
 
 ```bash
-# Start a Shell session, isolate agent-desktop state, and enable the cursor overlay by default
+# Start a Shell session and isolate agent-desktop state
 okou computer-use shell cmd '
   SID=$(agent-desktop session start --name okou-run --no-trace | python3 -c "import sys,json; print(json.load(sys.stdin)[\"data\"][\"session_id\"])")
   export AGENT_DESKTOP_SESSION="$SID"
-  agent-desktop cursor-overlay enable --label "Okou" || true
   agent-desktop status
 ' --connection-id "$CONN_ID" --wait 15
 ```
 
-`cursor-overlay` is presentation-only and never changes action behavior or steals focus. If `cursor-overlay enable` fails or returns `rendered: false`, continue without blocking the task. Disable it (`agent-desktop cursor-overlay disable`) only if the user explicitly asks to hide the overlay.
-
-Reuse the returned Desktop Shell `--session <shellSessionId>` for subsequent commands in the same task so `AGENT_DESKTOP_SESSION` stays exported, and close both when finished (`session end` also tears down the session's cursor overlay):
+Reuse the returned Desktop Shell `--session <shellSessionId>` for subsequent commands in the same task so `AGENT_DESKTOP_SESSION` stays exported, and close both when finished:
 
 ```bash
 okou computer-use shell cmd 'agent-desktop session end "$AGENT_DESKTOP_SESSION" && agent-desktop session gc --ended' \
