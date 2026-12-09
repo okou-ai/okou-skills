@@ -42,7 +42,7 @@ You coordinate. A script makes every handoff through files in a task folder, so 
    ```bash
    D=/home/user/workspace/people-search/$(date -u +%Y%m%d-%H%M%S); mkdir -p "$D/references"
    B=https://raw.githubusercontent.com/okou-ai/okou-skills/main/people-search
-   for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py; do curl -fsSL "$B/$f" -o "$D/${f#scripts/}"; done
+   for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py scripts/check_emails.py; do curl -fsSL "$B/$f" -o "$D/${f#scripts/}"; done
    ```
 
    Save the user's request verbatim to `$D/request.md`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
@@ -93,9 +93,11 @@ Research the profile details that matter for this request and this person instea
 
 Take published professional contacts first: emails or phone numbers on papers, personal or team pages, GitHub and company pages, or business contacts in platform bios. Record the source, and label shared, press or agency channels as indirect. Look up a work email with `contact_enrich` only for selected people without a public one. Never guess an email or look for personal phone numbers or emails; write "No public contact found" when there is none.
 
+A published email can still be unusable: directories and cached pages keep addresses of organizations that closed or moved, and some pages list a mistyped domain. `scripts/check_emails.py` looks up each email's domain and removes the email when the domain does not exist or does not accept mail. For a removed email, give another channel published on the person's or organization's current pages, such as a contact form, platform bio or business phone, or use `contact_enrich` when the organization's current domain is confirmed; never substitute a guessed address.
+
 ## Deliver
 
 - Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, preferences met and evidence, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both.
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
-- When working on your own, before delivering, check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
+- When working on your own, before delivering, run `python3 "$S/scripts/check_emails.py" people.md --fix`, where `S` is this skill's folder (if it is not available locally, download the script as in Team search step 1), and follow Contacts for each email it removes. Then check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
 - After delivering a list of people, offer once to manage it as a Google Sheet in the user's Google Drive or as a CSV file. Only when the user replies that they want this, follow [Save results](references/save-results.md).

@@ -1,12 +1,30 @@
-"""Offline regression tests; no data calls or subagents are started."""
+"""people-search scripts: offline regression tests; no data calls or subagents are started.
+run: python3 -m unittest discover -s tests/people-search"""
 import json
 from pathlib import Path
 import runpy
+import struct
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "people-search"
+sys.path.insert(0, str(ROOT / "scripts"))  # tick.py imports check_emails from its own folder
+import check_emails  # noqa: E402
+
+# Offline DNS: domain -> {record type: answers}; a domain missing here does not exist.
+ZONE = {"live.example": {15: [b"\x00\x0a\x04mail\xc0\x0c"]}, "nullmx.example": {15: [b"\x00\x00\x00"]},
+        "address.example": {1: [b"\x7f\x00\x00\x01"]}, "bare.example": {}}
+
+
+def fake_ask(domain, qtype):
+    if domain == "timeout.example":
+        return None
+    if domain not in ZONE:
+        return True, False, []
+    return False, False, ZONE[domain].get(qtype, [])
 
 
 def person(name, affiliation, url, relevance=3):
@@ -114,6 +132,54 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("2 without a written profile", summary)
         self.assertIn("Expert 1", body)
         self.assertIn("Expert 2", body)
+
+    @mock.patch.object(check_emails, "ask", fake_ask)
+    def test_final_list_drops_an_email_whose_domain_is_gone(self):
+        record = person("Wei Tan", "Old Studio", "https://example.invalid/wei")
+        entry = profile(record, "Planner.").replace("Fit:", "- **Contact:** hello@gone.example, team@live.example\nFit:")
+        summary, body = self.merge([record], entry)
+        self.assertNotIn("hello@gone.example", summary + body)
+        self.assertIn("(email removed: gone.example does not exist), team@live.example", body)
+        self.assertIn("(email removed: gone.example does not exist)", summary)
+
+
+class EmailCheckTest(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(check_emails, "ask", fake_ask)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_verdicts(self):
+        self.assertEqual(check_emails.verdict("live.example"), "ok")
+        self.assertEqual(check_emails.verdict("address.example"), "ok")  # no MX, mail goes to the A record
+        self.assertEqual(check_emails.verdict("gone.example"), "no_domain")
+        self.assertEqual(check_emails.verdict("nullmx.example"), "no_mail")
+        self.assertEqual(check_emails.verdict("bare.example"), "no_mail")
+        self.assertEqual(check_emails.verdict("timeout.example"), "unchecked")
+
+    def test_fix_removes_only_unusable_addresses(self):
+        text = ("Contact: hello@gone.example (from [directory](https://directory.example/x)); "
+                "[mail](mailto:Sales@Gone.example?subject=Hi), <info@nullmx.example>, team@live.example, "
+                "maybe@timeout.example, 邮箱a@gone.example。 kim@live.example이 "
+                "https://cdn.example/photo@2x.png")
+        checked = check_emails.check([text])
+        fixed = check_emails.scrub(text, checked)
+        for gone in ("hello@gone.example", "Sales@Gone.example", "info@nullmx.example", "a@gone.example"):
+            self.assertNotIn(gone, fixed)
+        self.assertIn("(email removed: gone.example does not exist) (from [directory](https://directory.example/x))", fixed)
+        self.assertIn("(email removed: nullmx.example does not accept mail)", fixed)
+        self.assertIn("邮箱(email removed: gone.example does not exist)。", fixed)
+        for kept in ("team@live.example", "maybe@timeout.example", "kim@live.example이", "photo@2x.png"):
+            self.assertIn(kept, fixed)
+        self.assertEqual(check_emails.scrub(fixed, check_emails.check([fixed])), fixed)
+
+    def test_reads_mx_answers_from_a_dns_reply(self):
+        name = b"\x04live\x07example\x00"
+        mx = b"\x00\x0a\x04mail\xc0\x0c"
+        reply = (struct.pack(">HHHHHH", 1, 0x8180, 1, 2, 0, 0) + name + struct.pack(">HH", 15, 1)
+                 + b"\xc0\x0c" + struct.pack(">HHIH", 5, 1, 60, 2) + b"\xc0\x0c"
+                 + name + struct.pack(">HHIH", 15, 1, 60, len(mx)) + mx)
+        self.assertEqual(check_emails.records(reply, 15), [mx])
 
 
 if __name__ == "__main__":
