@@ -1,4 +1,5 @@
-"""Offline regression tests; no data calls or subagents are started."""
+"""people-search scripts: offline regression tests; no data calls or subagents are started.
+run: python3 -m unittest discover -s tests/people-search"""
 import json
 from pathlib import Path
 import runpy
@@ -9,7 +10,7 @@ import unittest
 from unittest import mock
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "people-search"
 sys.path.insert(0, str(ROOT / "scripts"))  # tick.py imports check_emails from its own folder
 import check_emails  # noqa: E402
 
