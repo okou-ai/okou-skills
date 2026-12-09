@@ -25,4 +25,8 @@ was actually checked. Do not call a storage-only inspection a viewer pass.
 
 For REFORMAT, compare against source for omissions and changed structure. For a
 Word/PDF pair, verify the PDF came from the authored DOCX, not a separate design.
+For PDFs intended as email attachments, verify the output contains no unintended
+active actions (`/JavaScript`, `/OpenAction`, `/Launch`, `/EmbeddedFile`) and no
+dense clickable external `/URI` link annotations (render directory/lead URLs as
+plain text instead) to avoid Gmail attachment anti-virus false positives.
 Deliver only requested formats and report unexecuted or unavailable checks.

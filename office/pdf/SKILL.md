@@ -31,6 +31,14 @@ preset. Verify actual capabilities and disclose unavailable fonts or unsupported
 requirements. Presets do not supply research, finance, legal or medical expertise
 or standards certification.
 
+For PDFs intended as email attachments (especially lead lists, partner
+directories, or HTML-to-PDF renders via Headless Chrome/Playwright), render
+external websites and email addresses as plain text rather than clickable
+`<a href>` / `/URI` link annotations unless clickable links are explicitly
+requested, and never include `/JavaScript`, `/OpenAction`, `/Launch`, or
+`/EmbeddedFile` objects. Dense clickable external `/URI` annotations in
+generated PDFs can trigger Gmail's attachment anti-virus false positives.
+
 ## 2. Named manuscript requirement or visual preset
 
 - **Named manuscript:** for strict APA, IEEE or a journal/institution template,
