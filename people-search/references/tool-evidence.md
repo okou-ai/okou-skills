@@ -40,3 +40,5 @@ General social-data search example: `{"platform":"xiaohongshu","operation":"sear
 | `social_data_create` | `social_data_get` with `jobId`. |
 
 Read the existing job while it is running rather than resubmitting; add `--refresh` when reading it again with `okou data call`. Check the actual returned content and errors. If a source fails or is inaccessible, try another suitable source; explain any gap that remains.
+
+`compact.py` downloads linked JSON results and saves them beside the original response for later list and detail views. A failed download is reported as an error, not an empty result; it does not resubmit the paid query.
