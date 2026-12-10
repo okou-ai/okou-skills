@@ -1,6 +1,7 @@
 """people-search scripts: offline regression tests; no data calls or subagents are started.
 run: python3 -m unittest discover -s tests/people-search"""
 import json
+import os
 from pathlib import Path
 import runpy
 import struct
@@ -181,6 +182,110 @@ class EmailCheckTest(unittest.TestCase):
                  + name + struct.pack(">HHIH", 15, 1, 60, len(mx)) + mx)
         self.assertEqual(check_emails.records(reply, 15), [mx])
 
+
+def envelope(job, status):
+    """The Router's job envelope, shaped like a live `email_verify` answer; a status of None means the check is still running."""
+    if status is None:
+        return {"jobId": job, "requestId": "request", "capability": "email.verify", "status": "submitted", "result": None}
+    verdict = {"email": job, "status": status, "score": 90, "verification": {"status": status}}
+    body = {"runId": "run", "status": "COMPLETED", "output": {"data": verdict, "meta": {"params": {"email": job}}},
+            "providerResponse": {"httpStatus": 200}}
+    return {"jobId": job, "requestId": "request", "capability": "email.verify", "status": "done",
+            "result": {"status": 200, "body": body}, "creditsCharged": 16}
+
+
+class MailboxCheckTest(unittest.TestCase):
+    # address -> verdict after that many reads; the fake job ID is the address
+    ANSWERS = {"team@live.example": ("valid", 0), "left@live.example": ("invalid", 0),
+               "any@live.example": ("accept_all", 0), "slow@live.example": ("unknown", 0)}
+    TEXT = "Contact: team@live.example, Left@live.example, any@live.example, slow@live.example, old@gone.example"
+
+    def setUp(self):
+        self.clock = 0
+        fake_time = mock.Mock(monotonic=lambda: self.clock, sleep=lambda s: setattr(self, "clock", self.clock + s))
+        for name, value in (("ask", fake_ask), ("okou", self.fake_okou), ("time", fake_time)):
+            patcher = mock.patch.object(check_emails, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder, self.available, self.asked, self.reads = folder.name, True, [], []
+
+    def fake_okou(self, *args):
+        """`okou data describe` succeeds for an enabled tool; `okou data call` saves the response body to a file."""
+        if args[:2] == ("data", "describe"):
+            self.assertEqual(args[2:], ("email_verify",))
+            return json.dumps({"name": "email_verify"}) if self.available else None
+        self.assertEqual(args[:2], ("data", "call"))
+        payload = json.loads(args[args.index("--input") + 1])
+        if args[2] == "email_verify":
+            self.assertNotIn("--refresh", args)  # a rerun reuses the saved answer and is not charged again
+            job = payload["email"]
+            self.asked.append(job)
+        else:
+            self.assertEqual((args[2], args[-1]), ("company_contact_get", "--refresh"))
+            job = payload["jobId"]
+            self.reads.append(job)
+        if not self.available or job not in self.ANSWERS:  # Data Router rejects a malformed address
+            return None
+        status, reads = self.ANSWERS[job]
+        file = os.path.join(self.folder, f"{job}-{self.reads.count(job)}.json")  # calls for one job never overlap
+        with open(file, "w", encoding="utf-8") as f:
+            json.dump(envelope(job, status if self.reads.count(job) >= reads else None), f)
+        return json.dumps({"status": 202, "file": file, "outline": []})
+
+    def run_check(self, text=TEXT):
+        checked = check_emails.check([text])
+        return check_emails.mailboxes(checked), check_emails.scrub(text, checked)
+
+    def test_removes_a_mailbox_reported_invalid(self):
+        summary, fixed = self.run_check()
+        self.assertNotIn("Left@live.example", fixed)
+        self.assertIn("Contact: team@live.example, (email removed: the mailbox at live.example cannot receive mail), "
+                      "any@live.example, slow@live.example, (email removed: gone.example does not exist)", fixed)
+        self.assertEqual(sorted(self.asked), sorted(self.ANSWERS))  # an address on a dead domain is not checked
+        self.assertEqual(summary, "email_verify: 4 checked, 1 without a verdict and kept")
+        self.assertEqual((self.reads, self.clock), ([], 0))
+
+    def test_reads_a_slow_check_until_it_ends(self):
+        self.ANSWERS = {"late@live.example": ("invalid", 2), "stuck@live.example": ("valid", 99)}
+        summary, fixed = self.run_check("late@live.example, stuck@live.example")
+        self.assertEqual(fixed, "(email removed: the mailbox at live.example cannot receive mail), stuck@live.example")
+        self.assertEqual(summary, "email_verify: 2 checked, 1 without a verdict and kept")
+        self.assertEqual(self.reads.count("late@live.example"), 2)
+        self.assertLessEqual(self.clock, check_emails.WAIT + 10)  # a check that never ends is kept once the wait is over
+
+    def test_reports_each_failing_address_with_its_reason(self):
+        checked = check_emails.check([self.TEXT + ", info@nullmx.example, maybe@timeout.example"])
+        mailbox = check_emails.mailboxes(checked)
+        self.assertEqual(check_emails.report(checked, mailbox, True), {
+            "addresses": 7, "ok": 3,
+            "invalid": {"Left@live.example": "the mailbox at live.example cannot receive mail",
+                        "info@nullmx.example": "nullmx.example does not accept mail",
+                        "old@gone.example": "gone.example does not exist"},
+            "unchecked": ["maybe@timeout.example"],
+            "mailbox_check": "email_verify: 4 checked, 1 without a verdict and kept", "fixed": True})
+
+    def test_a_failed_call_keeps_only_its_own_address(self):
+        # the tool rejects a malformed address that sorts first; the next address is still checked
+        summary, fixed = self.run_check("Contact: .dot@live.example, Left@live.example")
+        self.assertEqual(fixed, "Contact: .dot@live.example, (email removed: the mailbox at live.example cannot receive mail)")
+        self.assertEqual(summary, "email_verify: 2 checked, 1 without a verdict and kept")
+
+    def test_skips_when_the_tool_is_unavailable(self):
+        self.available = False
+        summary, fixed = self.run_check()
+        self.assertEqual(summary, "skipped: email_verify is unavailable")
+        self.assertEqual(self.asked, [])  # nothing is called when the tool is not enabled for this run
+        self.assertIn("Left@live.example", fixed)
+
+    def test_reads_the_status_inside_the_tool_answer(self):
+        self.assertEqual(check_emails.status_in(envelope("a@live.example", "accept_all")), "accept_all")
+        self.assertIsNone(check_emails.status_in(envelope("a@live.example", None)))
+        failed = envelope("a@live.example", "invalid")  # the mail server failed to answer: an error instead of a verdict
+        failed["result"]["body"].update(output={"errors": [{"id": "remote_smtp_failed", "code": 222}]},
+                                        providerResponse={"httpStatus": 502})
+        self.assertIsNone(check_emails.status_in(failed))
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
-"""Check that every email address in the given files has a domain that can receive mail.
+"""Check that every email address in the given files can receive mail.
 
   python3 check_emails.py people.md [more files] [--fix]
 
 Each domain is looked up once in DNS. It fails when it does not exist (NXDOMAIN), when it
 publishes a null MX (RFC 7505), or when it has neither MX nor address records. A DNS
-timeout or server failure leaves the address in place as `unchecked`. With --fix, every
-failing address is replaced in the files by a short note naming its domain. Prints a JSON
-summary; DNS only shows that a domain can receive mail, not that the mailbox exists.
+timeout or server failure leaves the address in place as `unchecked`. DNS only shows that
+a domain can receive mail, so each address whose domain passed is then checked with Okou's
+`email_verify` tool and fails when the tool reports the mailbox invalid. A check that a
+slow mail server keeps running is read again for up to WAIT seconds, then kept, as is an
+address whose call fails. The mailbox check is skipped when the tool is not enabled for
+this run, and an identical call in the same run reuses its saved answer, so a rerun is not
+charged again. Prints a JSON summary whose `invalid` maps every failing address to its
+reason; with --fix, each one is also replaced in the files by a note giving that reason.
 """
-import json, random, re, socket, struct, sys
+import json, random, re, socket, struct, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 EMAIL = re.compile(r"(?<![\w.+/-])[\w.+-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![\w-])", re.ASCII)
-NOTE = {"no_domain": "{} does not exist", "no_mail": "{} does not accept mail"}
+NOTE = {"no_domain": "{} does not exist", "no_mail": "{} does not accept mail", "no_mailbox": "the mailbox at {} cannot receive mail"}
 TIMEOUT = 3
+TOOL, READER = "email_verify", "company_contact_get"
+STATUSES = {"valid", "invalid", "accept_all", "webmail", "disposable", "unknown"}  # only `invalid` removes an address
+WAIT = 90
 
 
 def servers():
@@ -95,6 +103,67 @@ def scrub(text, checked):
     return text
 
 
+def okou(*args):
+    """Output of a successful `okou` CLI call, or None."""
+    try:
+        done = subprocess.run(["okou", *args], capture_output=True, text=True, timeout=90)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def call(tool, payload, *flags):
+    """The saved response of a successful `okou data call`, or None."""
+    try:
+        saved = json.loads(okou("data", "call", tool, "--input", json.dumps(payload), "--json", *flags))
+        with open(saved["file"], encoding="utf-8") as f: return json.load(f)
+    except (TypeError, ValueError, KeyError, OSError):
+        return None
+
+
+def status_in(data):
+    """The mailbox status inside a tool answer, which wraps the source's response."""
+    if isinstance(data, dict):
+        if str(data.get("status")).lower() in STATUSES: return data["status"].lower()
+        data = list(data.values())
+    if isinstance(data, list):
+        return next(filter(None, map(status_in, data)), None)
+    return None
+
+
+def running(answer):
+    return isinstance(answer, dict) and answer.get("status") == "submitted" and "jobId" in answer
+
+
+def mailboxes(checked):
+    """Mark each address whose domain passed as no_mailbox when email_verify reports it invalid; return a summary line."""
+    todo = sorted({a.lower() for a, (_, v) in checked.items() if v == "ok"})
+    if not todo: return "no address to check"
+    if okou("data", "describe", TOOL) is None: return f"skipped: {TOOL} is unavailable"
+    ends = time.monotonic() + WAIT
+    with ThreadPoolExecutor(4) as pool:
+        # a failed call, such as for an address the tool rejects, leaves only that address without a verdict
+        answers = dict(zip(todo, pool.map(lambda a: call(TOOL, {"email": a}), todo)))
+        # a slow mail server keeps its check running; read the job again (refreshed, not the saved pending answer)
+        while (slow := [a for a in todo if running(answers[a])]) and time.monotonic() < ends:
+            time.sleep(10)
+            jobs = [answers[a]["jobId"] for a in slow]
+            answers.update(zip(slow, pool.map(lambda job: call(READER, {"jobId": job}, "--refresh"), jobs)))
+    found = {a: status_in(v) for a, v in answers.items()}
+    for address, (domain, verdict) in checked.items():
+        if verdict == "ok" and found[address.lower()] == "invalid": checked[address] = (domain, "no_mailbox")
+    unsure = sum(s in (None, "unknown") for s in found.values())
+    return f"{TOOL}: {len(todo)} checked" + (f", {unsure} without a verdict and kept" if unsure else "")
+
+
+def report(checked, mailbox, fixed):
+    """The printed summary: `invalid` maps each failing address to its reason, the text of its note."""
+    return {"addresses": len(checked), "ok": sum(v == "ok" for _, v in checked.values()),
+            "invalid": {a: NOTE[v].format(d) for a, (d, v) in sorted(checked.items()) if v in NOTE},
+            "unchecked": sorted(a for a, (_, v) in checked.items() if v == "unchecked"),
+            "mailbox_check": mailbox, "fixed": fixed}
+
+
 SERVERS = servers()
 
 if __name__ == "__main__":
@@ -102,9 +171,9 @@ if __name__ == "__main__":
     if not files: sys.exit(__doc__)
     texts = {f: open(f, encoding="utf-8").read() for f in files}
     checked = check(texts.values())
+    mailbox = mailboxes(checked)
     if "--fix" in sys.argv:
         for f, text in texts.items():
             fixed = scrub(text, checked)
             if fixed != text: open(f, "w", encoding="utf-8").write(fixed)
-    failed = {s: sorted(a for a, (_, v) in checked.items() if v == s) for s in ("no_domain", "no_mail", "unchecked")}
-    print(json.dumps({"addresses": len(checked), "ok": sum(v == "ok" for _, v in checked.values()), **failed, "fixed": "--fix" in sys.argv}, ensure_ascii=False, indent=1))
+    print(json.dumps(report(checked, mailbox, "--fix" in sys.argv), ensure_ascii=False, indent=1))
