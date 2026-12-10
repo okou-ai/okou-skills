@@ -7,11 +7,12 @@ Each domain is looked up once in DNS. It fails when it does not exist (NXDOMAIN)
 publishes a null MX (RFC 7505), or when it has neither MX nor address records. A DNS
 timeout or server failure leaves the address in place as `unchecked`. DNS only shows that
 a domain can receive mail, so each address whose domain passed is then checked with Okou's
-`email_verify` tool and fails as `no_mailbox` when it reports the mailbox invalid. A check
-that a slow mail server keeps running is read again for up to WAIT seconds, then kept. The
-tool is skipped when it is unavailable, and an identical call reuses its saved answer, so a
-rerun is not charged again. With --fix, every failing address is replaced in the files by a
-short note naming its domain. Prints a JSON summary.
+`email_verify` tool and fails when the tool reports the mailbox invalid. A check that a
+slow mail server keeps running is read again for up to WAIT seconds, then kept. The tool
+is skipped when it is unavailable, and an identical call reuses its saved answer, so a
+rerun is not charged again. Prints a JSON summary whose `invalid` maps every failing
+address to its reason; with --fix, each one is also replaced in the files by a note giving
+that reason.
 """
 import json, random, re, socket, struct, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -155,6 +156,14 @@ def mailboxes(checked):
     return f"{TOOL}: {len(todo)} checked" + (f", {unsure} without a verdict and kept" if unsure else "")
 
 
+def report(checked, mailbox, fixed):
+    """The printed summary: `invalid` maps each failing address to its reason, the text of its note."""
+    return {"addresses": len(checked), "ok": sum(v == "ok" for _, v in checked.values()),
+            "invalid": {a: NOTE[v].format(d) for a, (d, v) in sorted(checked.items()) if v in NOTE},
+            "unchecked": sorted(a for a, (_, v) in checked.items() if v == "unchecked"),
+            "mailbox_check": mailbox, "fixed": fixed}
+
+
 SERVERS = servers()
 
 if __name__ == "__main__":
@@ -167,5 +176,4 @@ if __name__ == "__main__":
         for f, text in texts.items():
             fixed = scrub(text, checked)
             if fixed != text: open(f, "w", encoding="utf-8").write(fixed)
-    failed = {s: sorted(a for a, (_, v) in checked.items() if v == s) for s in ("no_domain", "no_mail", "no_mailbox", "unchecked")}
-    print(json.dumps({"addresses": len(checked), "ok": sum(v == "ok" for _, v in checked.values()), **failed, "mailbox_check": mailbox, "fixed": "--fix" in sys.argv}, ensure_ascii=False, indent=1))
+    print(json.dumps(report(checked, mailbox, "--fix" in sys.argv), ensure_ascii=False, indent=1))

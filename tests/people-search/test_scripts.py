@@ -250,6 +250,17 @@ class MailboxCheckTest(unittest.TestCase):
         self.assertEqual(self.reads.count("late@live.example"), 2)
         self.assertLessEqual(self.clock, check_emails.WAIT + 10)  # a check that never ends is kept once the wait is over
 
+    def test_reports_each_failing_address_with_its_reason(self):
+        checked = check_emails.check([self.TEXT + ", info@nullmx.example, maybe@timeout.example"])
+        mailbox = check_emails.mailboxes(checked)
+        self.assertEqual(check_emails.report(checked, mailbox, True), {
+            "addresses": 7, "ok": 3,
+            "invalid": {"Left@live.example": "the mailbox at live.example cannot receive mail",
+                        "info@nullmx.example": "nullmx.example does not accept mail",
+                        "old@gone.example": "gone.example does not exist"},
+            "unchecked": ["maybe@timeout.example"],
+            "mailbox_check": "email_verify: 4 checked, 1 without a verdict and kept", "fixed": True})
+
     def test_skips_when_the_tool_is_unavailable(self):
         self.available = False
         summary, fixed = self.run_check()
