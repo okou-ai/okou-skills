@@ -1,34 +1,37 @@
 ---
 name: computer-use
-description: Operate macOS desktop apps on a connected Okou Desktop host by running bundled agent-desktop over Desktop Shell (`okou computer-use shell`), with screenshot transfer via `okou pipe` + `rsync`. Not for remote cloud browsers (`okou browser use`).
+description: Operate macOS desktop apps on a connected Okou Desktop host by running bundled agent-desktop via `okou remote exec`, with screenshot transfer via `okou remote download`. Not for remote cloud browsers (`okou browser use`).
 ---
 
-# Computer Use (`agent-desktop` over Okou Desktop Shell)
+# Computer Use (`agent-desktop` via `okou remote`)
 
-Operate apps on a user's connected Mac by running `agent-desktop` (v1.4.0, bundled inside `Okou.app/Contents/Helpers/` and automatically on `PATH` in Desktop Shell) through `okou computer-use shell`. Treat it as an accessibility-first GUI control surface: read the native accessibility tree, act through qualified `@snapshot:eN` refs, and pull screenshots only when visual inspection is actually required.
+Operate apps on a user's connected Mac by running `agent-desktop` (v1.4.0, bundled inside `Okou.app/Contents/Helpers/` and automatically on `PATH`) through `okou remote exec`. Treat it as an accessibility-first GUI control surface: read the native accessibility tree, act through qualified `@snapshot:eN` refs, and pull screenshots only when visual inspection is actually required.
 
 ## Connecting to the Mac
 
 1. Find the Desktop connection with `okou remote list --json` and confirm `accessAllowed` is `true` (if not, request access with `okou remote request-access <device-id> --reason "<purpose>"`).
-2. Pass `--connection-id <connectionId>` to all `okou computer-use shell` and `okou pipe` commands.
-3. Run `agent-desktop status` in Desktop Shell to verify Accessibility and Screen Recording permissions (`Okou.app` grants are inherited by Shell child processes).
-4. Start an isolated `agent-desktop` session per task so concurrent runs do not share snapshot namespaces, and clean up when done:
+2. Pass `--connection-id <connectionId> --reason "<short purpose>"` to every `okou remote exec` and `okou remote download` command.
+3. Run `agent-desktop status` via `okou remote exec` to verify Accessibility and Screen Recording permissions (`Okou.app` grants are inherited by remote exec child processes).
+4. Start an isolated `agent-desktop` session per task so concurrent runs do not share snapshot namespaces, pass `AGENT_DESKTOP_SESSION="$SID"` on each command, and end the session when done:
 
 ```bash
-# Start a Shell session and isolate agent-desktop state
-okou computer-use shell cmd '
-  SID=$(agent-desktop session start --name okou-run --no-trace | python3 -c "import sys,json; print(json.load(sys.stdin)[\"data\"][\"session_id\"])")
-  export AGENT_DESKTOP_SESSION="$SID"
-  agent-desktop status
-' --connection-id "$CONN_ID" --wait 15
+# Start an isolated agent-desktop session and verify permissions
+SID=$(okou remote exec --connection-id "$CONN_ID" \
+  --reason "Start agent-desktop session" \
+  'agent-desktop session start --name okou-run --no-trace' \
+  | python3 -c 'import sys, json; print(json.load(sys.stdin)["data"]["session_id"])')
+
+okou remote exec --connection-id "$CONN_ID" \
+  --reason "Check macOS permissions" \
+  "AGENT_DESKTOP_SESSION=\"$SID\" agent-desktop status"
 ```
 
-Reuse the returned Desktop Shell `--session <shellSessionId>` for subsequent commands in the same task so `AGENT_DESKTOP_SESSION` stays exported, and close both when finished:
+When finished, end and garbage-collect the `agent-desktop` session:
 
 ```bash
-okou computer-use shell cmd 'agent-desktop session end "$AGENT_DESKTOP_SESSION" && agent-desktop session gc --ended' \
-  --connection-id "$CONN_ID" --session "$SHELL_SID"
-okou computer-use shell close "$SHELL_SID" --connection-id "$CONN_ID"
+okou remote exec --connection-id "$CONN_ID" \
+  --reason "Clean up agent-desktop session" \
+  "agent-desktop session end \"$SID\" && agent-desktop session gc --ended"
 ```
 
 ## Headless Default vs `--headed`
@@ -39,51 +42,40 @@ Every `agent-desktop` command runs **headless by default** — it uses the macOS
 - **Stopping to ask the user is also an interruption.** Weigh the tradeoff carefully: if a required step cannot complete headless (for example opening a native menu/dialog, `POLICY_DENIED`, or `process_focus` on a shortcut) and completing the task outweighs a brief focus interruption, pass `--headed` on that specific command only, then return to headless for subsequent steps.
 - `close-app --force` discards unsaved work, and `--force` on blocked shortcuts (`cmd+q`, `cmd+shift+q`, `cmd+alt+esc`, `ctrl+cmd+q`, `cmd+shift+delete`) is destructive. Use `--force` only when the user explicitly authorized that effect.
 
-## Keeping Outputs Compact Over Desktop Shell
+## Keeping Outputs Compact Over `okou remote exec`
 
-Desktop Shell reads up to 32 KB per chunk over an interactive PTY. Keep `agent-desktop` responses small and clean:
+`okou remote exec` prints raw stdout up to `--max-output` (default 16 KiB) and streams larger outputs to `/tmp/okou-remote/<connection-id>/<job-id>/stdout` (use `--out <local-file>` to save completed stdout locally). Keep `agent-desktop` responses small and fast:
 
 1. **Known target:** use `agent-desktop find --app "<app>" --role button --name "<label>" --first` (~300 B, no tree dump).
 2. **Dense apps (Chrome, Safari, Electron, IDEs):** start with `snapshot --skeleton -i --compact` (depth 3, typically 4–10 KB), then drill into one container with `snapshot --root '@<sid>:eN' -i --compact`.
 3. **Small apps:** `snapshot -i --compact`. Omit `-i` only when static labels are needed to distinguish rows.
-4. **Large trees or dense drills (>30 KB):** redirect to `/tmp` on the Mac and filter locally with `jq` or `rg` instead of dumping huge JSON over the PTY:
+4. **Large trees or dense drills (>16 KB):** redirect to `/tmp` on the Mac and filter remotely with `jq` or `rg` (or save locally with `--out /tmp/okou-snap.json`) instead of flooding stdout:
 
 ```bash
-agent-desktop snapshot --window-id w-123 -i --compact > /tmp/okou-snap.json
-python3 -c 'import json; d=json.load(open("/tmp/okou-snap.json"))["data"]; print(d["snapshot_id"], d["ref_count"], d["complete"])'
-rg -o '"name":"[^"]*Approve[^"]*","ref_id":"[^"]+"' /tmp/okou-snap.json
+okou remote exec --connection-id "$CONN_ID" \
+  --reason "Inspect window snapshot" \
+  "AGENT_DESKTOP_SESSION=\"$SID\" agent-desktop snapshot --window-id w-123 -i --compact > /tmp/okou-snap.json && python3 -c 'import json; d=json.load(open(\"/tmp/okou-snap.json\"))[\"data\"]; print(d[\"snapshot_id\"], d[\"ref_count\"], d[\"complete\"])' && rg -o '\"name\":\"[^\"]*Approve[^\"]*\",\"ref_id\":\"[^\"]+\"' /tmp/okou-snap.json"
 ```
 
-## Pulling Screenshots to the Sandbox (`okou pipe` + `rsync`)
+## Pulling Screenshots to the Sandbox (`okou remote download`)
 
-Inspect screenshots only when visual appearance matters or the accessibility tree is insufficient. Capture on the Mac (optionally downscale Retina 2x with `sips -Z 1600` to keep transfers fast), serve `/tmp/okou-shots` read-only with macOS built-in `/usr/bin/rsync --daemon`, and pull into the sandbox over `okou pipe`:
+Inspect screenshots only when visual appearance matters or the accessibility tree is insufficient. Capture on the Mac (optionally downscale Retina 2x with `sips -Z 1600` to keep transfers fast) and pull directly into the sandbox with `okou remote download` (which runs `rsync` over `okou pipe` without starting a loopback daemon):
 
 ```bash
-# 1. On the Mac (via Desktop Shell): capture, downscale, and start a temporary loopback rsync daemon
-okou computer-use shell cmd '
-  mkdir -p /tmp/okou-shots
-  agent-desktop screenshot --app "Google Chrome" /tmp/okou-shots/shot.png
-  sips -Z 1600 /tmp/okou-shots/shot.png >/dev/null
-  cat <<EOF > /tmp/okou-shots/rsyncd.conf
-use chroot = no
-pid file = /tmp/okou-shots/rsyncd.pid
-[shots]
-path = /tmp/okou-shots
-read only = yes
-EOF
-  /usr/bin/rsync --daemon --address=127.0.0.1 --port=18730 --config=/tmp/okou-shots/rsyncd.conf
-' --connection-id "$CONN_ID" --session "$SHELL_SID" --wait 15
+# 1. Capture and optionally downscale on the Mac
+okou remote exec --connection-id "$CONN_ID" \
+  --reason "Capture app screenshot" \
+  "mkdir -p /tmp/okou-shots && AGENT_DESKTOP_SESSION=\"$SID\" agent-desktop screenshot --app \"Google Chrome\" /tmp/okou-shots/shot.png && sips -Z 1600 /tmp/okou-shots/shot.png >/dev/null"
 
-# 2. In the sandbox: forward port 18730 and pull the PNG
-okou pipe forward 18730 --connection-id "$CONN_ID" &
-PIPE_PID=$!
-# Wait until 127.0.0.1:18730 accepts connections, then pull
-rsync -a rsync://127.0.0.1:18730/shots/shot.png /tmp/mac-shot.png
-kill "$PIPE_PID" 2>/dev/null || true
+# 2. Pull directly into the sandbox
+okou remote download --connection-id "$CONN_ID" \
+  --reason "Download app screenshot" \
+  /tmp/okou-shots/shot.png /tmp/mac-shot.png
 
 # 3. Clean up on the Mac when finished
-okou computer-use shell cmd 'kill $(cat /tmp/okou-shots/rsyncd.pid 2>/dev/null) 2>/dev/null || true; rm -rf /tmp/okou-shots' \
-  --connection-id "$CONN_ID" --session "$SHELL_SID"
+okou remote exec --connection-id "$CONN_ID" \
+  --reason "Clean up temporary screenshots" \
+  'rm -rf /tmp/okou-shots'
 ```
 
 ## Observe, Act, Verify Loop
@@ -173,6 +165,6 @@ Use `agent-desktop <command> --help` for full flags. Use `--stdin` (`printf '%s'
 
 Focus on the task outcome and verified results in plain language rather than execution mechanics.
 
-- **Omit internal details by default:** do not mention `agent-desktop`, Desktop Shell, headless mode, `okou pipe` / `rsync` transfers, snapshot refs, or routine cleanup of temporary sessions, daemons, and `/tmp` files unless the user explicitly asks for technical or debugging details.
-- **Clean up silently:** still end temporary sessions, stop any temporary `rsync` daemon, and remove `/tmp` artifacts when finished; only mention cleanup if something could not be cleaned up.
+- **Omit internal details by default:** do not mention `agent-desktop`, `okou remote`, headless mode, screenshot transfers, snapshot refs, or routine cleanup of temporary sessions and `/tmp` files unless the user explicitly asks for technical or debugging details.
+- **Clean up silently:** still end temporary sessions and remove `/tmp` artifacts when finished; only mention cleanup if something could not be cleaned up.
 - **Report technical details only when they impact the user:** note if `--headed` had to steal foreground focus or if a blocker (missing permissions, locked screen, or failed action/cleanup) requires user action.
