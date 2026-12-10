@@ -7,20 +7,21 @@ Each domain is looked up once in DNS. It fails when it does not exist (NXDOMAIN)
 publishes a null MX (RFC 7505), or when it has neither MX nor address records. A DNS
 timeout or server failure leaves the address in place as `unchecked`. DNS only shows that
 a domain can receive mail, so each address whose domain passed is then checked with Okou's
-`email_verify` tool and fails as `no_mailbox` when it reports the mailbox invalid. The tool
-is skipped when it is unavailable, and an identical call reuses its saved answer, so a
+`email_verify` tool and fails as `no_mailbox` when it reports the mailbox invalid. A check
+that a slow mail server keeps running is read again for up to WAIT seconds, then kept. The
+tool is skipped when it is unavailable, and an identical call reuses its saved answer, so a
 rerun is not charged again. With --fix, every failing address is replaced in the files by a
 short note naming its domain. Prints a JSON summary.
 """
-import json, random, re, socket, struct, subprocess, sys
+import json, random, re, socket, struct, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 EMAIL = re.compile(r"(?<![\w.+/-])[\w.+-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![\w-])", re.ASCII)
 NOTE = {"no_domain": "{} does not exist", "no_mail": "{} does not accept mail", "no_mailbox": "the mailbox at {} cannot receive mail"}
 TIMEOUT = 3
-TOOL = "email_verify"
-# ZeroBounce and Hunter answers; only `invalid` removes an address
-STATUSES = {"valid", "invalid", "catch-all", "accept_all", "unknown", "spamtrap", "abuse", "do_not_mail", "webmail", "disposable"}
+TOOL, READER = "email_verify", "company_contact_get"
+STATUSES = {"valid", "invalid", "accept_all", "webmail", "disposable", "unknown"}  # only `invalid` removes an address
+WAIT = 90
 
 
 def servers():
@@ -110,14 +111,17 @@ def okou(*args):
     return done.stdout if done.returncode == 0 else None
 
 
+def call(tool, payload, *flags):
+    """The saved response of a successful `okou data call`, or None."""
+    try:
+        saved = json.loads(okou("data", "call", tool, "--input", json.dumps(payload), "--json", *flags))
+        with open(saved["file"], encoding="utf-8") as f: return json.load(f)
+    except (TypeError, ValueError, KeyError, OSError):
+        return None
+
+
 def status_in(data):
-    """The mailbox status in a tool answer, which may be JSON text or wrapped in another object."""
-    if isinstance(data, str):
-        try:
-            data = json.loads(data)
-        except ValueError:
-            found = re.search(r'(?<![\w-])"?status"?\s*[:=]\s*"?([a-z_-]+)', data, re.I)
-            data = {"status": found.group(1)} if found else None
+    """The mailbox status inside a tool answer, which wraps the source's response."""
     if isinstance(data, dict):
         if str(data.get("status")).lower() in STATUSES: return data["status"].lower()
         data = list(data.values())
@@ -126,26 +130,29 @@ def status_in(data):
     return None
 
 
-def verify(address):
-    """Mailbox status of one address from email_verify, such as valid, invalid, catch-all or unknown; None when the call failed."""
-    try:
-        saved = json.loads(okou("data", "call", TOOL, "--input", json.dumps({"email": address}), "--json"))
-        with open(saved["file"], encoding="utf-8") as f: return status_in(json.load(f))
-    except (TypeError, ValueError, KeyError, OSError):
-        return None
+def running(answer):
+    return isinstance(answer, dict) and answer.get("status") == "submitted" and "jobId" in answer
 
 
 def mailboxes(checked):
     """Mark each address whose domain passed as no_mailbox when email_verify reports it invalid; return a summary line."""
     todo = sorted({a.lower() for a, (_, v) in checked.items() if v == "ok"})
     if not todo: return "no address to check"
-    first = verify(todo[0])
+    ends = time.monotonic() + WAIT
+    first = call(TOOL, {"email": todo[0]})
     if first is None: return f"skipped: {TOOL} is unavailable"
-    with ThreadPoolExecutor(4) as pool: answers = dict(zip(todo, [first, *pool.map(verify, todo[1:])]))
+    with ThreadPoolExecutor(4) as pool:
+        answers = dict(zip(todo, [first, *pool.map(lambda a: call(TOOL, {"email": a}), todo[1:])]))
+        # a slow mail server keeps its check running; read the job again (refreshed, not the saved pending answer)
+        while (slow := [a for a in todo if running(answers[a])]) and time.monotonic() < ends:
+            time.sleep(10)
+            jobs = [answers[a]["jobId"] for a in slow]
+            answers.update(zip(slow, pool.map(lambda job: call(READER, {"jobId": job}, "--refresh"), jobs)))
+    found = {a: status_in(v) for a, v in answers.items()}
     for address, (domain, verdict) in checked.items():
-        if verdict == "ok" and answers[address.lower()] == "invalid": checked[address] = (domain, "no_mailbox")
-    unsure = sum(a in (None, "unknown") for a in answers.values())
-    return f"{TOOL}: {len(todo)} checked" + (f", {unsure} unknown or failed and kept" if unsure else "")
+        if verdict == "ok" and found[address.lower()] == "invalid": checked[address] = (domain, "no_mailbox")
+    unsure = sum(s in (None, "unknown") for s in found.values())
+    return f"{TOOL}: {len(todo)} checked" + (f", {unsure} without a verdict and kept" if unsure else "")
 
 
 SERVERS = servers()

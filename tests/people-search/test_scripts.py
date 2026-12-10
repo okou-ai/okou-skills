@@ -183,35 +183,55 @@ class EmailCheckTest(unittest.TestCase):
         self.assertEqual(check_emails.records(reply, 15), [mx])
 
 
+def envelope(job, status):
+    """The Router's job envelope around the source's answer; a status of None means the check is still running."""
+    if status is None:
+        return {"jobId": job, "capability": "email.verify", "status": "submitted", "result": None}
+    answer = {"data": {"email": job, "status": status, "score": 90}, "meta": {"params": {"email": job}}}
+    return {"jobId": job, "capability": "email.verify", "status": "done", "creditsCharged": 13, "result": {
+        "status": 200, "body": {"runId": "run", "status": "COMPLETED", "providerResponse": {"httpStatus": 200, "data": answer}}}}
+
+
 class MailboxCheckTest(unittest.TestCase):
-    ANSWERS = {"team@live.example": "valid", "left@live.example": "invalid", "any@live.example": "catch-all",
-               "slow@live.example": "unknown"}
+    # address -> verdict after that many reads; the fake job ID is the address
+    ANSWERS = {"team@live.example": ("valid", 0), "left@live.example": ("invalid", 0),
+               "any@live.example": ("accept_all", 0), "slow@live.example": ("unknown", 0)}
     TEXT = "Contact: team@live.example, Left@live.example, any@live.example, slow@live.example, old@gone.example"
 
     def setUp(self):
-        for name, value in (("ask", fake_ask), ("okou", self.fake_okou)):
+        self.clock = 0
+        fake_time = mock.Mock(monotonic=lambda: self.clock, sleep=lambda s: setattr(self, "clock", self.clock + s))
+        for name, value in (("ask", fake_ask), ("okou", self.fake_okou), ("time", fake_time)):
             patcher = mock.patch.object(check_emails, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.folder, self.available, self.asked = folder.name, True, []
+        self.folder, self.available, self.asked, self.reads = folder.name, True, [], []
 
     def fake_okou(self, *args):
-        """`okou data call email_verify --input ... --json`: the response body is saved to a file."""
-        self.assertEqual(args[:3], ("data", "call", "email_verify"))
-        address = json.loads(args[args.index("--input") + 1])["email"]
-        self.asked.append(address)
+        """`okou data call <tool> --input ... --json`: the response body is saved to a file."""
+        self.assertEqual(args[:2], ("data", "call"))
+        payload = json.loads(args[args.index("--input") + 1])
+        if args[2] == "email_verify":
+            self.assertNotIn("--refresh", args)  # a rerun reuses the saved answer and is not charged again
+            job = payload["email"]
+            self.asked.append(job)
+        else:
+            self.assertEqual((args[2], args[-1]), ("company_contact_get", "--refresh"))
+            job = payload["jobId"]
+            self.reads.append(job)
         if not self.available:
             return None
-        file = os.path.join(self.folder, f"{len(self.asked)}.json")
+        status, reads = self.ANSWERS[job]
+        file = os.path.join(self.folder, f"{job}-{self.reads.count(job)}.json")  # calls for one job never overlap
         with open(file, "w", encoding="utf-8") as f:
-            json.dump({"status": "COMPLETED", "output": {"address": address, "status": self.ANSWERS[address]}}, f)
-        return json.dumps({"status": 200, "file": file, "outline": []})
+            json.dump(envelope(job, status if self.reads.count(job) >= reads else None), f)
+        return json.dumps({"status": 202, "file": file, "outline": []})
 
-    def run_check(self):
-        checked = check_emails.check([self.TEXT])
-        return check_emails.mailboxes(checked), check_emails.scrub(self.TEXT, checked)
+    def run_check(self, text=TEXT):
+        checked = check_emails.check([text])
+        return check_emails.mailboxes(checked), check_emails.scrub(text, checked)
 
     def test_removes_a_mailbox_reported_invalid(self):
         summary, fixed = self.run_check()
@@ -219,7 +239,16 @@ class MailboxCheckTest(unittest.TestCase):
         self.assertIn("Contact: team@live.example, (email removed: the mailbox at live.example cannot receive mail), "
                       "any@live.example, slow@live.example, (email removed: gone.example does not exist)", fixed)
         self.assertEqual(sorted(self.asked), sorted(self.ANSWERS))  # an address on a dead domain is not checked
-        self.assertEqual(summary, "email_verify: 4 checked, 1 unknown or failed and kept")
+        self.assertEqual(summary, "email_verify: 4 checked, 1 without a verdict and kept")
+        self.assertEqual((self.reads, self.clock), ([], 0))
+
+    def test_reads_a_slow_check_until_it_ends(self):
+        self.ANSWERS = {"late@live.example": ("invalid", 2), "stuck@live.example": ("valid", 99)}
+        summary, fixed = self.run_check("late@live.example, stuck@live.example")
+        self.assertEqual(fixed, "(email removed: the mailbox at live.example cannot receive mail), stuck@live.example")
+        self.assertEqual(summary, "email_verify: 2 checked, 1 without a verdict and kept")
+        self.assertEqual(self.reads.count("late@live.example"), 2)
+        self.assertLessEqual(self.clock, check_emails.WAIT + 10)  # a check that never ends is kept once the wait is over
 
     def test_skips_when_the_tool_is_unavailable(self):
         self.available = False
@@ -228,13 +257,12 @@ class MailboxCheckTest(unittest.TestCase):
         self.assertEqual(len(self.asked), 1)  # one failed call stops the check
         self.assertIn("Left@live.example", fixed)
 
-    def test_reads_the_status_from_different_answer_shapes(self):
-        nested = json.dumps({"email_batch": [{"address": "a@live.example", "status": "do_not_mail"}]})
-        self.assertEqual(check_emails.status_in({"result": nested}), "do_not_mail")
-        self.assertEqual(check_emails.status_in(["Status: catch-all\nSub-status: alias_address"]), "catch-all")
-        self.assertEqual(check_emails.status_in({"data": {"status": "accept_all", "result": "risky", "webmail": False}}), "accept_all")
-        self.assertIsNone(check_emails.status_in(["sub_status: mailbox_not_found"]))
-        self.assertIsNone(check_emails.status_in({"status": "COMPLETED", "output": {"error": "insufficient credits"}}))
+    def test_reads_the_status_inside_the_tool_answer(self):
+        self.assertEqual(check_emails.status_in(envelope("a@live.example", "accept_all")), "accept_all")
+        self.assertIsNone(check_emails.status_in(envelope("a@live.example", None)))
+        failed = {"status": "done", "result": {"status": 502, "body": {"status": "COMPLETED", "providerResponse": {
+            "httpStatus": 502, "data": {"errors": [{"id": "remote_smtp_failed", "code": 222}]}}}}}
+        self.assertIsNone(check_emails.status_in(failed))
 
 if __name__ == "__main__":
     unittest.main()
