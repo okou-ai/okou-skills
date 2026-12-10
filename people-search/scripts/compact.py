@@ -5,11 +5,15 @@
   python3 compact.py <saved file or ref> --item <n> --full           result n with all its text (up to 12,000 characters)
 """
 import json, os, re, subprocess, sys
-NAME = ("fullName", "full_name", "name", "title", "channelName", "username", "handle")
-LINK = ("url", "profileUrl", "profile_url", "linkedinUrl", "linkedin_url", "link", "channelUrl", "website")
+NAME = ("fullName", "full_name", "name", "nickname", "title", "channelName", "username", "handle")
+HANDLE = ("handle", "username", "screen_name", "uniqueId")
+LINK = ("url", "profileUrl", "profile_url", "linkedinUrl", "linkedin_url", "link", "channelUrl", "website", "external_url")
 META = ("title", "headline", "position", "jobTitle", "currentTitle", "company", "companyName", "organization", "employer", "location", "country", "author", "channelName",
-        "publishedDate", "published_date", "publishedTime", "date", "last_updated", "viewsFormatted", "followerCount", "followers", "subscriberCount", "duration")
-TEXT = ("summary", "highlights", "snippet", "description", "text", "content", "about", "bio", "abstract")
+        "publishedDate", "published_date", "publishedTime", "publishedTimeText", "date", "last_updated", "followerCount", "followers", "followers_count", "edge_followed_by",
+        "subscriberCount", "subscriberCountText", "viewCountText", "business_email", "duration", "lengthText")
+TEXT = ("summary", "highlights", "snippet", "description", "text", "content", "about", "bio", "biography", "signature", "abstract")
+ACCOUNT = ("biography", "signature", "followers_count", "edge_followed_by", "subscriberCount")  # marks the account in a single-profile read
+OWNER = ("channel", "author", "owner", "user")  # the account behind a video or post
 NOISE = ("price", "billing", "hints", "warnings", "statuses", "tools", "queries", "usage", "reasoning", "text_format")
 SKIP = re.compile(r"image|thumbnail|picture|avatar|logo|Id$|Urn$", re.I)
 
@@ -71,14 +75,20 @@ def people_in(r):
         if p.get("name"): out.append(", ".join(x for x in [p["name"], "; ".join(roles(p, True)), p.get("location")] if x))
     return out
 
+def named(r):
+    n, h = first(r, NAME), first(r, HANDLE).lstrip("@")
+    return " ".join(x for x in (n, "@" + h if h and h != n else "") if x)
 def head(i, r):
     label, link = first(r, NAME), first(r, LINK) or (str(r.get("id")) if str(r.get("id", "")).startswith("http") else "")
-    meta = []
+    owner = next((r[k] for k in OWNER if isinstance(r.get(k), dict) and first(r[k], NAME)), None)
+    meta = [named(owner)] if owner else []
     for k in META:
         v = r.get(k)
-        if isinstance(v, (str, int, float)) and str(v).strip() and str(v) != label and not any(str(v) in m for m in meta):
-            meta.append(str(v)[:10] if re.search(r"date|updated", k, re.I) else f"{v} followers" if re.search(r"follower|subscriber", k, re.I) else short(v, 80))
-    lines = [f"[{i}] {short(label, 120)} — {link}" + (" | " + " | ".join(meta[:4]) if meta else "")]
+        if isinstance(v, dict): v = v.get("count")  # Instagram counts, such as edge_followed_by: {count: n}
+        # k + "Text" is the provider's display text, e.g. "5 years ago" rather than a date derived from it
+        if k + "Text" not in r and isinstance(v, (str, int, float)) and str(v).strip() and str(v) != label and not any(str(v) in m for m in meta):
+            meta.append(str(v)[:10] if re.search(r"date|updated", k, re.I) else f"{v} followers" if re.search(r"follow|subscriber", k, re.I) and re.fullmatch(r"[\d.,]+[KMB]?", str(v)) else short(v, 80))
+    lines = [f"[{i}] {short(named(r), 120)} — {link}" + (" | " + " | ".join(meta[:4]) if meta else "")]
     lines += ["    now: " + short(x, 160) for x in roles(r, True)]
     lines += ["    person: " + short(x, 220) for x in people_in(r)]
     return lines
@@ -117,6 +127,7 @@ def records(d):
             if (x.get("fullName") or x.get("firstName")) and (x.get("headline") or x.get("positions") or x.get("profileUrl")):
                 if best[0] < 100: best[:] = [100, [x]]
                 return
+            if is_account(x): return  # an account's own lists (posts, bio links, related profiles) are not results
             for k, v in x.items():
                 if k not in NOISE: visit(v, depth + 1)
         elif isinstance(x, list):
@@ -128,7 +139,19 @@ def records(d):
                 if score > best[0]: best[:] = [score, x]
             for v in x[:3]: visit(v, depth + 1)
     visit(d, 0)
-    return best[1] or []
+    recs = best[1] or []
+    if not any(first(r, NAME) or first(r, LINK) or texts(r) for r in recs):  # nothing to list: read the one account instead
+        acct = account(d)
+        if acct: return [acct]
+    return recs
+def is_account(x): return isinstance(x, dict) and bool(first(x, NAME)) and any(k in x for k in ACCOUNT)
+def account(x, parent=None, depth=0):
+    """The account of a single-profile read, outside result lists, with its sibling stats."""
+    if is_account(x): return {**x, **(parent["stats"] if isinstance(parent, dict) and isinstance(parent.get("stats"), dict) else {})}
+    for v in (x.values() if isinstance(x, dict) and depth < 5 else ()):
+        found = account(v, x, depth + 1)
+        if found: return found
+    return None
 def find(d, rx, depth=0):
     if depth > 4: return None
     if isinstance(d, dict):
@@ -155,10 +178,10 @@ def view(path, tool, rx, item, full=False):
         return detail(item, recs[item - 1], rx, full), len(raw)
     c, status = cost(d), find(d, re.compile(r"^status$"))
     top = [f"{tool or 'response'}: {len(recs)} results" + (f" · ${c:g}" if isinstance(c, (int, float)) else "") + f" · full response {path}"]
-    nxt = find(d, re.compile(r"scroll_?token|next_?(page_?)?(token|cursor)|^cursor$", re.I))
-    if isinstance(nxt, str) and nxt: top.append(f"next page token: {nxt}")
-    job = find(d, re.compile(r"^jobId$"))
-    if not recs and job: top.append(f"status {status}; job {job} is not finished; read it with the matching *_get tool")
+    nxt = find(d, re.compile(r"scroll_?token|next_?(page_?)?(token|cursor)|^cursor$|continuation_?token|pagination_?token|^max_?(cursor|id)$", re.I))
+    if type(nxt) in (str, int) and nxt not in ("", 0): top.append(f"next page token: {nxt}")
+    job, reader = find(d, re.compile(r"^jobId$")), find(d, re.compile(r"^readWith$"))
+    if not recs and job: top.append(f"status {status}; job {job} is not finished; read it with {reader or 'the matching *_get tool'}")
     err = find(d, re.compile(r"^error$"))
     if err: top.append("error: " + short(json.dumps(err, ensure_ascii=False) if not isinstance(err, str) else err, 400))
     body = [entry(i, r, rx) for i, r in enumerate(recs, 1)]
@@ -171,7 +194,8 @@ def main(a):
     pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] not in ("--terms", "--item"))]
     if not pos: print(__doc__); return
     if pos[0] == "call" and len(pos) >= 3:
-        p = subprocess.run(["okou", "data", "call", pos[1], "--input", pos[2]], capture_output=True, text=True)
+        refresh = ["--refresh"] if pos[1].endswith("_get") else []  # a job read fetches the job's current state, not the last saved read
+        p = subprocess.run(["okou", "data", "call", pos[1], "--input", pos[2]] + refresh, capture_output=True, text=True)
         try: rec = json.loads(p.stdout)
         except Exception: rec = {}
         path = rec.get("file")
