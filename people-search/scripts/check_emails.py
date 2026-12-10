@@ -8,11 +8,11 @@ publishes a null MX (RFC 7505), or when it has neither MX nor address records. A
 timeout or server failure leaves the address in place as `unchecked`. DNS only shows that
 a domain can receive mail, so each address whose domain passed is then checked with Okou's
 `email_verify` tool and fails when the tool reports the mailbox invalid. A check that a
-slow mail server keeps running is read again for up to WAIT seconds, then kept. The tool
-is skipped when it is unavailable, and an identical call reuses its saved answer, so a
-rerun is not charged again. Prints a JSON summary whose `invalid` maps every failing
-address to its reason; with --fix, each one is also replaced in the files by a note giving
-that reason.
+slow mail server keeps running is read again for up to WAIT seconds, then kept, as is an
+address whose call fails. The mailbox check is skipped when the tool is not enabled for
+this run, and an identical call in the same run reuses its saved answer, so a rerun is not
+charged again. Prints a JSON summary whose `invalid` maps every failing address to its
+reason; with --fix, each one is also replaced in the files by a note giving that reason.
 """
 import json, random, re, socket, struct, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -139,11 +139,11 @@ def mailboxes(checked):
     """Mark each address whose domain passed as no_mailbox when email_verify reports it invalid; return a summary line."""
     todo = sorted({a.lower() for a, (_, v) in checked.items() if v == "ok"})
     if not todo: return "no address to check"
+    if okou("data", "describe", TOOL) is None: return f"skipped: {TOOL} is unavailable"
     ends = time.monotonic() + WAIT
-    first = call(TOOL, {"email": todo[0]})
-    if first is None: return f"skipped: {TOOL} is unavailable"
     with ThreadPoolExecutor(4) as pool:
-        answers = dict(zip(todo, [first, *pool.map(lambda a: call(TOOL, {"email": a}), todo[1:])]))
+        # a failed call, such as for an address the tool rejects, leaves only that address without a verdict
+        answers = dict(zip(todo, pool.map(lambda a: call(TOOL, {"email": a}), todo)))
         # a slow mail server keeps its check running; read the job again (refreshed, not the saved pending answer)
         while (slow := [a for a in todo if running(answers[a])]) and time.monotonic() < ends:
             time.sleep(10)

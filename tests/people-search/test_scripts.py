@@ -212,7 +212,10 @@ class MailboxCheckTest(unittest.TestCase):
         self.folder, self.available, self.asked, self.reads = folder.name, True, [], []
 
     def fake_okou(self, *args):
-        """`okou data call <tool> --input ... --json`: the response body is saved to a file."""
+        """`okou data describe` succeeds for an enabled tool; `okou data call` saves the response body to a file."""
+        if args[:2] == ("data", "describe"):
+            self.assertEqual(args[2:], ("email_verify",))
+            return json.dumps({"name": "email_verify"}) if self.available else None
         self.assertEqual(args[:2], ("data", "call"))
         payload = json.loads(args[args.index("--input") + 1])
         if args[2] == "email_verify":
@@ -223,7 +226,7 @@ class MailboxCheckTest(unittest.TestCase):
             self.assertEqual((args[2], args[-1]), ("company_contact_get", "--refresh"))
             job = payload["jobId"]
             self.reads.append(job)
-        if not self.available:
+        if not self.available or job not in self.ANSWERS:  # Data Router rejects a malformed address
             return None
         status, reads = self.ANSWERS[job]
         file = os.path.join(self.folder, f"{job}-{self.reads.count(job)}.json")  # calls for one job never overlap
@@ -263,11 +266,17 @@ class MailboxCheckTest(unittest.TestCase):
             "unchecked": ["maybe@timeout.example"],
             "mailbox_check": "email_verify: 4 checked, 1 without a verdict and kept", "fixed": True})
 
+    def test_a_failed_call_keeps_only_its_own_address(self):
+        # the tool rejects a malformed address that sorts first; the next address is still checked
+        summary, fixed = self.run_check("Contact: .dot@live.example, Left@live.example")
+        self.assertEqual(fixed, "Contact: .dot@live.example, (email removed: the mailbox at live.example cannot receive mail)")
+        self.assertEqual(summary, "email_verify: 2 checked, 1 without a verdict and kept")
+
     def test_skips_when_the_tool_is_unavailable(self):
         self.available = False
         summary, fixed = self.run_check()
         self.assertEqual(summary, "skipped: email_verify is unavailable")
-        self.assertEqual(len(self.asked), 1)  # one failed call stops the check
+        self.assertEqual(self.asked, [])  # nothing is called when the tool is not enabled for this run
         self.assertIn("Left@live.example", fixed)
 
     def test_reads_the_status_inside_the_tool_answer(self):
