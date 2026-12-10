@@ -184,12 +184,14 @@ class EmailCheckTest(unittest.TestCase):
 
 
 def envelope(job, status):
-    """The Router's job envelope around the source's answer; a status of None means the check is still running."""
+    """The Router's job envelope, shaped like a live `email_verify` answer; a status of None means the check is still running."""
     if status is None:
-        return {"jobId": job, "capability": "email.verify", "status": "submitted", "result": None}
-    answer = {"data": {"email": job, "status": status, "score": 90}, "meta": {"params": {"email": job}}}
-    return {"jobId": job, "capability": "email.verify", "status": "done", "creditsCharged": 13, "result": {
-        "status": 200, "body": {"runId": "run", "status": "COMPLETED", "providerResponse": {"httpStatus": 200, "data": answer}}}}
+        return {"jobId": job, "requestId": "request", "capability": "email.verify", "status": "submitted", "result": None}
+    verdict = {"email": job, "status": status, "score": 90, "verification": {"status": status}}
+    body = {"runId": "run", "status": "COMPLETED", "output": {"data": verdict, "meta": {"params": {"email": job}}},
+            "providerResponse": {"httpStatus": 200}}
+    return {"jobId": job, "requestId": "request", "capability": "email.verify", "status": "done",
+            "result": {"status": 200, "body": body}, "creditsCharged": 16}
 
 
 class MailboxCheckTest(unittest.TestCase):
@@ -271,8 +273,9 @@ class MailboxCheckTest(unittest.TestCase):
     def test_reads_the_status_inside_the_tool_answer(self):
         self.assertEqual(check_emails.status_in(envelope("a@live.example", "accept_all")), "accept_all")
         self.assertIsNone(check_emails.status_in(envelope("a@live.example", None)))
-        failed = {"status": "done", "result": {"status": 502, "body": {"status": "COMPLETED", "providerResponse": {
-            "httpStatus": 502, "data": {"errors": [{"id": "remote_smtp_failed", "code": 222}]}}}}}
+        failed = envelope("a@live.example", "invalid")  # the mail server failed to answer: an error instead of a verdict
+        failed["result"]["body"].update(output={"errors": [{"id": "remote_smtp_failed", "code": 222}]},
+                                        providerResponse={"httpStatus": 502})
         self.assertIsNone(check_emails.status_in(failed))
 
 if __name__ == "__main__":
