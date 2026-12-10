@@ -1,6 +1,7 @@
 """people-search scripts: offline regression tests; no data calls or subagents are started.
 run: python3 -m unittest discover -s tests/people-search"""
 import json
+import os
 from pathlib import Path
 import runpy
 import struct
@@ -180,6 +181,74 @@ class EmailCheckTest(unittest.TestCase):
                  + b"\xc0\x0c" + struct.pack(">HHIH", 5, 1, 60, 2) + b"\xc0\x0c"
                  + name + struct.pack(">HHIH", 15, 1, 60, len(mx)) + mx)
         self.assertEqual(check_emails.records(reply, 15), [mx])
+
+
+def tool_answer(status):
+    """What `okou mcp call zerobounce-mcp validate --json` prints: the raw MCP result."""
+    text = json.dumps({"address": "someone@live.example", "status": status, "sub_status": ""}, indent=2)
+    return json.dumps({"content": [{"type": "text", "text": text}], "structuredContent": {"result": text}})
+
+
+class MailboxCheckTest(unittest.TestCase):
+    ANSWERS = {"team@live.example": "valid", "left@live.example": "invalid", "any@live.example": "catch-all",
+               "slow@live.example": "unknown"}
+    TEXT = "Contact: team@live.example, Left@live.example, any@live.example, slow@live.example, old@gone.example"
+
+    def setUp(self):
+        for name, value in (("ask", fake_ask), ("okou", self.fake_okou), ("PACE", 0)):
+            patcher = mock.patch.object(check_emails, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.connected, self.asked = True, []
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.cache = os.path.join(folder.name, ".zerobounce.json")
+
+    def fake_okou(self, *args):
+        if args[:2] == ("mcp", "list"):
+            found = [{"slug": "zerobounce-mcp", "runtimeAvailable": True, "connectionStatus": "connected"}]
+            return json.dumps({"connectors": found if self.connected else []})
+        address = json.loads(args[args.index("--input") + 1])["email"]
+        self.asked.append(address)
+        return tool_answer(self.ANSWERS[address])
+
+    def run_check(self):
+        checked = check_emails.check([self.TEXT])
+        return check_emails.mailboxes(checked, self.cache), check_emails.scrub(self.TEXT, checked)
+
+    def test_removes_a_mailbox_zerobounce_reports_invalid(self):
+        summary, fixed = self.run_check()
+        self.assertNotIn("Left@live.example", fixed)
+        self.assertIn("Contact: team@live.example, (email removed: the mailbox at live.example cannot receive mail), "
+                      "any@live.example, slow@live.example, (email removed: gone.example does not exist)", fixed)
+        self.assertEqual(sorted(self.asked), sorted(self.ANSWERS))  # the dead domain costs no credit
+        self.assertEqual(summary, "ZeroBounce: 3 checked, 0 reused from an earlier run, 1 unknown or failed and kept")
+
+    def test_a_rerun_asks_only_for_unknown_addresses(self):
+        self.run_check()
+        self.asked.clear()
+        summary, fixed = self.run_check()
+        self.assertEqual(self.asked, ["slow@live.example"])
+        self.assertIn("(email removed: the mailbox at live.example cannot receive mail)", fixed)
+        self.assertEqual(summary, "ZeroBounce: 0 checked, 3 reused from an earlier run, 1 unknown or failed and kept")
+        with open(self.cache, encoding="utf-8") as f:
+            self.assertEqual(json.load(f), {"team@live.example": "valid", "left@live.example": "invalid",
+                                            "any@live.example": "catch-all"})
+
+    def test_skips_without_zerobounce(self):
+        self.connected = False
+        summary, fixed = self.run_check()
+        self.assertEqual(summary, "skipped: ZeroBounce is not connected")
+        self.assertEqual(self.asked, [])
+        self.assertIn("Left@live.example", fixed)
+        self.assertFalse(os.path.exists(self.cache))
+
+    def test_reads_the_status_from_different_answer_shapes(self):
+        nested = json.dumps({"email_batch": [{"address": "a@live.example", "status": "do_not_mail"}]})
+        self.assertEqual(check_emails.status_in({"result": nested}), "do_not_mail")
+        self.assertEqual(check_emails.status_in(["Status: catch-all\nSub-status: alias_address"]), "catch-all")
+        self.assertIsNone(check_emails.status_in(["sub_status: mailbox_not_found"]))
+        self.assertIsNone(check_emails.status_in({"status": "error", "message": "insufficient credits"}))
 
 
 if __name__ == "__main__":
