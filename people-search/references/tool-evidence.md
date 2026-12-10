@@ -6,7 +6,7 @@ Use this reference for platform-specific tools, parameters, or saved jobs. Use o
 
 | Platform | Discover and read content | Additional information |
 | --- | --- | --- |
-| YouTube | `youtube_search`, `youtube_videos` | `youtube_channel_stats`, `youtube_stats`, `youtube_transcript`. |
+| YouTube | `youtube_search` (`type: "channel"` returns channels), `youtube_videos` | `youtube_channel_stats`, `youtube_stats`, `youtube_transcript`. |
 | TikTok | `tiktok_search`, `tiktok_hashtag_search`, `tiktok_channel_videos` | `tiktok_channel_stats`, `tiktok_stats`, `tiktok_transcript`. |
 | Instagram | `creator_search` for indexed accounts; `instagram_reels_search`, `instagram_channel_posts`, `instagram_channel_reels` for content | Search accounts by `handle`, `name`, or `bio`; this is not cross-platform creator search. Read metrics or speech with `instagram_channel_stats`, `instagram_stats`, `instagram_transcript`. |
 | Podcasts | `podcast_search` | Search show metadata by name, with optional language and topic. Verify hosts or guests in named episode or show sources; no transcripts are returned. |
@@ -30,15 +30,13 @@ General social-data search example: `{"platform":"xiaohongshu","operation":"sear
 - `web_search` accepts `query`, optional `limit` (default 5, maximum 10), `recency` (`hour`, `day`, `week`, `month`, or `year`), and `domains` (up to 20 allowed domains or subdomains, without protocols or paths). It searches public pages for both people and supporting sources, not a structured professional-record database. No pagination or provider-native search-mode controls are exposed.
 - `web_contents` accepts only `urls`, reading full text and source metadata for 1–20 distinct public URLs per batch. Do not pass provider-native content, summary, or freshness options that its schema does not expose. Check the status and content returned for each URL.
 
-## Saved jobs and media
-
-Use `social_download_create` only when footage is needed and the platform supports it.
+## Saved jobs
 
 | Submitted task | Read the result |
 | --- | --- |
 | Professional profile, contact, or company job that is still submitted | `company_contact_get` with `jobId`. |
 | `web_contents` job that is still submitted | `web_contents_get` with `jobId`. |
+| Platform tool (`linkedin_*`, `twitter_*`, `facebook_*`, `instagram_*`, `tiktok_*`, `youtube_*`) still pending after its wait | `social_lookup_get` with `jobId`. |
 | `social_data_create` | `social_data_get` with `jobId`. |
-| `social_download_create` | `social_download_get` with `downloadId`. |
 
-Read the existing job while it is running rather than resubmitting. Check the actual returned content and errors. If a source fails or is inaccessible, try another suitable source; explain any gap that remains.
+Read the existing job while it is running rather than resubmitting; add `--refresh` when reading it again with `okou data call`. Check the actual returned content and errors. If a source fails or is inaccessible, try another suitable source; explain any gap that remains.

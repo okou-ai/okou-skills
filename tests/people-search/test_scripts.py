@@ -1,5 +1,7 @@
 """people-search scripts: offline regression tests; no data calls or subagents are started.
 run: python3 -m unittest discover -s tests/people-search"""
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -79,6 +81,75 @@ class ScriptsTest(unittest.TestCase):
         records = [{"title": f"Page {i}", "url": f"https://example.invalid/{i}",
                     "text": "Public source text"} for i in (1, 2)]
         self.assertEqual(self.compact["records"]({"results": records}), records)
+
+    def view(self, output, item=None):
+        """compact.py's view of a completed platform-tool answer, which carries the source's own fields under output."""
+        answer = {"runId": "run", "status": "COMPLETED", "output": output,
+                  "billing": {"reportedCost": {"currency": "USD", "value": 1880, "unit": "MICRO_DOLLAR"}}}
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory, "response.json")
+            source.write_text(json.dumps(answer))
+            return self.compact["view"](str(source), "", None, item)[0]
+
+    def test_videos_name_their_channel_and_the_next_page(self):
+        video = {"type": "video", "url": "https://video.example.invalid/v1", "title": "Container basics",
+                 "channel": {"id": "UC1", "title": "Example Studio", "handle": "examplestudio"},
+                 "viewCountText": "12,345 views", "publishedTimeText": "2 years ago",
+                 "publishedTime": "2024-12-10T08:00:00.000Z", "lengthText": "10:05"}
+        listing = self.view({"success": True, "videos": [video], "channels": [], "continuationToken": "NEXT"})
+        self.assertIn("[1] Container basics — https://video.example.invalid/v1 | Example Studio @examplestudio"
+                      " | 2 years ago | 12,345 views | 10:05", listing)
+        self.assertNotIn("2024-12-10", listing)  # the date derived from "2 years ago" is not shown as an exact date
+        self.assertIn("next page token: NEXT", listing)
+
+    def test_channel_results_show_handle_and_audience(self):
+        channel = {"type": "channel", "id": "UC1", "channelName": "Example Studio", "handle": "examplestudio",
+                   "description": "Weekly tutorials on containers.", "subscriberCountText": "9.38K"}
+        listing = self.view({"success": True, "videos": [], "channels": [channel]})
+        self.assertIn("[1] Example Studio @examplestudio —  | 9.38K followers\n    Weekly tutorials on containers.", listing)
+
+    def test_single_account_reads_list_the_account(self):
+        bio = "Platform engineer writing tutorials about build systems and containers."
+        related = {"edges": [{"node": {"username": f"other{i}"}} for i in range(50)]}
+        answers = {
+            "x": ({"success": True, "core": {"name": "Sam Lee", "screen_name": "samlee"},
+                   "legacy": {"name": "Sam Lee", "screen_name": "samlee", "description": bio, "followers_count": 4143,
+                              "entities": {"url": {"urls": [{"url": "https://t.example.invalid/x"}]}}}},
+                  "[1] Sam Lee @samlee —  | 4143 followers"),
+            "instagram": ({"success": True, "data": {"user": {
+                "full_name": "Sam Lee", "username": "samlee", "biography": bio, "external_url": "https://sam.example.invalid",
+                "edge_followed_by": {"count": 26700}, "business_email": "studio@example.invalid", "edge_related_profiles": related}}},
+                "[1] Sam Lee @samlee — https://sam.example.invalid | 26700 followers | studio@example.invalid"),
+            "tiktok": ({"success": True, "user": {"uniqueId": "samlee", "nickname": "Sam Lee", "signature": bio},
+                        "stats": {"followerCount": 2600000}, "itemList": [{"id": "1", "desc": "clip"}]},
+                       "[1] Sam Lee @samlee —  | 2600000 followers"),
+            "youtube": ({"success": True, "name": "Sam Lee", "handle": "@samlee", "description": bio,
+                         "subscriberCount": 2690000, "subscriberCountText": "2.69M subscribers", "website": "https://sam.example.invalid",
+                         "avatar": {"image": {"sources": [{"url": "https://img.example.invalid/a.jpg", "width": 68}]}}},
+                        "[1] Sam Lee @samlee — https://sam.example.invalid | 2.69M subscribers"),
+        }
+        for platform, (output, line) in answers.items():
+            with self.subTest(platform):
+                listing = self.view(output)
+                self.assertIn(" 1 results", listing)  # not 0 results, nor one entry per related profile or image size
+                self.assertIn(line, listing)
+                self.assertIn(bio, self.view(output, 1))
+
+    def test_a_job_read_is_refreshed_and_a_pending_call_names_its_reader(self):
+        calls, out = [], io.StringIO()
+        with tempfile.TemporaryDirectory() as directory:
+            pending = Path(directory, "pending.json")
+            pending.write_text(json.dumps({"jobId": "job-1", "requestId": "request", "readWith": "social_lookup_get"}))
+
+            def fake_run(args, **kwargs):
+                calls.append(args)
+                return mock.Mock(stdout=json.dumps({"status": 202, "file": str(pending)}), stderr="")
+            with mock.patch("subprocess.run", fake_run), contextlib.redirect_stdout(out):
+                self.compact["main"](["call", "youtube_search", '{"query": "containers"}'])
+                self.compact["main"](["call", "social_lookup_get", '{"jobId": "job-1"}'])
+        self.assertNotIn("--refresh", calls[0])  # repeating a search reuses its saved answer and is not charged again
+        self.assertEqual(calls[1][-1], "--refresh")  # a job read must not return the saved pending answer
+        self.assertIn("job job-1 is not finished; read it with social_lookup_get", out.getvalue())
 
     def test_same_name_different_affiliations_keep_their_own_profiles(self):
         alpha = person("Alex Kim", "Lab Alpha", "https://example.invalid/alex-alpha", 5)
