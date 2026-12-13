@@ -11,17 +11,6 @@ trigger attached to a workflow. The CLI represents automations as
 `okou workflow trigger ...`; the user-facing conversation should usually call
 them "automations" or "triggers" in plain language, not CLI objects.
 
-Prefer workflow triggers over legacy automations unless the user explicitly asks
-for the old automation system.
-
-Run Okou CLI commands as:
-
-```bash
-okou <command>
-```
-
-The Okou binary is provided by the current agent runtime.
-
 ## User Experience Contract
 
 Hide implementation details by default. Do not show raw commands, workflow IDs,
@@ -53,26 +42,19 @@ creation.
 Good user-facing questions:
 
 - "What should this workflow do each time it runs?"
-- "When should it run: on a schedule, every few minutes, when an email arrives,
-  when a Gmail label is applied, from a webhook, from a GitHub label, or when a
-  calendar event is created?"
+- "When should it run: on a schedule, when an email arrives, or when something
+  else happens (for example a webhook or a calendar event)?"
 - "Should it only draft changes, or is it allowed to send messages / edit data /
   create issues?"
 - "Do you want this paused for now, or enabled immediately after I create it?"
-
-Avoid user-facing phrasing like:
-
-- "Give me the cron expression."
-- "Which workflow ID should I use?"
-- "Should I call `okou workflow trigger add`?"
-- "Send me the JSON config."
 
 ## Product Model
 
 Follow the Automation x Workflow model:
 
 - A workflow is a pure definition: name, description, instructions, optional
-  supplementary files, and the agent that owns it.
+  supplementary files, an owner, and workspace access (private, or shared with
+  viewers or editors).
 - A workflow does not run automatically by itself.
 - An automation is one trigger attached to one workflow.
 - A workflow can have zero or more automations.
@@ -102,18 +84,17 @@ When a user says "save these steps", "create a workflow", "make a reusable SOP",
 4. Collect the minimum missing requirements for the next command. A connector,
    schedule, destination, or trigger setting is not required to save a workflow
    draft when the reusable job is already clear.
-5. Execute the Okou CLI command(s) in the background. For a template, create and
-   verify the workflow draft before asking the next activation question.
+5. Run the Okou CLI command(s) yourself. For a template, create and verify the
+   workflow draft before asking the next activation question.
 6. Verify with `workflow view` and/or `workflow trigger list` after create or
    update operations.
 7. Report the result in plain language, including what will happen next and any
-   safety limits. After creating a new automation, proactively name the model it
-   will use. Keep technical IDs out of the normal response.
+   safety limits. Keep technical IDs out of the normal response.
 
 Do not inspect connector authorization or request permissions as part of the
 default setup path. If the command reports connector authorization or permission
-failure, stop the blocked action and use the relevant connector doctor or
-permission flow requested by the platform instructions.
+failure, stop the blocked action, diagnose it with `okou connector check`, and
+follow the permission flow requested by the platform instructions.
 
 ## Creation Flows
 
@@ -134,7 +115,7 @@ Collect:
 Then draft concise workflow instructions and create the workflow:
 
 ```bash
-okou workflow create <name> --agent <agent-id> --display-name "<display name>" --description "<description>" --instruction "<workflow instructions>"
+okou workflow create <name> --display-name "<display name>" --description "<description>" --instruction "<workflow instructions>"
 ```
 
 Use `--instruction-file <path>` for longer instructions. Use `--dir <path>` only
@@ -149,8 +130,8 @@ and offer the natural next action, such as setting when it should run.
 Use this when the user wants to preserve steps from a completed conversation.
 
 Summarize the actual steps into reusable instructions, ask the user to confirm or
-adjust the name/instructions, then create a workflow under the current agent
-unless they specify another agent.
+adjust the name/instructions, then create the workflow in the current workspace
+(private by default).
 
 Do not add a trigger unless the user explicitly asks to automate it.
 
@@ -209,7 +190,6 @@ Use:
 
 ```bash
 okou workflow list
-okou workflow list --agent <agent-id>
 okou workflow view <workflow-id>
 okou workflow trigger list <workflow>
 okou workflow trigger show <trigger-id>
@@ -241,14 +221,11 @@ Do not imply that workflow instructions changed when only the trigger changed.
 
 ### Run Now
 
-When the user wants to test or manually run once:
-
-```bash
-okou workflow run <workflow-id>
-```
-
-Tell the user it has started in a new thread. Include the log command only when
-they ask for technical details or progress debugging.
+The CLI has no manual-run command. When the user wants to test or run a
+workflow once, add a `once` automation a minute or two ahead (see
+[references/trigger-setup.md](references/trigger-setup.md)), or point the user
+to the Run now button on the automation in the app. Tell the user where the run
+will appear.
 
 ### Pause Or Resume
 
@@ -285,13 +262,14 @@ triggers.
 
 ### Copy Or Fork
 
-Only copy/fork a workflow when the user asks to reuse it on another agent:
+Only copy/fork a workflow when the user asks for their own copy of it:
 
 ```bash
-okou workflow copy <workflow-id> --to-agent <agent-id>
+okou workflow copy <workflow-id>
 ```
 
-Tell the user the workflow has been copied to the target agent.
+This makes the user's private copy in the current workspace. Tell the user the
+private copy is ready.
 
 ### Run History
 
@@ -312,7 +290,7 @@ fields.
   creation-time secret.
 - Disable or remove triggers only when the user explicitly approves that action.
 - Do not fork/copy a workflow unless the user explicitly asks to copy, fork,
-  move, or reuse an existing workflow on another agent.
+  or reuse an existing workflow as their own.
 
 ## Verification
 
@@ -328,10 +306,6 @@ After creating, updating, enabling, disabling, or removing a trigger:
 okou workflow trigger list <workflow-id>
 okou workflow trigger show <trigger-id>
 ```
-
-For a newly created automation, verification is incomplete until its thread
-model is known. Read it from the creation result or inspect the automation or
-chat thread before replying to the user.
 
 Keep verification output internal unless the user needs technical detail.
 
