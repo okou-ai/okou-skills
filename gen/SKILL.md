@@ -5,25 +5,18 @@ description: Use Okou generation pipelines for images, presentations, websites, 
 
 # Gen
 
-Use this skill to generate user-facing artifacts through the Okou CLI:
-
-```bash
-okou generate -h
-```
+Use this skill to generate user-facing artifacts through the Okou CLI. When the artifact type is known, read `okou generate <type> -h` before executing; run the root `okou generate -h` only when the type is unknown.
 
 `okou generate` is the source of truth. Always inspect the current command help when exact flags, models, styles, or providers matter.
 
-## Delivery Format
-
-For ambiguous cases, choose the format based on how the user will use the result. Use HTML when charts, spatial relationships, side-by-side layouts, or necessary interactions materially improve understanding, comparison, exploration, or presentation. Static text-and-image layouts are sufficient; interactivity is not required. Use Markdown for linear reading, copying or editing, or when headings, lists, and simple tables are sufficient.
-
 ## Core Commands
 
-- `okou generate image` - billed image file generation; supports built-in models, image editing/reference inputs, image style registry selection, and connector guidance.
-- `okou generate presentation` - returns an Open Design resource-selection packet for an HTML presentation that the agent authors and hosts.
+- `okou generate image` - billed image job that uses the image model selected in Settings; supports image editing/reference inputs, image style registry selection, and connector guidance.
+- `okou generate presentation` - returns a resource-selection packet for an HTML deck that the agent authors and hosts, or for a native PPTX deck with `--format pptx`.
 - `okou generate website` - returns website authoring instructions / an Open Design packet that the agent uses to build and host a static site.
 - `okou generate report`, `docs-design`, `poster`, `dashboard-design`, `mobile-app-design` - return Open Design resource-selection packets for static HTML artifacts.
-- `okou generate text`, `code`, `document`, `audio` - list connector-backed options and print connector skill-invocation guidance; these do not have built-in platform pipelines unless the CLI help says otherwise.
+- `okou generate sprite` - returns 2D game sprite/asset authoring instructions.
+- `okou generate music`, `text`, `code`, `document` - list connector-backed options and print connector skill-invocation guidance; these do not have built-in platform pipelines unless the CLI help says otherwise.
 
 Run `okou generate <type>` with no generation input to list available providers for that artifact type. Add `--all` when unavailable or not-yet-authorized connectors are relevant.
 
@@ -32,22 +25,22 @@ Run `okou generate <type>` with no generation input to list available providers 
 1. Identify the artifact type from the user's request.
    - Use `image` for raster images, edits, references, thumbnails, icons, illustrations, and visual assets.
    - Use Open Design artifact commands for websites, decks, HTML reports and docs, posters, dashboards, and mobile UI prototypes.
-   - Use connector-listing commands for text, code, document, or non-speech audio generation.
+   - Use connector-listing commands for music, text, code, or document generation.
 
 2. Discover current capability before committing.
-   - Run `okou generate <type> -h` for flags and built-in model support.
-   - Run `okou generate <type>` to see available providers.
-   - If the user asked for a connector/provider by name, run `okou generate <type> --provider <name>` to get invocation guidance, then follow that provider skill.
+   - Run `okou generate <type> -h` for flags.
+   - Run `okou generate <type>` without generation input only when provider or style discovery is needed.
+   - If the user named a connector/provider, run `okou generate <type> --provider <name>` directly to get invocation guidance, then follow that provider skill.
 
 3. Determine whether style discovery is needed.
    - For styled images, inspect the current style registry from `okou generate image -h`.
-   - Do not hardcode style names or style descriptions in this skill. Treat the registry printed by the CLI as the live source.
+   - Treat the registry printed by the CLI as the live source of style names and descriptions.
    - Choose a registered style when the user's wording clearly matches a trigger, named style, or visual direction in the registry.
    - To obtain style-specific prompt guidance, run `okou generate image --style <id> --prompt "<brief>" --compile`, follow the returned packet, then generate with `--compiled-prompt "<final prompt>"`.
    - Use `--raw-prompt "<final prompt>"` when the user explicitly wants no registry style, wants photorealism/model-native output, supplies a fully specified prompt, or no registry style is a good match.
    - When no style is obvious but style materially affects the result, ask the user to choose among a few options summarized from the live registry or ask whether to proceed without a style.
 
-4. Decide provider and model.
+4. Decide the provider.
    - Prefer `--provider built-in` when the user wants a direct artifact, does not name a connector, and the built-in pipeline supports the request.
    - Use connector guidance when the user names a provider, needs a provider-specific capability, or the requested artifact type is connector-only.
    - Ask the user when the choice changes cost, latency, fidelity, licensing, account usage, or final format in a way that is not implied by the request.
@@ -61,10 +54,10 @@ Run `okou generate <type>` with no generation input to list available providers 
 
 6. Execute and wait for completion.
    - Run the selected `okou generate <type>` command.
+   - For images, add `--wait` to get the final image, or query the job receipt with `okou generate get <id>`; never resubmit to check progress.
    - For commands that return an Open Design resource-selection packet, follow the packet: author the artifact, verify it locally if needed, and host static outputs with `okou host`.
    - For commands that return `/f/` file URLs, keep the URL and metadata for the user.
    - If generation fails because of missing credits, run `okou doctor credit`.
-   - If connector auth fails, run `okou doctor check-connector` using the environment name or URL from the provider guidance.
 
 7. Deliver the result.
    - Give the user the generated URL or hosted artifact URL.
@@ -76,7 +69,7 @@ Run `okou generate <type>` with no generation input to list available providers 
 Ask the user before generation when:
 
 - The prompt is too underspecified to produce a useful artifact.
-- Multiple provider/style/model choices are plausible and materially different.
+- Multiple provider or style choices are plausible and materially different.
 - The command will spend meaningful credits and the request did not imply that spend.
 - The user requested brand, person, legal, medical, financial, or other high-stakes accuracy that needs source material.
 - Required inputs are missing, such as source images, brand assets, dimensions, or audience.
@@ -106,13 +99,13 @@ Compile a styled image prompt after selecting a live registry style, then use th
 
 ```bash
 okou generate image --style "<style-id>" --prompt "<brief>" --compile
-okou generate image --provider built-in --compiled-prompt "<final prompt>"
+okou generate image --provider built-in --compiled-prompt "<final prompt>" --wait
 ```
 
 Generate an unstyled/model-native image:
 
 ```bash
-okou generate image --provider built-in --raw-prompt "<prompt>"
+okou generate image --provider built-in --raw-prompt "<prompt>" --wait
 ```
 
 Use connector guidance instead of built-in generation:

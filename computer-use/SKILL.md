@@ -5,12 +5,12 @@ description: Operate macOS desktop apps on a connected Okou Desktop host by runn
 
 # Computer Use (`agent-desktop` via `okou remote`)
 
-Operate apps on a user's connected Mac by running `agent-desktop` (v1.4.0, bundled inside `Okou.app/Contents/Helpers/` and automatically on `PATH`) through `okou remote exec`. Treat it as an accessibility-first GUI control surface: read the native accessibility tree, act through qualified `@snapshot:eN` refs, and pull screenshots only when visual inspection is actually required.
+Operate apps on a user's connected Mac by running `agent-desktop` (bundled inside `Okou.app/Contents/Helpers/` and automatically on `PATH`) through `okou remote exec`. Treat it as an accessibility-first GUI control surface: read the native accessibility tree, act through qualified `@snapshot:eN` refs, and pull screenshots only when visual inspection is actually required.
 
 ## Connecting to the Mac
 
-1. Find the Desktop connection with `okou remote list --json` and confirm `accessAllowed` is `true` (if not, request access with `okou remote request-access <device-id> --reason "<purpose>"`).
-2. Pass `--connection-id <connectionId> --reason "<short purpose>"` to every `okou remote exec` and `okou remote download` command.
+1. Find the Desktop connection with `okou remote list --json`, use its `id` as `$CONN_ID`, and confirm `accessAllowed` is `true` (if not, request access with `okou remote request-access "$CONN_ID" --reason "<purpose>"`).
+2. Pass `--connection-id "$CONN_ID" --reason "<short purpose>"` to every `okou remote exec` and `okou remote download` command.
 3. Run `agent-desktop status` via `okou remote exec` to verify Accessibility and Screen Recording permissions (`Okou.app` grants are inherited by remote exec child processes).
 4. Start an isolated `agent-desktop` session per task so concurrent runs do not share snapshot namespaces, pass `AGENT_DESKTOP_SESSION="$SID"` on each command, and end the session when done:
 
@@ -119,9 +119,7 @@ Use `agent-desktop <command> --help` for full flags. Use `--stdin` (`printf '%s'
 - Refs belong to their snapshot and session (`AGENT_DESKTOP_SESSION` / `--session`).
 - A `--root` drill keeps the same `snapshot_id` and preserves refs outside its subtree, replacing only descendant refs.
 - Check `data.complete` even when `ok: true`: `complete: false` or `truncated: true` means budget ran out (raise `--timeout-ms` or drill a narrower `--root`).
-- `STALE_REF`: live element changed or exited — re-observe.
 - `AMBIGUOUS_TARGET`: multiple windows/elements matched — narrow with `--window-id`, `find`, or `--root`.
-- `TREE_TOO_LARGE`: refmap exceeded 1 MB — retry with `--skeleton` then `--root`.
 
 ## Delivery and Damage Prevention
 

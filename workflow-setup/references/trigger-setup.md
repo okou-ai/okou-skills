@@ -10,7 +10,7 @@
 - [New email](#new-email)
 - [Email label](#email-label)
 - [Web trigger](#web-trigger)
-- [GitHub label](#github-label)
+- [GitHub pull request label](#github-pull-request-label)
 - [Google Calendar event created](#google-calendar-event-created)
 - [Google Forms response submitted](#google-forms-response-submitted)
 
@@ -25,9 +25,12 @@ Map friendly trigger choices to CLI kinds:
 - Web trigger -> `webhook`
 - New email -> `gmail-new-message`
 - Email label -> `gmail-label-applied`
-- GitHub label -> `github-label-applied`
+- GitHub pull request label -> `github-pull-request --action labeled`
 - New Google Calendar event -> `google-calendar-event-created`
 - New Google Forms response -> `google-forms-response-submitted`
+
+For any other trigger, read `okou workflow automation add --help` for the kind
+and its filters.
 
 ## Fixed Schedule
 
@@ -144,20 +147,20 @@ Command shape:
 okou workflow trigger add <workflow> webhook
 ```
 
-## GitHub Label
+## GitHub Pull Request Label
 
-Ask for the GitHub label, whether it should apply to issues, pull requests, or
-both, and whether only the user's own label actions should count or anyone's.
+Ask for the repository and the GitHub label. This automation fires when the
+label is applied to a pull request; issue labels have no automation kind.
 
 Command shape:
 
 ```bash
-okou workflow trigger add <workflow> github-label-applied --label "triage" --subject both --actor me
-okou workflow trigger update <trigger-id> --label "triage" --subject pull-requests --actor anyone
+okou workflow trigger add <workflow> github-pull-request --repository <owner/name> --action labeled --label "triage"
+okou workflow trigger update <trigger-id> --repository <owner/name> --action labeled --label "needs-review"
 ```
 
-GitHub label triggers require the GitHub App installation in the workspace. If
-the command fails for authorization, use the GitHub connector doctor flow instead
+GitHub automations require the GitHub App installation in the workspace. If the
+command fails for authorization, diagnose it with `okou connector check` instead
 of guessing.
 
 ## Google Calendar Event Created
