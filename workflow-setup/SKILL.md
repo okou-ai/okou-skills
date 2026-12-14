@@ -127,24 +127,38 @@ upload synthesizes it from workflow metadata and instruction.
 For creation or edits to instructions or supplementary files, prepare a short
 recap of the complete resulting definition alongside the instructions. If
 `okou workflow create --help` or `okou workflow edit --help` lists `--recap-file`,
-pass `--recap-file ./recap.yaml` on the same save. Keep this file outside
+pass `--recap-file ./recap.json` on the same save. Keep this file outside
 `--dir`. Skip it for metadata, sharing, trigger changes and runs.
 
-```yaml
-icon: mail
-steps:
-  - title: Find new requests
-    description: Read incoming support messages.
-    connectors: [gmail]
-  - title: Identify urgent issues
-  - title: Draft replies for review
-    description: Wait for approval before sending.
-    connectors: [gmail]
-outputs: [Urgent issues, Reply drafts]
+An explicit request for the recap language takes priority. Otherwise:
+
+- On creation, use the user's conversation language.
+- On edit, read `okou workflow view <workflow-id>` and keep the existing
+  recap's language. If there is no recap, follow the workflow instruction's
+  language. Always describe the updated definition.
+
+```json
+{
+  "icon": "mail",
+  "steps": [
+    {
+      "title": "Find new requests",
+      "description": "Read incoming support messages.",
+      "connectors": ["gmail"]
+    },
+    { "title": "Identify urgent issues" },
+    {
+      "title": "Draft replies for review",
+      "description": "Wait for approval before sending.",
+      "connectors": ["gmail"]
+    }
+  ],
+  "outputs": ["Urgent issues", "Reply drafts"]
+}
 ```
 
-Write in the user's language. Prefer 3–5 steps, preserving decisions and
-approvals, and 1–4 short expected outputs (or `[]`). Use a Lucide icon slug
+Prefer 3–5 steps preserving decisions and approvals, and 1–4 short expected
+outputs (or `[]`). Use a Lucide icon slug
 and actual public connector slugs only where needed. Keep the recap safe
 to share. Omit account details, private links, identifiers and credentials.
 
