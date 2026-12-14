@@ -122,6 +122,32 @@ Use `--instruction-file <path>` for longer instructions. Use `--dir <path>` only
 for supplementary files. Never include a root `SKILL.md` in `--dir`; the workflow
 upload synthesizes it from workflow metadata and instruction.
 
+### Include a workflow recap
+
+For creation or edits to instructions or supplementary files, prepare a short
+recap of the complete resulting definition alongside the instructions. If
+`okou workflow create --help` or `okou workflow edit --help` lists `--recap-file`,
+pass `--recap-file ./recap.yaml` on the same save. Keep this file outside
+`--dir`. Skip it for metadata, sharing, trigger changes and runs.
+
+```yaml
+icon: mail
+steps:
+  - title: Find new requests
+    description: Read incoming support messages.
+    connectors: [gmail]
+  - title: Identify urgent issues
+  - title: Draft replies for review
+    description: Wait for approval before sending.
+    connectors: [gmail]
+outputs: [Urgent issues, Reply drafts]
+```
+
+Write in the user's language. Prefer 3–5 steps, preserving decisions and
+approvals, and 1–4 short expected outputs (or `[]`). Use a Lucide icon slug
+and actual public connector slugs only where needed. Keep the recap safe
+to share. Omit account details, private links, identifiers and credentials.
+
 After creation, stay in the conversation. Say that the workflow has been saved
 and offer the natural next action, such as setting when it should run.
 
@@ -318,9 +344,9 @@ Default final response:
 - Mention enabled/paused status.
 - For a newly created automation, proactively state the model it will use.
 - Mention important safety behavior, such as "draft only, never sends".
-- After creating or updating a workflow, send a complete Mermaid flowchart or Excalidraw
-  image based on the verified saved definition, showing inputs, steps,
-  key decisions, and outputs.
+- The server adds the recap card to supported chats after a successful save.
+  Keep the confirmation brief. Do not repeat the card, emit its code block,
+  or add a diagram unless the user asks for one.
 - Tell the user the natural next action, such as applying a Gmail label or using
   the webhook URL.
 
