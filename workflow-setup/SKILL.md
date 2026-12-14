@@ -122,6 +122,48 @@ Use `--instruction-file <path>` for longer instructions. Use `--dir <path>` only
 for supplementary files. Never include a root `SKILL.md` in `--dir`; the workflow
 upload synthesizes it from workflow metadata and instruction.
 
+### Include a workflow recap
+
+When creating a workflow or changing its instructions or supplementary files,
+write both a structured recap and a Mermaid flowchart of the complete resulting
+definition in one JSON file. Do not check feature switches or choose a view.
+Pass `--recap-file ./recap.json` on the same create or edit command. Keep the file
+outside `--dir`. Skip it for metadata, sharing, trigger changes and runs.
+
+Use the same language for both views. An explicit language request takes priority.
+
+- On creation, use the user's conversation language.
+- On edit, read `okou workflow view <workflow-id>` and keep the existing
+  recap's language. If there is no recap, follow the workflow instruction's
+  language. Always describe the updated definition.
+
+```json
+{
+  "icon": "mail",
+  "steps": [
+    {
+      "title": "Find new requests",
+      "description": "Read incoming support messages.",
+      "connectors": ["gmail"]
+    },
+    { "title": "Identify urgent issues" },
+    {
+      "title": "Draft replies for review",
+      "description": "Wait for approval before sending.",
+      "connectors": ["gmail"]
+    }
+  ],
+  "outputs": ["Urgent issues", "Reply drafts"],
+  "mermaid": "flowchart TD\n  A[New requests] --> B[Identify urgent issues]\n  B --> C[Draft replies]\n  C --> D[Wait for approval]"
+}
+```
+
+Prefer 3–5 steps and 1–4 short output labels (or `[]`). Use a Lucide icon slug
+and actual public connector slugs where needed. Write bare Mermaid source in
+`mermaid` with JSON-escaped newlines and no Markdown fences. Keep inputs, steps,
+decisions, approvals and outputs consistent across both views. Omit account
+details, private links, identifiers and credentials from both.
+
 After creation, stay in the conversation. Say that the workflow has been saved
 and offer the natural next action, such as setting when it should run.
 
@@ -318,9 +360,10 @@ Default final response:
 - Mention enabled/paused status.
 - For a newly created automation, proactively state the model it will use.
 - Mention important safety behavior, such as "draft only, never sends".
-- After creating or updating a workflow, send a complete Mermaid flowchart or Excalidraw
-  image based on the verified saved definition, showing inputs, steps,
-  key decisions, and outputs.
+- After a successful save with `--recap-file`, the app displays one of the two
+  views automatically. Confirm briefly without repeating either view in chat.
+  If the CLI help lacks `--recap-file`, omit the option and include only the
+  Mermaid diagram in the confirmation after verifying the save.
 - Tell the user the natural next action, such as applying a Gmail label or using
   the webhook URL.
 
