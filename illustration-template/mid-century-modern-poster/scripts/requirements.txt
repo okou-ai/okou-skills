@@ -1,5 +1,0 @@
-Pillow>=10
-reportlab>=4
-pypdf>=5
-pypdfium2>=4
-zxing-cpp>=2.3

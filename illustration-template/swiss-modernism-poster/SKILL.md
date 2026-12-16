@@ -1,38 +1,18 @@
 ---
 name: swiss-modernism-poster
-description: "Create clear, disciplined Swiss Modernist posters using asymmetric grids, neo-grotesk typography, strong hierarchy, generous whitespace, and restrained accent color. 用于瑞士现代主义商业海报、活动主视觉和品牌宣传图，支持多画幅、可选二维码与可编辑成稿。"
+description: Create a Swiss Modernist poster with precise left-aligned type, a monochrome photograph, and one vermilion shape. Use for travel, cultural programs, or exhibition announcements.
 ---
 
-# 瑞士现代主义 · swiss-modernism-poster
+# Swiss Modernism
 
-A design forum, new product or exhibition needs a clear information grid.
+Compose one finished, full-bleed poster. Default to a 3:4 portrait. Use the subject's direction of travel, gaze, or strongest diagonal to lead the eye from the image toward the headline.
 
-For commercial work use the [V3 production workflow](references/POSTER_DESIGN_CONTRACT.md) with this visual direction. Use [three visual examples](references/editions.jpg) to calibrate this style across a sound festival, a coffee tasting and a lamp launch. Reinterpret the structure for the new subject. Leave sample copy and brands behind.
+## Composition
 
-## V3.6 type and composition
+- Start with warm ivory paper. Set a small label near the top left and a large headline just below, aligned to the same margin. Keep the upper left two-thirds clear for type.
+- Crop a black-and-white documentary photograph into the lower right. Let one sharply defined contour cross a large vermilion step along the right edge. Keep the subject recognizable where it crosses the color.
+- Use a regular-weight sans serif like Inter, with tight spacing and two or three close lines. Preserve supplied wording and language. Keep small text clear of photographic detail.
 
-Start the title about one eighth down the sheet. Keep the fine kicker on its top grid line. Let three short words stack when that gives the title more presence. Use the stepped accent and a tightly cropped image to recover the opposite corner.
+## Example
 
-Use the bundled Inter Regular like an economical neo-grotesque. Set a compact, flush-left title in black, negative tracking, 2–3 close lines. Start about one sixth down the sheet. The widest line should use roughly 55–64% of the width. A light, much smaller line at the top starts on the same grid. Keep space above the first ascender and below every descender. Avoid using extra-bold to imitate impact.
-
-Art direction for short copy. A continuous, lightly fibrous ivory field for the left two thirds of the top 40%. One large vermilion rectilinear step climbing up the right, one angular documentary monochrome photograph entering from the lower right and visibly cutting across the step. Keep the crop strong enough to see the subject at thumbnail size. Simplify the photograph down to one event. Let empty paper in the lower left balance the black at the foot.
-
-For short English 3:4 posters, run [edition.py](scripts/edition.py) with --subject and use the [V3.6 measured workflow](references/RENDER.md#type36). Describe only the visible subject and action. In --plan use this style's full plate.prompt verbatim. Each prompt owns its surface, negative space, contrast and palette. Never append a shared coating, halftone or colour treatment to the set. Use the first plate in a first-pass test. Do not regenerate, retouch, edit blocks or choose among rendered versions. Keep any warnings. Check the automatic ink and position decisions in layout.json at thumbnail size and full size.
-
-## Commercial production · V3.6
-
-Keep copy verbatim in copy_blocks. Record the subject, line breaks and filled art prompt in styles["swiss-modernism"]. Prioritize the supplied aspect ratio. For an unspecified print use 2∶3. Plan the image and type zones together. Generate a text-free plate or draw geometry, inspect the actual negative space and set real, editable type.
-
-~~~text
-Create one {artwork_area_aspect_ratio} text-free artwork for {purpose}. Show {subject} using {materials, palette, crop, visual action}. Leave {measured zones} as continuous, naturally quiet space for typesetting. Keep {protected contours} intact. Continue the surface to trim. No inset mockups, blank labels or UI panels. No text, digits, brand marks, codes, layout guides, watermarks, mockups or UI.
-~~~
-
-### Judge the poster at a glance
-
-Compose the title and subject on the final canvas first. Reserve a natural opening for requested details. At thumbnail size, compare the arrangement with the reference and identify the first thing the eye sees. Check the actual delivered image ratio before placing the artwork. See [crop and scale](references/RENDER.md#composition).
-
-Keep supplied logos intact. Use a QR only for an intended scan with a confirmed URL. Fit it next to the action text on an existing alignment. If the only reason for a new rail or footer is the QR, keep the illustration at its original scale and try another position or line break. Preserve its contours. Apply [QR checks](references/RENDER.md#qr-preflight) including protected_boxes, quiet margins, PNG decoding and clickable links.
-
-Use [the V3 runner](scripts/render-v3.sh) with [the input example](references/commercial.json) and [options](references/RENDER.md). Replace sample copy and art. Run --plan before rendering and resolve any interrupted artwork. Use a fresh output folder for each run. The [V2 renderer](scripts/render.cjs) remains for the original [short-copy preset](references/input.json).
-
-Deliver a finished poster and the editable copy or source. Inspect at 320 px and at full size. The image must intersect the colored plane. Reject a detached thumbnail or a generic red underline. Check the actual output for clipping, low contrast and invented details. For library evaluation use [the test protocol](references/STYLE_EVALUATION_RUBRIC.md).
+In *Alpine Express*, a silver train rounds a stone viaduct. The bridge leads across the lower edge while a snowy peak cuts into the red step. The small railway name and the title share a left edge. Adapt that relationship to the new subject and copy.
