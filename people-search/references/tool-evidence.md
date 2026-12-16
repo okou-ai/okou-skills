@@ -33,9 +33,13 @@ Run this only for selected, confirmed people whose work email matters to the req
  {"name":"Sam Lee","domain":"example.com","emails":[]}]
 ```
 
-`python3 work_emails.py selected.json checks.json` deduplicates name and employer, checks for an already verified address, then sends only name and domain for the remaining people. It processes batches of up to 100 with `work_email_batch`. Only a completed miss, catch-all, unknown, invalid or mismatched result goes to `contact_enrich` with `fields: ["work-email"]` and `fallbackFrom: "work_email_batch"`. Both steps can cost credits even when a mailbox cannot be verified.
+`python3 work_emails.py selected.json checks.json` deduplicates name and employer, reuses verified addresses and sends only public names and domains. Each step can cost credits, even for a catch-all. Only a completed miss, catch-all, unknown, invalid or mismatched result advances to the next step. Stop for that person on a verified match, error, unavailable tool or pending job.
 
-Use `email` and `source` from the output after confirming the match. A missing email stays unresolved. Avoid a second paid verification of a verified lookup. If an operation is pending or a read fails, use `company_contact_get` with its saved `jobId` and `--refresh` only on the reader. Never repeat a paid submission after an uncertain response. Report missing tools or errors and use a public alternative channel.
+1. Run `work_email_batch` for up to 100 people at a time.
+2. For each unresolved person, call `contact_enrich` with `fields: ["work-email"]` and `fallbackFrom: "work_email_batch"`.
+3. For those still unresolved after step 2, run one final `work_email_batch` with `fallbackFrom: "contact_enrich"` when supported. This wider search can return a previous result. Do not restart the sequence.
+
+Use `email` and `source` from the output after confirming the match. A missing email stays unresolved. Avoid a second paid verification of a verified lookup. The script waits up to ten minutes per batch and returns earlier on completion. If an operation is pending or a read fails, use `company_contact_get` with its saved `jobId` and `--refresh` only on the reader. Never repeat a paid submission after an uncertain response. Report missing tools or errors and use a public alternative channel.
 
 ## Public web search and page extraction
 
