@@ -16,6 +16,7 @@ import time
 from check_emails import EMAIL, READER, WAIT, call, okou, running
 
 BATCH, FALLBACK = "work_email_batch", "contact_enrich"
+WATERFALL_WAIT = 300  # A multi-source batch can take several minutes.
 DOMAIN = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
 UNRESOLVED = {"miss", "unknown", "catch_all", "invalid", "mismatch"}
 REJECTED = {"invalid", "no_domain", "no_mail"}
@@ -43,10 +44,18 @@ def selected(rows):
     return list(people.values())
 
 
-def lookup(tool, payload, size):
+def supports_waterfall(description):
+    """An older catalog only supports the initial paid batch."""
+    try:
+        return json.loads(description)["inputSchema"]["properties"]["fallbackFrom"]["const"] == FALLBACK
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def lookup(tool, payload, size, wait=WAIT):
     """Only refresh a saved job. Preserve its ID if the wait or a read fails."""
     answer = call(tool, payload)
-    deadline = time.monotonic() + WAIT
+    deadline = time.monotonic() + wait
     while running(answer):
         job = answer["jobId"]
         if time.monotonic() >= deadline:
@@ -108,12 +117,26 @@ def resolve(rows, checks):
         if "email" not in person:
             todo.append(person)
     if not todo: return people
-    if okou("data", "describe", BATCH) is None:
+    description = okou("data", "describe", BATCH)
+    if description is None:
         for person in todo: person["batch"] = "unavailable"
         return people
 
     def identity(p):
         return {"name": p["name"], "domain": p["domain"]}
+
+    def run_batch(group, stage):
+        payload = {"people": [identity(p) for p in group]}
+        wait = WAIT
+        if stage == "waterfall":
+            if not supports_waterfall(description):
+                for p in group: p[stage] = "unavailable"
+                return
+            payload["fallbackFrom"] = FALLBACK
+            wait = WATERFALL_WAIT
+        results = lookup(BATCH, payload, len(group), wait)
+        for p, row in zip(group, results):
+            apply(p, stage, row, statuses)
 
     def fallback(p):
         payload = {**identity(p), "fields": ["work-email"], "fallbackFrom": BATCH}
@@ -121,9 +144,7 @@ def resolve(rows, checks):
 
     for start in range(0, len(todo), 100):
         batch = todo[start:start + 100]
-        results = lookup(BATCH, {"people": [identity(p) for p in batch]}, len(batch))
-        for person, row in zip(batch, results):
-            apply(person, "batch", row, statuses)
+        run_batch(batch, "batch")
         remaining = [p for p in batch if p["batch"] in UNRESOLVED]
         if not remaining: continue
         if okou("data", "describe", FALLBACK) is None:
@@ -131,6 +152,8 @@ def resolve(rows, checks):
             continue
         with ThreadPoolExecutor(4) as pool:
             list(pool.map(fallback, remaining))
+        unresolved = [p for p in remaining if p["fallback"] in UNRESOLVED]
+        if unresolved: run_batch(unresolved, "waterfall")
     return people
 
 

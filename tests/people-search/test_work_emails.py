@@ -33,6 +33,9 @@ class WaterfallTest(unittest.TestCase):
         self.calls = []
         self.clock = 0
         self.available = {work.BATCH, work.FALLBACK}
+        self.batch_description = json.dumps({
+            "inputSchema": {"properties": {"fallbackFrom": {"const": "contact_enrich"}}}
+        })
         fake_time = mock.Mock(monotonic=lambda: self.clock, sleep=lambda s: setattr(self, "clock", self.clock + s))
         for module, key, value in [(check_emails, "okou", self.cli), (work, "okou", self.cli), (work, "time", fake_time)]:
             patcher = mock.patch.object(module, key, value)
@@ -41,7 +44,8 @@ class WaterfallTest(unittest.TestCase):
 
     def cli(self, *args):
         if args[:2] == ("data", "describe"):
-            return "{}" if args[2] in self.available else None
+            if args[2] not in self.available: return None
+            return self.batch_description if args[2] == work.BATCH else "{}"
         tool, payload = args[2], json.loads(args[args.index("--input") + 1])
         self.assertEqual(tool == work.READER, "--refresh" in args)
         self.calls.append((tool, payload))
@@ -53,6 +57,10 @@ class WaterfallTest(unittest.TestCase):
 
     def test_reuse_dedup_and_stop_per_person(self):
         def answer(tool, payload):
+            if tool == work.BATCH and "fallbackFrom" in payload:
+                self.assertEqual(payload, {"people": [person(i) for i in (3, 4, 5)], "fallbackFrom": work.FALLBACK})
+                return done([{"index": 2, "status": "miss"}, {"index": 1, "status": "catch_all"},
+                             {"index": 0, "status": "valid", "email": "c@company.example"}])
             if tool == work.BATCH:
                 self.assertEqual(payload, {"people": [person(i) for i in range(1, 6)]})
                 return done([{"index": 4, "status": "mismatch"}, {"index": 2, "status": "unknown"},
@@ -67,8 +75,11 @@ class WaterfallTest(unittest.TestCase):
         rows = [person(0, emails=["ok@company.example"]), person(1), person(2, emails=["all@company.example"]),
                 person(3), person(4), person(5), {"name": "person  1", "domain": DOMAIN.upper()}]
         out = work.resolve(rows, {"ok@company.example": "valid", "all@company.example": "accept_all"})
-        self.assertEqual([p.get("source") for p in out], ["published", "batch", "fallback", None, None, None])
+        self.assertEqual([p.get("source") for p in out], ["published", "batch", "fallback", "waterfall", None, None])
         self.assertEqual(out[2]["batch"], "catch_all")
+        self.assertEqual(out[3]["email"], "c@company.example")
+        self.assertEqual(out[4]["waterfall"], "catch_all")
+        self.assertNotIn("email", out[4])
         self.assertCountEqual([p["name"] for t, p in self.calls if t == work.FALLBACK],
                               [f"Person {i}" for i in (2, 3, 4, 5)])
         self.assertNotIn("@", json.dumps(self.calls))
@@ -83,6 +94,9 @@ class WaterfallTest(unittest.TestCase):
         checks_file.write_text(json.dumps(check_emails.report(checked, "synthetic", False)))
 
         def answer(tool, payload):
+            if tool == work.BATCH and "fallbackFrom" in payload:
+                self.assertEqual(payload, {"people": [person(99)], "fallbackFrom": work.FALLBACK})
+                return done([{"index": 0, "status": "valid", "email": "person99@company.example"}])
             if tool == work.BATCH:
                 self.assertEqual(payload["people"], [person(i) for i in range(48, 100)])
                 return done([{"index": i, "email": f"new{i}@company.example", "status": "valid"}
@@ -96,7 +110,8 @@ class WaterfallTest(unittest.TestCase):
         people = json.loads(out.getvalue())
         self.assertEqual([p.get("source") for p in people], ["published"] * 48 + ["batch"] * 51 + [None])
         self.assertEqual(people[-1]["fallback"], "unknown")
-        self.assertEqual([tool for tool, _ in self.calls], [work.BATCH, work.FALLBACK])
+        self.assertEqual(people[-1]["waterfall"], "invalid")
+        self.assertEqual([tool for tool, _ in self.calls], [work.BATCH, work.FALLBACK, work.BATCH])
 
     def test_reads_saved_job_and_splits_at_100(self):
         def answer(tool, payload):
@@ -139,3 +154,76 @@ class WaterfallTest(unittest.TestCase):
         self.available.clear()
         self.assertEqual(work.resolve([person(1)], {})[0]["batch"], "unavailable")
         self.assertEqual(self.calls, [])
+
+    def test_final_batch_only_contains_people_with_completed_unresolved_followups(self):
+        def answer(tool, payload):
+            if tool == work.BATCH:
+                if "fallbackFrom" not in payload:
+                    return done([{"index": i, "status": "miss"} for i in range(9)])
+                self.assertEqual(payload, {"people": [person(i) for i in range(5)], "fallbackFrom": work.FALLBACK})
+                return done([{"index": i, "status": "miss"} for i in range(5)])
+            if tool == work.READER: return None
+            i = int(payload["name"].split()[-1])
+            if i == 6: return None
+            if i == 7: return {"jobId": "saved", "status": "submitted"}
+            if i == 8: return done([{"index": 0, "status": "valid", "email": "ok@company.example"}])
+            return done([{"index": 0, "status": ["miss", "catch_all", "unknown", "invalid", "mismatch", "error"][i]}])
+
+        self.answer = answer
+        out = work.resolve([person(i) for i in range(9)], {})
+        self.assertEqual([p.get("waterfall") for p in out], ["miss"] * 5 + [None] * 4)
+        self.assertEqual((out[7]["fallback"], out[7]["jobId"]), ("read_failed", "saved"))
+        self.assertEqual(out[8]["source"], "fallback")
+        self.assertEqual(sum(t == work.BATCH for t, _ in self.calls), 2)
+
+    def test_older_catalog_never_repeats_the_original_batch(self):
+        self.answer = lambda *_: done([{"index": 0, "status": "miss"}])
+        for description in ('{"inputSchema":{"properties":{"people":{}}}}', 'bad response'):
+            self.calls.clear()
+            self.batch_description = description
+            row, = work.resolve([person(1)], {})
+            self.assertEqual(row["waterfall"], "unavailable")
+            self.assertEqual([tool for tool, _ in self.calls], [work.BATCH, work.FALLBACK])
+
+    def test_slow_final_batch_only_refreshes_its_own_job(self):
+        pending = {"jobId": "last", "status": "submitted"}
+
+        def answer(tool, payload):
+            if tool == work.READER:
+                self.assertEqual(payload, {"jobId": "last"})
+                if self.clock < 150: return pending
+                return done([{"index": 0, "status": "valid", "email": "last@company.example"}], "last")
+            if tool == work.BATCH and "fallbackFrom" in payload: return pending
+            return done([{"index": 0, "status": "miss"}])
+
+        self.answer = answer
+        row, = work.resolve([person(1)], {})
+        self.assertEqual((row["source"], row["email"]), ("waterfall", "last@company.example"))
+        self.assertEqual([t for t, _ in self.calls if t != work.READER], [work.BATCH, work.FALLBACK, work.BATCH])
+
+    def test_pending_jobs_stop_at_the_current_stage_without_paid_retries(self):
+        pending = {"jobId": "saved", "status": "submitted"}
+        for stage in ("fallback", "waterfall"):
+            def answer(tool, payload):
+                if tool == work.READER or (tool == work.FALLBACK and stage == "fallback"): return pending
+                if tool == work.BATCH and "fallbackFrom" in payload: return pending
+                return done([{"index": 0, "status": "miss"}])
+            self.calls.clear()
+            self.answer = answer
+            row, = work.resolve([person(1)], {})
+            self.assertEqual((row[stage], row["jobId"]), ("pending", "saved"))
+            self.assertEqual(sum(t == work.BATCH for t, _ in self.calls), 1 if stage == "fallback" else 2)
+
+    def test_no_final_batch_after_a_verified_or_unavailable_followup(self):
+        def answer(tool, _):
+            if tool == work.BATCH: return done([{"index": 0, "status": "miss"}])
+            return done([{"index": 0, "status": "valid", "email": "ok@company.example"}])
+
+        self.answer = answer
+        for expected in ("valid", "unavailable"):
+            self.calls.clear()
+            row, = work.resolve([person(1)], {})
+            self.assertEqual(row["fallback"], expected)
+            self.assertNotIn("waterfall", row)
+            self.assertEqual(sum(t == work.BATCH for t, _ in self.calls), 1)
+            self.available.discard(work.FALLBACK)
