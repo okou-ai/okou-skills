@@ -330,12 +330,35 @@ class MailboxCheckTest(unittest.TestCase):
         checked = check_emails.check([self.TEXT + ", info@nullmx.example, maybe@timeout.example"])
         mailbox = check_emails.mailboxes(checked)
         self.assertEqual(check_emails.report(checked, mailbox, True), {
-            "addresses": 7, "ok": 3,
+            "addresses": 7, "ok": 1,
+            "statuses": {"team@live.example": "valid", "Left@live.example": "invalid", "any@live.example": "accept_all",
+                         "slow@live.example": "unknown", "old@gone.example": "no_domain", "info@nullmx.example": "no_mail",
+                         "maybe@timeout.example": "unchecked"},
             "invalid": {"Left@live.example": "the mailbox at live.example cannot receive mail",
                         "info@nullmx.example": "nullmx.example does not accept mail",
                         "old@gone.example": "gone.example does not exist"},
             "unchecked": ["maybe@timeout.example"],
             "mailbox_check": "email_verify: 4 checked, 1 without a verdict and kept", "fixed": True})
+
+    def test_counts_verified_mailboxes_instead_of_receiving_domains(self):
+        statuses = ["valid"] * 48 + ["accept_all"] * 49 + ["unknown"] * 2 + ["invalid"]
+        self.ANSWERS = {f"user{i}@live.example": (v, 0) for i, v in enumerate(statuses)}
+        checked = check_emails.check([" ".join(self.ANSWERS)])
+        report = check_emails.report(checked, check_emails.mailboxes(checked), False)
+        self.assertEqual((report["addresses"], report["ok"], len(report["invalid"])), (100, 48, 1))
+        self.assertCountEqual(report["statuses"].values(), statuses)
+
+    def test_no_verification_is_not_a_success(self):
+        self.available = False
+        checked = check_emails.check(["team@live.example"])
+        report = check_emails.report(checked, check_emails.mailboxes(checked), False)
+        self.assertEqual((report["ok"], report["unchecked"]), (0, ["team@live.example"]))
+
+    def test_ignores_verdicts_for_another_address_or_a_failed_job(self):
+        answer = envelope("other@live.example", "valid")
+        self.assertIsNone(check_emails.status_in(answer, "team@live.example"))
+        answer["result"]["body"]["status"] = "FAILED"
+        self.assertIsNone(check_emails.status_in(answer))
 
     def test_a_failed_call_keeps_only_its_own_address(self):
         # the tool rejects a malformed address that sorts first; the next address is still checked
