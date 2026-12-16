@@ -37,9 +37,9 @@ Run this only for selected, confirmed people whose work email matters to the req
 
 1. Run `work_email_batch` for up to 100 people at a time.
 2. For each unresolved person, call `contact_enrich` with `fields: ["work-email"]` and `fallbackFrom: "work_email_batch"`.
-3. For those still unresolved after step 2, run one final `work_email_batch` with `fallbackFrom: "contact_enrich"` when supported. This wider search may take several minutes and can return a previous result. Do not restart the sequence.
+3. For those still unresolved after step 2, run one final `work_email_batch` with `fallbackFrom: "contact_enrich"` when supported. This wider search can return a previous result. Do not restart the sequence.
 
-Use `email` and `source` from the output after confirming the match. A missing email stays unresolved. Avoid a second paid verification of a verified lookup. If an operation is pending or a read fails, use `company_contact_get` with its saved `jobId` and `--refresh` only on the reader. Never repeat a paid submission after an uncertain response. Report missing tools or errors and use a public alternative channel.
+Use `email` and `source` from the output after confirming the match. A missing email stays unresolved. Avoid a second paid verification of a verified lookup. The script waits up to ten minutes per batch and returns earlier on completion. If an operation is pending or a read fails, use `company_contact_get` with its saved `jobId` and `--refresh` only on the reader. Never repeat a paid submission after an uncertain response. Report missing tools or errors and use a public alternative channel.
 
 ## Public web search and page extraction
 

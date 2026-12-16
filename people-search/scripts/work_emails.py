@@ -16,7 +16,7 @@ import time
 from check_emails import EMAIL, READER, WAIT, call, okou, running
 
 BATCH, FALLBACK = "work_email_batch", "contact_enrich"
-WATERFALL_WAIT = 300  # A multi-source batch can take several minutes.
+BATCH_WAIT = 600  # Even the initial batch can take over six minutes.
 DOMAIN = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
 UNRESOLVED = {"miss", "unknown", "catch_all", "invalid", "mismatch"}
 REJECTED = {"invalid", "no_domain", "no_mail"}
@@ -52,10 +52,10 @@ def supports_waterfall(description):
         return False
 
 
-def lookup(tool, payload, size, wait=WAIT):
+def lookup(tool, payload, size):
     """Only refresh a saved job. Preserve its ID if the wait or a read fails."""
     answer = call(tool, payload)
-    deadline = time.monotonic() + wait
+    deadline = time.monotonic() + (BATCH_WAIT if tool == BATCH else WAIT)
     while running(answer):
         job = answer["jobId"]
         if time.monotonic() >= deadline:
@@ -127,14 +127,12 @@ def resolve(rows, checks):
 
     def run_batch(group, stage):
         payload = {"people": [identity(p) for p in group]}
-        wait = WAIT
         if stage == "waterfall":
             if not supports_waterfall(description):
                 for p in group: p[stage] = "unavailable"
                 return
             payload["fallbackFrom"] = FALLBACK
-            wait = WATERFALL_WAIT
-        results = lookup(BATCH, payload, len(group), wait)
+        results = lookup(BATCH, payload, len(group))
         for p, row in zip(group, results):
             apply(p, stage, row, statuses)
 

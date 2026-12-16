@@ -191,7 +191,7 @@ class WaterfallTest(unittest.TestCase):
         def answer(tool, payload):
             if tool == work.READER:
                 self.assertEqual(payload, {"jobId": "last"})
-                if self.clock < 150: return pending
+                if self.clock < 390: return pending
                 return done([{"index": 0, "status": "valid", "email": "last@company.example"}], "last")
             if tool == work.BATCH and "fallbackFrom" in payload: return pending
             return done([{"index": 0, "status": "miss"}])
@@ -227,3 +227,22 @@ class WaterfallTest(unittest.TestCase):
             self.assertNotIn("waterfall", row)
             self.assertEqual(sum(t == work.BATCH for t, _ in self.calls), 1)
             self.available.discard(work.FALLBACK)
+
+    def test_slow_initial_batch_reaches_followup_without_resubmitting(self):
+        pending = {"jobId": "initial", "status": "submitted"}
+
+        def answer(tool, payload):
+            if tool == work.READER:
+                self.assertEqual(payload, {"jobId": "initial"})
+                if self.clock < 375: return pending
+                return done([{"index": 0, "status": "miss"}], "initial")
+            if tool == work.FALLBACK:
+                return done([{"index": 0, "status": "miss"}])
+            if "fallbackFrom" in payload:
+                return done([{"index": 0, "status": "valid", "email": "final@company.example"}])
+            return pending
+
+        self.answer = answer
+        row, = work.resolve([person(1)], {})
+        self.assertEqual(row.get("source"), "waterfall")
+        self.assertEqual([t for t, _ in self.calls if t != work.READER], [work.BATCH, work.FALLBACK, work.BATCH])
