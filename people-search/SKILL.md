@@ -8,21 +8,24 @@ description: >-
 
 Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence for each person, and add the profile details and public contacts the user needs to compare and reach them.
 
-## Clarify before searching
+## Clarify before searching (Dynamic Criteria Form)
 
-Before choosing how to run, read the request and relevant earlier messages for the user's goal, hard requirements and preferences. For discovery, use the relevant fields below to spot important gaps. For named lookups or work on an existing list, focus on the people and scope the user specified.
+Before choosing how to run, read the request and relevant earlier messages for the user's goal, hard requirements, and preferences. Pick the matching vertical playbook under `scenarios/` when applicable:
 
-| Use case | Fields to consider |
-| --- | --- |
-| Hiring | Role and seniority, required skills, relevant experience, on-site location or remote requirements |
-| Customer prospecting | Target industry, company size and region, contact role, relevant business signals |
-| Finding creators | Platform, content niche, audience region, follower count or engagement |
-| Finding experts or interviewees | Specialty, hands-on project experience, professional background, working language |
-| Finding investors or partners | Sector, investment stage or partnership type, region, relevant deals or projects |
+| Use case | Scenario playbook | Typical dynamic dimensions |
+| --- | --- | --- |
+| Customer prospecting / B2B leads | [b2b-prospecting.md](scenarios/b2b-prospecting.md) | Target ICP, company size, buyer roles, buying signals (hiring/funding), region |
+| Finding creators / KOLs | [creator-sourcing.md](scenarios/creator-sourcing.md) | Platform, niche, follower tier, audience region, outlier momentum |
+| Hiring / talent sourcing | [talent-sourcing.md](scenarios/talent-sourcing.md) | Role & seniority, verified skills, work artifacts, onsite/remote location |
+| Finding investors / founders | [investor-sourcing.md](scenarios/investor-sourcing.md) | Sector, stage, check size, region, recent deployment window |
+| Local businesses / SMB leads | [local-leads.md](scenarios/local-leads.md) | Business category, cities, website/review opportunity gaps |
+| Outreach drafting (post-review) | [outreach-drafting.md](scenarios/outreach-drafting.md) | Strictly scoped to `isSelected` rows, <120 words, evidence-grounded, draft-only |
 
 Ask only if a missing detail matters to the user's goal, is unresolved in context, and different answers would substantially change who qualifies or where to look. If needed, do a brief background lookup to understand a term or the scope.
 
-For the most consequential gap, ask one question in a normal chat reply and end the turn before searching for candidates or starting finders. On the user's next reply, apply the answer and proceed. Proceed directly if the request is clear enough or the user asks to use the available criteria. Keep unspecified or unrestricted fields open. Use hard requirements to qualify people and preferences to rank them.
+- **When `okou people` is available (preferred in Web Chat)**: Generate a concise, **non-hardcoded** criteria form tailored to the unresolved dimensions using `okou people form create --stdin`, pre-filling `defaultValue` with your best inference so the user can accept in one click or edit. Return the `formUrl` on its own line (separated by blank lines) and end the turn. On the user's next turn, read the exact submitted answers with `okou people form get <formId> --json` and proceed.
+- **Fallback (non-web channels)**: Ask one concise question in a normal chat reply and end the turn.
+- Proceed directly without a form if the request is already completely specified or the user asks to run immediately with the given criteria. Keep unspecified fields open. Use hard requirements to qualify people and preferences to rank them.
 
 ## Choose how to run
 
@@ -97,9 +100,15 @@ For each confirmed person, follow the requested channel across sources until it 
 2. When work email is requested or needed for outreach, use the [work email waterfall](references/tool-evidence.md#work-email-waterfall) for every selected person with a confirmed public name and current employer domain, within the user's budget. Run `python3 work_emails.py selected.json checks.json` once for your batch. Reuse verified results. Never upload private lists, messages or notes.
 3. Update each contact line with its verified address and source after checking identity and current role. Keep unverified public addresses clearly labeled and separate from usable recipients. For unresolved people, look for another published channel such as a booking form or business phone. State remaining gaps. Actual outreach requires separate user authorization.
 
-## Deliver
+## Deliver (Persistent Dynamic People List)
 
-- Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, preferences met and evidence, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both.
+- **When `okou people` is available (preferred in Web Chat)**:
+  1. Create a persistent list with **scenario-appropriate dynamic columns** (never hardcoded across scenarios) via `okou people list create --stdin` (pass `sourceFormId` if created from a form, `skillSlug`, `title`, `criteriaSummary`, `columns`, and `recommendedAction`).
+  2. Populate rows via `okou people list upsert <listId> --stdin` using a stable `dedupeKey` per person (e.g., canonical LinkedIn URL, handle URL, or `name|domain`), plus `whyMatch`, `whyNow`, `evidence[]`, and `fields{}` matching `columns[].key`. Start with a high-signal calibration sample (5–10 matches) when the user hasn't requested a large batch yet, or all confirmed matches when they have.
+  3. Return the exact `listUrl` on its own line (separated by blank lines) along with a brief coverage summary and next-step invitation (👍/👎 to refine, or check rows to draft outreach / export CSV).
+  4. **Feedback-driven refinement**: Whenever the user asks to refine or expand an existing list, ALWAYS call `okou people list get <listId> --json` first. Keep all `liked` rows, exclude `disliked` rows and apply their `feedbackReason` to adjust search criteria, then `upsert` the new matches (existing likes, dislikes, selection, and notes are preserved automatically).
+  5. **Scoped outreach**: Follow [outreach-drafting.md](scenarios/outreach-drafting.md) — enrich emails and draft outreach **only** for `isSelected === true` (or explicitly named) rows.
+- **Fallback (non-web channels or when requested as Markdown)**: Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, preferences met and evidence, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both.
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
 - When working on your own, follow Contacts on `people.md` before delivering. Use this skill’s `scripts/` folder or download the scripts as in Team search step 1. Then check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
-- After delivering a list of people, offer once to manage it as a Google Sheet in the user's Google Drive or as a CSV file. Only when the user replies that they want this, follow [Save results](references/save-results.md).
+- After delivering a list of people, offer once to manage it as a Google Sheet in the user's Google Drive or as a CSV file if the user wants an external copy. Only when the user replies that they want this, follow [Save results](references/save-results.md).
