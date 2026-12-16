@@ -42,7 +42,7 @@ You coordinate. A script makes every handoff through files in a task folder, so 
    ```bash
    D=/home/user/workspace/people-search/$(date -u +%Y%m%d-%H%M%S); mkdir -p "$D/references"
    B=https://raw.githubusercontent.com/okou-ai/okou-skills/main/people-search
-   for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py scripts/check_emails.py; do curl -fsSL "$B/$f" -o "$D/${f#scripts/}"; done
+   for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py scripts/check_emails.py scripts/work_emails.py; do curl -fsSL "$B/$f" -o "$D/${f#scripts/}"; done
    ```
 
    Save the user's request verbatim to `$D/request.md`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
@@ -83,7 +83,7 @@ Run `okou data tools` and `okou data describe <tool>` before using a tool, and p
 | Read a profile or page | Platform readers such as `linkedin_profile`, `web_contents`, `web_scrape` | Prefer platform readers. `web_contents` reads 1–20 URLs; `web_scrape` extracts one page. |
 | Find organizations | `company_search`, `company_profile` | Use `company_profile` when the domain is known. Company facts do not prove a person's own work. |
 | Enrich a selected person | `contact_enrich` | Default mode returns a full profile from an ID, LinkedIn URL, or name plus employer domain. Use it for selected people, not every result. |
-| Find a work email | `contact_enrich` with `fields: ["work-email"]` | Needs the name and verified current employer domain. Returns work emails only. |
+| Find work emails | `scripts/work_emails.py` | For selected people, follow [Contacts](#contacts). The script calls `work_email_batch`, then `contact_enrich` for unresolved people. |
 
 ## Profiles
 
@@ -91,13 +91,15 @@ Research the profile details that matter for this request and this person instea
 
 ## Contacts
 
-Take published professional contacts first: emails or phone numbers on papers, personal or team pages, GitHub and company pages, or business contacts in platform bios. Record the source, and label shared, press or agency channels as indirect. Look up a work email with `contact_enrich` only for selected people without a public one. Never guess an email or look for personal phone numbers or emails; write "No public contact found" when there is none.
+For each confirmed person, follow the requested channel across sources until it is supported or the options run out. Start with published professional contacts on current personal or employer pages, papers or platform bios. Link the source and label shared, press and agency channels as indirect. Never guess an address or seek private phones or personal email. Keep the person even when no contact is found.
 
-A published email can still be unusable: directories and cached pages keep addresses of organizations that closed or moved, and some pages list a mistyped domain. `scripts/check_emails.py` looks up each email's domain and removes the email when the domain does not exist or does not accept mail. It then checks each mailbox whose domain passed with the `email_verify` tool and also removes the mailboxes it reports invalid, such as the address of someone who has left. For a removed email, give another channel published on the person's or organization's current pages, such as a contact form, platform bio or business phone, or use `contact_enrich` when the organization's current domain is confirmed; never substitute a guessed address.
+1. Check published addresses once per batch with `python3 check_emails.py people.md --fix > checks.json` (use the scripts folder and actual profile file). Review `statuses`. Only `valid` for the right person at their current employer settles a work email. A receiving domain, `accept_all`, `unknown` or an unchecked address is unverified. The script removes invalid addresses.
+2. When work email is requested or needed for outreach, use the [work email waterfall](references/tool-evidence.md#work-email-waterfall) for every selected person with a confirmed public name and current employer domain, within the user's budget. Run `python3 work_emails.py selected.json checks.json` once for your batch. Reuse verified results. Never upload private lists, messages or notes.
+3. Update each contact line with its verified address and source after checking identity and current role. Keep unverified public addresses clearly labeled and separate from usable recipients. For unresolved people, look for another published channel such as a booking form or business phone. State remaining gaps. Actual outreach requires separate user authorization.
 
 ## Deliver
 
 - Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, preferences met and evidence, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both.
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
-- When working on your own, before delivering, run `python3 "$S/scripts/check_emails.py" people.md --fix`, where `S` is this skill's folder (if it is not available locally, download the script as in Team search step 1), and follow Contacts for each email it removes, listed with its reason under `invalid` in its output. Then check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
+- When working on your own, follow Contacts on `people.md` before delivering. Use this skill’s `scripts/` folder or download the scripts as in Team search step 1. Then check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
 - After delivering a list of people, offer once to manage it as a Google Sheet in the user's Google Drive or as a CSV file. Only when the user replies that they want this, follow [Save results](references/save-results.md).

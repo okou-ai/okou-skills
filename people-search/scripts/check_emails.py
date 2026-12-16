@@ -11,8 +11,9 @@ a domain can receive mail, so each address whose domain passed is then checked w
 slow mail server keeps running is read again for up to WAIT seconds, then kept, as is an
 address whose call fails. The mailbox check is skipped when the tool is not enabled for
 this run, and an identical call in the same run reuses its saved answer, so a rerun is not
-charged again. Prints a JSON summary whose `invalid` maps every failing address to its
-reason; with --fix, each one is also replaced in the files by a note giving that reason.
+charged again. Only a valid mailbox counts towards `ok`. See `statuses` for each verdict.
+The `invalid` map gives each failing address and reason. With --fix, a note giving
+the reason replaces each invalid address in the files.
 """
 import json, random, re, socket, struct, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -121,14 +122,20 @@ def call(tool, payload, *flags):
         return None
 
 
-def status_in(data):
-    """The mailbox status inside a tool answer, which wraps the source's response."""
-    if isinstance(data, dict):
-        if str(data.get("status")).lower() in STATUSES: return data["status"].lower()
-        data = list(data.values())
-    if isinstance(data, list):
-        return next(filter(None, map(status_in, data)), None)
-    return None
+def status_in(answer, address=None):
+    """Read the mailbox verdict only from a successful verification job."""
+    if not isinstance(answer, dict) or answer.get("status") != "done": return None
+    try:
+        result = answer["result"]
+        body = result["body"]
+        if not 200 <= result["status"] < 300 or body["status"] != "COMPLETED": return None
+        if not 200 <= body.get("providerResponse", {}).get("httpStatus", 200) < 300: return None
+        data = body["output"]["data"]
+        if address and data.get("email", address).lower() != address.lower(): return None
+        status = (data.get("status") or data["verification"]["status"]).lower()
+        return status if status in STATUSES else None
+    except (AttributeError, KeyError, TypeError):
+        return None
 
 
 def running(answer):
@@ -149,18 +156,23 @@ def mailboxes(checked):
             time.sleep(10)
             jobs = [answers[a]["jobId"] for a in slow]
             answers.update(zip(slow, pool.map(lambda job: call(READER, {"jobId": job}, "--refresh"), jobs)))
-    found = {a: status_in(v) for a, v in answers.items()}
+    found = {a: status_in(v, a) for a, v in answers.items()}
     for address, (domain, verdict) in checked.items():
-        if verdict == "ok" and found[address.lower()] == "invalid": checked[address] = (domain, "no_mailbox")
+        if verdict == "ok":
+            status = found[address.lower()]
+            checked[address] = (domain, "no_mailbox" if status == "invalid" else status or "unchecked")
     unsure = sum(s in (None, "unknown") for s in found.values())
     return f"{TOOL}: {len(todo)} checked" + (f", {unsure} without a verdict and kept" if unsure else "")
 
 
 def report(checked, mailbox, fixed):
     """The printed summary: `invalid` maps each failing address to its reason, the text of its note."""
-    return {"addresses": len(checked), "ok": sum(v == "ok" for _, v in checked.values()),
+    statuses = {a: {"ok": "unchecked", "no_mailbox": "invalid"}.get(v, v)
+                for a, (_, v) in sorted(checked.items())}
+    return {"addresses": len(checked), "ok": sum(v == "valid" for v in statuses.values()),
+            "statuses": statuses,
             "invalid": {a: NOTE[v].format(d) for a, (d, v) in sorted(checked.items()) if v in NOTE},
-            "unchecked": sorted(a for a, (_, v) in checked.items() if v == "unchecked"),
+            "unchecked": [a for a, v in statuses.items() if v == "unchecked"],
             "mailbox_check": mailbox, "fixed": fixed}
 
 
