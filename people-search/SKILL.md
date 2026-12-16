@@ -83,7 +83,7 @@ Run `okou data tools` and `okou data describe <tool>` before using a tool, and p
 | Read a profile or page | Platform readers such as `linkedin_profile`, `web_contents`, `web_scrape` | Prefer platform readers. `web_contents` reads 1–20 URLs; `web_scrape` extracts one page. |
 | Find organizations | `company_search`, `company_profile` | Use `company_profile` when the domain is known. Company facts do not prove a person's own work. |
 | Enrich a selected person | `contact_enrich` | Default mode returns a full profile from an ID, LinkedIn URL, or name plus employer domain. Use it for selected people, not every result. |
-| Find work emails | `scripts/work_emails.py` | For selected people, follow [Contacts](#contacts). The script calls `work_email_batch`, then `contact_enrich` for unresolved people. |
+| Find work emails | `scripts/work_emails.py` | For selected people, follow [Contacts](#contacts). The script tries `work_email_batch`, `contact_enrich` and `work_email_final` in order, stopping at a verified match. |
 
 ## Profiles
 
@@ -94,7 +94,7 @@ Research the profile details that matter for this request and this person instea
 For each confirmed person, follow the requested channel across sources until it is supported or the options run out. Start with published professional contacts on current personal or employer pages, papers or platform bios. Link the source and label shared, press and agency channels as indirect. Never guess an address or seek private phones or personal email. Keep the person even when no contact is found.
 
 1. Check published addresses once per batch with `python3 check_emails.py people.md --fix > checks.json` (use the scripts folder and actual profile file). Review `statuses`. Only `valid` for the right person at their current employer settles a work email. A receiving domain, `accept_all`, `unknown` or an unchecked address is unverified. The script removes invalid addresses.
-2. When work email is requested or needed for outreach, use the [work email waterfall](references/tool-evidence.md#work-email-waterfall) for every selected person with a confirmed public name and current employer domain, within the user's budget. Run `python3 work_emails.py selected.json checks.json` once for your batch. Reuse verified results. Never upload private lists, messages or notes.
+2. When work email is requested or needed for outreach, use the [work email waterfall](references/tool-evidence.md#work-email-waterfall) for every selected person with a confirmed public name and current employer domain, within the user's budget. Include the confirmed employer name as `companyName` when available for the final lookup. Run `python3 work_emails.py selected.json checks.json` once for your batch. Reuse verified results. Never upload private lists, messages or notes.
 3. Update each contact line with its verified address and source after checking identity and current role. Keep unverified public addresses clearly labeled and separate from usable recipients. For unresolved people, look for another published channel such as a booking form or business phone. State remaining gaps. Actual outreach requires separate user authorization.
 
 ## Deliver

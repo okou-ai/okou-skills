@@ -26,14 +26,20 @@ General social-data search example: `{"platform":"xiaohongshu","operation":"sear
 
 ## Work email waterfall
 
-Run this only for selected, confirmed people whose work email matters to the request. Prepare a local `selected.json` with public full name, confirmed current employer domain and any published work addresses for that person from `checks.json`. Use an empty list for a missing address. Resolve namesakes first. Skip ambiguous matches and unconfirmed domains.
+Run this only for selected, confirmed people whose work email matters to the request. Prepare a local `selected.json` with public full name, confirmed current employer domain and any published work addresses for that person from `checks.json`. Include the current employer’s public name as `companyName` when confirmed. Omit it if uncertain. Never infer it from the domain. Use an empty list for a missing address. Resolve namesakes first. Skip ambiguous matches and unconfirmed domains.
 
 ```json
 [{"name":"Alex Chen","domain":"example.org","emails":["alex@example.org"]},
- {"name":"Sam Lee","domain":"example.com","emails":[]}]
+ {"name":"Sam Lee","domain":"example.com","companyName":"Example Company","emails":[]}]
 ```
 
-`python3 work_emails.py selected.json checks.json` deduplicates name and employer, checks for an already verified address, then sends only name and domain for the remaining people. It processes batches of up to 100 with `work_email_batch`. Only a completed miss, catch-all, unknown, invalid or mismatched result goes to `contact_enrich` with `fields: ["work-email"]` and `fallbackFrom: "work_email_batch"`. Both steps can cost credits even when a mailbox cannot be verified.
+`python3 work_emails.py selected.json checks.json` deduplicates name and employer domain, then reuses verified addresses. For each remaining person it follows these steps within the approved budget.
+
+1. Send only name and domain to `work_email_batch` in groups of up to 100.
+2. Only after a completed miss, catch-all, unknown, invalid or mismatched result, request `contact_enrich` with `fields: ["work-email"]` and `fallbackFrom: "work_email_batch"`.
+3. If that follow-up finishes with one of the same unresolved outcomes, `work_email_final` uses name, domain and company name for one last paid lookup. A missing or conflicting company name skips this step. A miss can take about three minutes.
+
+Each step can cost credits. An error, unavailable tool or unfinished job stops further purchases for that person.
 
 Use `email` and `source` from the output after confirming the match. A missing email stays unresolved. Avoid a second paid verification of a verified lookup. If an operation is pending or a read fails, use `company_contact_get` with its saved `jobId` and `--refresh` only on the reader. Never repeat a paid submission after an uncertain response. Report missing tools or errors and use a public alternative channel.
 

@@ -139,3 +139,106 @@ class WaterfallTest(unittest.TestCase):
         self.available.clear()
         self.assertEqual(work.resolve([person(1)], {})[0]["batch"], "unavailable")
         self.assertEqual(self.calls, [])
+
+    def test_only_completed_unresolved_followups_go_to_final_lookup(self):
+        self.available.add("work_email_final")
+        rows = [person(i, companyName="Example Corp") for i in range(9)]
+        rows[0]["emails"] = ["public@company.example"]
+        rows.append(person(3, companyName="example  corp"))
+
+        def answer(tool, payload):
+            if tool == work.BATCH:
+                self.assertEqual(payload["people"], [person(i) for i in range(1, 9)])
+                return done([{"index": 0, "status": "valid", "email": "first@company.example"}] +
+                            [{"index": i, "status": "miss"} for i in range(1, 8)])
+            i = int(payload["name"].split()[-1])
+            if tool == work.FALLBACK:
+                self.assertEqual(payload, {**person(i), "fields": ["work-email"], "fallbackFrom": work.BATCH})
+                if i == 2: return done([{"index": 0, "status": "valid", "email": "second@company.example"}])
+                return done([{"index": 0, "status": ["miss", "unknown", "catch_all", "invalid", "mismatch", "error"][i - 3]}])
+            self.assertEqual(tool, "work_email_final")
+            self.assertEqual(payload, person(i, companyName="Example Corp"))
+            return done([{"index": 0, "status": "valid", "email": f"user{i}@company.example"}])
+
+        self.answer = answer
+        found = work.resolve(rows, {"public@company.example": "valid", "user7@company.example": "invalid"})
+        self.assertEqual([r.get("source") for r in found], ["published", "batch", "fallback"] + ["final"] * 4 + [None, None])
+        self.assertEqual(found[7]["final"], "invalid")
+        self.assertCountEqual([p["name"] for t, p in self.calls if t == "work_email_final"],
+                              [f"Person {i}" for i in range(3, 8)])
+        self.assertNotIn("@", json.dumps(self.calls))
+
+    def test_skip_final_without_unambiguous_company_or_available_tool(self):
+        self.answer = lambda *_: done([{"index": 0, "status": "miss"}])
+        row = person(1, companyName="Example Corp")
+        for rows, reason in [([person(1)], "missing_company"),
+                             ([row, person(1, companyName="Other"), row], "missing_company"),
+                             ([person(1), row], "unavailable")]:
+            self.calls.clear()
+            out, = work.resolve(rows, {})
+            self.assertEqual(out["final"], reason)
+            self.assertEqual([tool for tool, _ in self.calls], [work.BATCH, work.FALLBACK])
+        self.calls.clear()
+        for bad in ("private@example.org", "", 42):
+            with self.assertRaises(ValueError):
+                work.resolve([row, person(2, companyName=bad)], {})
+        self.assertEqual(self.calls, [])
+
+    def test_final_waits_for_the_same_job_and_rejects_a_different_domain(self):
+        self.available.add("work_email_final")
+        pending = {"jobId": "slow", "status": "submitted"}
+
+        def answer(tool, payload):
+            if tool in (work.BATCH, work.FALLBACK): return done([{"index": 0, "status": "unknown"}])
+            if tool == "work_email_final": return pending
+            self.assertEqual((tool, payload), (work.READER, {"jobId": "slow"}))
+            if self.clock < 175: return pending
+            return done([{"index": 0, "status": "valid", "email": "other@previous.example"}], "slow")
+
+        self.answer = answer
+        out, = work.resolve([person(1, companyName="Example Corp")], {})
+        self.assertEqual(out["final"], "mismatch")
+        self.assertNotIn("email", out)
+        self.assertEqual([t for t, _ in self.calls if t != work.READER],
+                         [work.BATCH, work.FALLBACK, "work_email_final"])
+
+    def test_uncertain_jobs_stop_and_keep_the_id_at_each_paid_stage(self):
+        self.available.add("work_email_final")
+        pending = {"jobId": "saved", "status": "submitted"}
+        stages = [(work.BATCH, "batch"), (work.FALLBACK, "fallback"), ("work_email_final", "final")]
+        for i, (stopped, stage) in enumerate(stages):
+            for response, reason in [(None, "read_failed"), (pending, "pending")]:
+                def answer(tool, _):
+                    if tool == work.READER: return response
+                    if tool == stopped: return pending
+                    return done([{"index": 0, "status": "miss"}])
+                self.calls.clear()
+                self.answer = answer
+                row, = work.resolve([person(1, companyName="Example Corp")], {})
+                self.assertEqual((row[stage], row["jobId"]), (reason, "saved"))
+                self.assertEqual([t for t, _ in self.calls if t != work.READER], [t for t, _ in stages[:i+1]])
+
+    def test_final_polls_mixed_jobs_together_and_keeps_results_with_their_person(self):
+        self.available.add(work.FINAL)
+
+        def answer(tool, payload):
+            if tool == work.BATCH:
+                return done([{"index": i, "status": "miss"} for i in range(6)])
+            if tool == work.FALLBACK:
+                return done([{"index": 0, "status": "miss"}])
+            if tool == work.FINAL:
+                return {"jobId": payload["name"], "status": "submitted"}
+            job = payload["jobId"]
+            if job == "Person 2":
+                return done([{"index": 0, "status": "valid", "email": "wrong@company.example"}], "Person 1")
+            if job == "Person 3" and self.clock < 30:
+                return {"jobId": job, "status": "submitted"}
+            return done([{"index": 0, "status": "valid", "email": f"user{job[-1]}@company.example"}], job)
+
+        self.answer = answer
+        out = work.resolve([person(i, companyName="Example Corp") for i in range(6)], {})
+        self.assertEqual((out[2]["final"], out[2]["jobId"]), ("read_failed", "Person 2"))
+        self.assertEqual([p.get("email") for p in out],
+                         [f"user{i}@company.example" if i != 2 else None for i in range(6)])
+        self.assertEqual(self.clock, 30)
+        self.assertEqual(sum(t == work.FINAL for t, _ in self.calls), 6)
