@@ -13,6 +13,8 @@ Make one full-bleed poster in the requested format, defaulting to a 3:4 portrait
 - Balance a vermilion shape against sunflower yellow and cobalt blue. Keep the ink flat and matte, with faint paper grain. Each shape should describe part of the subject.
 - Reserve the upper left for a tight stack of heavy geometric lettering like Poppins ExtraBold. Set the supporting line directly below in a smaller regular weight. Preserve the user's wording and language.
 
-## Example
+## Style reference
+
+![Full Sail, a Summer Regatta sailboat built from red and ivory triangles, a yellow sun and blue waves](./ref-full-sail.png)
 
 For *Full Sail*, the black mast separates a red triangular mainsail from a paper-white foresail cut into a yellow disc. A shallow black hull rests on two cobalt waves. Stack "Full" above "Sail" with "Summer Regatta" below. For another brief, rebuild the geometry around its subject and use its own copy.

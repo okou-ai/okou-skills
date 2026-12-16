@@ -13,6 +13,8 @@ Compose one finished, full-bleed poster. Default to a 3:4 portrait. Use the subj
 - Crop a black-and-white documentary photograph into the lower right. Let one sharply defined contour cross a large vermilion step along the right edge. Keep the subject recognizable where it crosses the color.
 - Use a regular-weight sans serif like Inter, with tight spacing and two or three close lines. Preserve supplied wording and language. Keep small text clear of photographic detail.
 
-## Example
+## Style reference
 
-In *Alpine Express*, a silver train rounds a stone viaduct. The bridge leads across the lower edge while a snowy peak cuts into the red step. The small railway name and the title share a left edge. Adapt that relationship to the new subject and copy.
+![Alpine Express, a monochrome train crossing a viaduct in front of a vermilion bar](./ref-alpine-express.png)
+
+In *Alpine Express*, a silver train rounds a stone viaduct. The bridge leads across the lower edge, and the locomotive overlaps the vermilion bar on the right. The small railway name and the title share a left edge. Adapt that relationship to the new subject and copy.
