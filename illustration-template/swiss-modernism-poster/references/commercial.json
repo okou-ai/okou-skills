@@ -1,0 +1,87 @@
+{
+  "copy_blocks": {
+    "headline": "一杯山野",
+    "subheadline": "云南新豆品鉴会",
+    "date": "2027.04.18",
+    "location": "昆明 · 翠湖",
+    "brand_name": "岭间咖啡"
+  },
+  "styles": {
+    "swiss-modernism": {
+      "lines": [
+        "一杯",
+        "山野"
+      ],
+      "subject": "Macro photograph of a roasted coffee bean with a deeply grooved center",
+      "prompt": "Use case: ads-marketing. Create one edge-to-edge square text-free artwork for a fictional Yunnan new coffee bean tasting event. Show Macro photograph of a roasted coffee bean with a deeply grooved center. Square Swiss modernist print composition. A high-contrast documentary black-and-white macro photograph of one roasted coffee bean, its angular cropped silhouette rising diagonally from the lower right edge and intersecting a large flat vermilion rectangular step. Warm white paper, sharp cut edges, restrained red. Keep the top 24 percent, left 59 percent through 60 percent height, and bottom left 28 percent quiet. No text, letters, digits, insignia, brands, layout guides, grids of posters, watermarks, mockups or UI.",
+      "file": "sample.jpg",
+      "layouts": {
+        "square": {
+          "blocks": {
+            "headline": {
+              "box": [
+                47,
+                170,
+                445,
+                360
+              ],
+              "size": 188
+            },
+            "subheadline": {
+              "box": [
+                52,
+                570,
+                422,
+                70
+              ],
+              "size": 47
+            },
+            "date": {
+              "box": [
+                702,
+                58,
+                243,
+                43
+              ],
+              "size": 31,
+              "align": "right"
+            },
+            "location": {
+              "box": [
+                377,
+                58,
+                295,
+                43
+              ],
+              "size": 30
+            },
+            "brand_name": {
+              "box": [
+                52,
+                58,
+                224,
+                43
+              ],
+              "size": 31
+            }
+          },
+          "shapes": [
+            {
+              "rect": [
+                51,
+                127,
+                895,
+                2
+              ],
+              "fill": "#101010"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "version": 3,
+  "render": [
+    "square"
+  ]
+}

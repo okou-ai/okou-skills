@@ -1,0 +1,4 @@
+interface:
+  display_name: "Okou V3 · 中古现代主义海报"
+  short_description: "用中古现代主义风格制作可编辑的商业海报，适配画幅并验证中英文案与可选二维码。"
+  default_prompt: "请用 $mid-century-modern-poster 为我的主题生成商业海报，保留原文并交付成稿和可编辑配置。"

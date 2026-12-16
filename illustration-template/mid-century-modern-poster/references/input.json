@@ -1,0 +1,20 @@
+{
+  "copy_blocks": {
+    "headline": "一杯山野",
+    "subheadline": "云南新豆品鉴会",
+    "date": "2027.04.18",
+    "location": "昆明 · 翠湖",
+    "brand_name": "岭间咖啡"
+  },
+  "styles": {
+    "mid-century-modern": {
+      "lines": [
+        "一杯",
+        "山野"
+      ],
+      "subject": "A ceramic cup being filled from a hand-held coffee pot",
+      "prompt": "Use case: ads-marketing. Create one edge-to-edge square text-free artwork for a fictional Yunnan new coffee bean tasting event. Show A ceramic cup being filled from a hand-held coffee pot. Square original 1950s editorial gouache illustration. In the lower right a human hand pours coffee from a walnut-handled pot into a ceramic tasting cup resting on a table, with a grounded shadow. Warm ivory paper, sweeping burnt orange curve entering upper right, olive and mustard pools below, restrained walnut details. Keep the upper left 63 percent by 46 percent plain cream and the leftmost 32 percent clear until 63 percent height. No text, letters, digits, insignia, brands, layout guides, grids of posters, watermarks, mockups or UI.",
+      "file": "sample.jpg"
+    }
+  }
+}
