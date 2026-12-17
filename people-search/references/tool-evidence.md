@@ -26,18 +26,18 @@ General social-data search example: `{"platform":"xiaohongshu","operation":"sear
 
 ## Work email waterfall
 
-Run this only for selected, confirmed people whose work email matters to the request. Prepare a local `selected.json` with public full name, confirmed current employer domain and any published work addresses for that person from `checks.json`. Use an empty list for a missing address. Resolve namesakes first. Skip ambiguous matches and unconfirmed domains.
+Run this only for selected, confirmed people whose work email matters to the request. Prepare a local `selected.json` with public full name, confirmed current employer domain, any published work addresses for that person from `checks.json`, and optional public `linkedinUrl` (`https://www.linkedin.com/in/...`) when already known from public sources. Use an empty list for a missing address. Resolve namesakes first. Skip ambiguous matches and unconfirmed domains.
 
 ```json
-[{"name":"Alex Chen","domain":"example.org","emails":["alex@example.org"]},
+[{"name":"Alex Chen","domain":"example.org","emails":["alex@example.org"],"linkedinUrl":"https://www.linkedin.com/in/alex-chen"},
  {"name":"Sam Lee","domain":"example.com","emails":[]}]
 ```
 
-`python3 work_emails.py selected.json checks.json` deduplicates name and employer, reuses verified addresses and sends only public names and domains. Each step can cost credits, even for a catch-all. Only a completed miss, catch-all, unknown, invalid or mismatched result advances to the next step. Stop for that person on a verified match, error, unavailable tool or pending job.
+`python3 work_emails.py selected.json checks.json` deduplicates name and employer, reuses verified addresses and sends only public names, domains and optional public LinkedIn profile URLs. Each step can cost credits. Only a completed miss, catch-all, unknown, invalid or mismatched result advances to the next step. Stop for that person on a verified match, error, unavailable tool or pending job.
 
 1. Run `work_email_batch` for up to 100 people at a time.
-2. For each unresolved person, call `contact_enrich` with `fields: ["work-email"]` and `fallbackFrom: "work_email_batch"`.
-3. For those still unresolved after step 2, run one final `work_email_batch` with `fallbackFrom: "contact_enrich"` when supported. This wider search can return a previous result. Do not restart the sequence.
+2. For each unresolved person, call `contact_enrich` with `fields: ["work-email"]`, `fallbackFrom: "work_email_batch"` (and `linkedinUrl` when known).
+3. For those still unresolved after step 2, call `contact_enrich` once more with `fields: ["work-email"]`, `fallbackFrom: "contact_enrich"` (and `linkedinUrl` when known) when supported. Do not restart the sequence.
 
 Use `email` and `source` from the output after confirming the match. A missing email stays unresolved. Avoid a second paid verification of a verified lookup. The script waits up to ten minutes per batch and returns earlier on completion. If an operation is pending or a read fails, use `company_contact_get` with its saved `jobId` and `--refresh` only on the reader. Never repeat a paid submission after an uncertain response. Report missing tools or errors and use a public alternative channel.
 

@@ -3,23 +3,42 @@
 
   python3 work_emails.py selected.json [checks.json]
 
-selected.json is an array of {name, domain, emails?}. Include only confirmed
-current employers. Optional published addresses stay local and must have been
-checked by check_emails.py. Pass its JSON output as checks.json.
+selected.json is an array of {name, domain, emails?, linkedinUrl?}. Include only
+confirmed current employers and optional public linkedin.com/in/ profile URLs.
+Optional published addresses stay local and must have been checked by
+check_emails.py. Pass its JSON output as checks.json.
 """
 from concurrent.futures import ThreadPoolExecutor
 import json
 import re
 import sys
 import time
+from urllib.parse import urlparse
 
 from check_emails import EMAIL, READER, WAIT, call, okou, running
 
 BATCH, FALLBACK = "work_email_batch", "contact_enrich"
 BATCH_WAIT = 600  # Even the initial batch can take over six minutes.
 DOMAIN = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
+LINKEDIN_PATH = re.compile(r"^/in/[^/]+/?$")
 UNRESOLVED = {"miss", "unknown", "catch_all", "invalid", "mismatch"}
 REJECTED = {"invalid", "no_domain", "no_mail"}
+
+
+def valid_linkedin_url(value):
+    if not isinstance(value, str) or len(value) > 500:
+        return None
+    cleaned = value.strip()
+    parsed = urlparse(cleaned)
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname not in ("linkedin.com", "www.linkedin.com")
+        or not LINKEDIN_PATH.fullmatch(parsed.path)
+        or parsed.query
+        or parsed.fragment
+    ):
+        return None
+    return cleaned
 
 
 def selected(rows):
@@ -28,15 +47,26 @@ def selected(rows):
         raise ValueError("Expected an array of selected people")
     people = {}
     for i, row in enumerate(rows):
-        if not isinstance(row, dict) or set(row) - {"name", "domain", "emails"}:
+        if not isinstance(row, dict) or set(row) - {"name", "domain", "emails", "linkedinUrl"}:
             raise ValueError(f"Unexpected fields at index {i}")
         name, domain, emails = row.get("name"), row.get("domain"), row.get("emails", [])
+        raw_linkedin = row.get("linkedinUrl")
         if not isinstance(name, str) or not isinstance(domain, str) or not isinstance(emails, list):
             raise ValueError(f"Expected name, domain and optional list of emails at index {i}")
         name, domain = " ".join(name.split()), domain.strip().lower()
         if not name or len(name) > 400 or "@" in name or len(domain) > 253 or not DOMAIN.fullmatch(domain):
             raise ValueError(f"Invalid identity at index {i}")
+        linkedin = None
+        if raw_linkedin is not None:
+            linkedin = valid_linkedin_url(raw_linkedin)
+            if linkedin is None:
+                raise ValueError(f"Invalid linkedinUrl at index {i}")
         person = people.setdefault((name.casefold(), domain), {"name": name, "domain": domain, "emails": []})
+        if linkedin is not None:
+            existing = person.get("linkedinUrl")
+            if existing is not None and existing.rstrip("/").lower() != linkedin.rstrip("/").lower():
+                raise ValueError(f"Conflicting linkedinUrl at index {i}")
+            person["linkedinUrl"] = existing or linkedin
         for email in emails:
             if not isinstance(email, str) or not EMAIL.fullmatch(email):
                 raise ValueError(f"Invalid published address at index {i}")
@@ -44,10 +74,18 @@ def selected(rows):
     return list(people.values())
 
 
-def supports_waterfall(description):
-    """An older catalog only supports the initial paid batch."""
+def supports_final_followup(description):
+    """An older catalog only supports the first individual follow-up."""
     try:
-        return json.loads(description)["inputSchema"]["properties"]["fallbackFrom"]["const"] == FALLBACK
+        prop = json.loads(description)["inputSchema"]["properties"]["fallbackFrom"]
+        return FALLBACK in prop.get("enum", [])
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def supports_linkedin_url(description):
+    try:
+        return "linkedinUrl" in json.loads(description)["inputSchema"]["properties"]
     except (KeyError, TypeError, ValueError):
         return False
 
@@ -117,41 +155,64 @@ def resolve(rows, checks):
         if "email" not in person:
             todo.append(person)
     if not todo: return people
-    description = okou("data", "describe", BATCH)
-    if description is None:
+    if okou("data", "describe", BATCH) is None:
         for person in todo: person["batch"] = "unavailable"
         return people
 
-    def identity(p):
+    enrich_description = None
+    enrich_checked = False
+
+    def describe_enrich():
+        nonlocal enrich_description, enrich_checked
+        if not enrich_checked:
+            enrich_description = okou("data", "describe", FALLBACK)
+            enrich_checked = True
+        return enrich_description
+
+    def batch_identity(p):
         return {"name": p["name"], "domain": p["domain"]}
 
-    def run_batch(group, stage):
-        payload = {"people": [identity(p) for p in group]}
-        if stage == "waterfall":
-            if not supports_waterfall(description):
-                for p in group: p[stage] = "unavailable"
-                return
-            payload["fallbackFrom"] = FALLBACK
+    def enrich_identity(p, allow_linkedin):
+        payload = {"name": p["name"], "domain": p["domain"]}
+        if allow_linkedin and "linkedinUrl" in p:
+            payload["linkedinUrl"] = p["linkedinUrl"]
+        return payload
+
+    def run_batch(group):
+        payload = {"people": [batch_identity(p) for p in group]}
         results = lookup(BATCH, payload, len(group))
         for p, row in zip(group, results):
-            apply(p, stage, row, statuses)
+            apply(p, "batch", row, statuses)
 
-    def fallback(p):
-        payload = {**identity(p), "fields": ["work-email"], "fallbackFrom": BATCH}
-        apply(p, "fallback", lookup(FALLBACK, payload, 1)[0], statuses)
+    def run_followup(group, stage, fallback_from, allow_linkedin):
+        def call_one(p):
+            payload = {
+                **enrich_identity(p, allow_linkedin),
+                "fields": ["work-email"],
+                "fallbackFrom": fallback_from,
+            }
+            apply(p, stage, lookup(FALLBACK, payload, 1)[0], statuses)
+
+        with ThreadPoolExecutor(4) as pool:
+            list(pool.map(call_one, group))
 
     for start in range(0, len(todo), 100):
         batch = todo[start:start + 100]
-        run_batch(batch, "batch")
+        run_batch(batch)
         remaining = [p for p in batch if p["batch"] in UNRESOLVED]
         if not remaining: continue
-        if okou("data", "describe", FALLBACK) is None:
+        description = describe_enrich()
+        if description is None:
             for person in remaining: person["fallback"] = "unavailable"
             continue
-        with ThreadPoolExecutor(4) as pool:
-            list(pool.map(fallback, remaining))
+        allow_linkedin = supports_linkedin_url(description)
+        run_followup(remaining, "fallback", BATCH, allow_linkedin)
         unresolved = [p for p in remaining if p["fallback"] in UNRESOLVED]
-        if unresolved: run_batch(unresolved, "waterfall")
+        if not unresolved: continue
+        if not supports_final_followup(description):
+            for person in unresolved: person["final"] = "unavailable"
+            continue
+        run_followup(unresolved, "final", FALLBACK, allow_linkedin)
     return people
 
 
