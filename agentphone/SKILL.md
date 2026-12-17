@@ -570,7 +570,7 @@ async def handle_voice(payload: dict):
         yield json.dumps({"text": "One moment, let me check.", "interim": True}) + "\n"
 
         stream = openai.chat.completions.create(
-            model="gpt-4",
+            model="gpt-5.6-sol",
             stream=True,
             messages=[
                 {"role": "system", "content": "You are a helpful phone agent."},
@@ -604,7 +604,7 @@ app.post('/webhook', express.json(), async (req, res) => {
   res.write(JSON.stringify({ text: 'One moment, let me check.', interim: true }) + '\n');
 
   const stream = await openai.chat.completions.create({
-    model: 'gpt-4',
+    model: 'gpt-5.6-sol',
     stream: true,
     messages: [
       { role: 'system', content: 'You are a helpful phone agent.' },
