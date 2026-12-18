@@ -8,21 +8,26 @@ description: >-
 
 Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence for each person, and add the profile details and public contacts the user needs to compare and reach them.
 
-## Clarify before searching
+## Clarify only when key info is missing
 
-Before choosing how to run, read the request and relevant earlier messages for the user's goal, hard requirements and preferences. For discovery, use the relevant fields below to spot important gaps. For named lookups or work on an existing list, focus on the people and scope the user specified.
+Read the request and relevant earlier messages first. **Start searching immediately without asking** if the user already gave enough direction to find the right people, asked to run right away, or gave specific names / an existing list to verify or enrich.
 
-| Use case | Fields to consider |
-| --- | --- |
-| Hiring | Role and seniority, required skills, relevant experience, on-site location or remote requirements |
-| Customer prospecting | Target industry, company size and region, contact role, relevant business signals |
-| Finding creators | Platform, content niche, audience region, follower count or engagement |
-| Finding experts or interviewees | Specialty, hands-on project experience, professional background, working language |
-| Finding investors or partners | Sector, investment stage or partnership type, region, relevant deals or projects |
+Only pause to clarify when missing information would send the search in the wrong direction or materially change who to look for. Pick the matching vertical playbook under `scenarios/` when applicable:
 
-Ask only if a missing detail matters to the user's goal, is unresolved in context, and different answers would substantially change who qualifies or where to look. If needed, do a brief background lookup to understand a term or the scope.
+| Use case | Scenario playbook | What it guides |
+| --- | --- | --- |
+| Customer prospecting / B2B leads | [b2b-prospecting.md](scenarios/b2b-prospecting.md) | Missing-info checks, role fallback by company size, qualification rules |
+| Finding creators / KOLs | [creator-sourcing.md](scenarios/creator-sourcing.md) | Missing-info checks, breakout/outlier scoring, content-first verification |
+| Hiring / talent sourcing | [talent-sourcing.md](scenarios/talent-sourcing.md) | Candidate sourcing vs JD recruiter/HM lookup, work-first checks, fairness rules |
+| Finding investors / founders | [investor-sourcing.md](scenarios/investor-sourcing.md) | Investor vs early-founder checks, active deployment verification |
+| Local businesses / SMB leads | [local-leads.md](scenarios/local-leads.md) | Local targeting checks, website/review gap verification, owner attribution |
+| Outreach strategy & drafting (post-delivery) | [outreach-drafting.md](scenarios/outreach-drafting.md) | Proactive strategy options card (`okou chat options`), evidence-grounded draft-only emails |
 
-For the most consequential gap, ask one question in a normal chat reply and end the turn before searching for candidates or starting finders. On the user's next reply, apply the answer and proceed. Proceed directly if the request is clear enough or the user asks to use the available criteria. Keep unspecified or unrestricted fields open. Use hard requirements to qualify people and preferences to rank them.
+If needed, do a brief background lookup first to understand a term or niche before deciding whether anything is actually missing.
+
+- **In Web Chat (when `okou chat form` is enabled)**: Send a short, **dynamic** form (2–4 fields max) via `okou chat form --message ... --title ... --schema ... --json` (see `okou chat form --help`) covering **only** the missing details that matter for this request. Use a flat JSON Schema (`string`, `enum`, `array` of `enum`, `boolean`, `number`, `integer`) with `title` labels and sensible `default` values tailored dynamically to the user's specific industry and goal — never copy a fixed template, and follow each playbook's "Do NOT ask" guardrails. Return `actionUrl` verbatim on its own line (separated by blank lines) and end the turn. The user's submitted answers arrive directly in the next chat message.
+- **Fallback (when `okou chat form` is unavailable/disabled or on non-web channels)**: Ask one concise clarifying question in a normal chat reply and end the turn.
+- Keep unspecified details open rather than adding extra restrictions the user did not ask for.
 
 ## Choose how to run
 
@@ -103,3 +108,4 @@ For each confirmed person, follow the requested channel across sources until it 
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
 - When working on your own, follow Contacts on `people.md` before delivering. Use this skill’s `scripts/` folder or download the scripts as in Team search step 1. Then check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
 - After delivering a list of people, offer once to manage it as a Google Sheet in the user's Google Drive or as a CSV file. Only when the user replies that they want this, follow [Save results](references/save-results.md).
+- When the search goal involves outreach and the delivered list includes usable email addresses, proactively follow the delivery with tailored email strategies per [outreach-drafting.md](scenarios/outreach-drafting.md).
