@@ -3,10 +3,10 @@
 ## When to use
 Use this playbook when finding local service businesses, clinics, restaurants, agencies, or SMB owners in specific cities or regions.
 
-## 1. Clarify Only When Key Info Is Missing (`okou people form create`)
+## 1. Clarify Only When Key Info Is Missing (`okou chat form`)
 Skip the form and start searching immediately if the user already specified the business category and city/area (along with any filter they care about, such as missing websites).
 
-Only send a short form (2–4 fields max, with pre-filled defaults) when key targeting details are missing. **Design the fields and options dynamically for the trade and what the user offers — do not copy a fixed template.**
+Only send a short form (2–4 fields max, with sensible `default` values where helpful) when key targeting details are missing. **Design the fields and options dynamically for the trade and what the user offers — do not copy a fixed template.**
 
 Typical gaps worth checking when missing:
 - **Business category / trade**: when the request is too broad (e.g., "local businesses").
@@ -24,19 +24,6 @@ Typical gaps worth checking when missing:
 - **Opportunity gap evidence**: If filtering for website or booking gaps, verify the website directly and note the exact gap (e.g., broken mobile layout, no booking CTA, Facebook-only page).
 - **Owner attribution**: When finding the owner or general manager, verify from the About page, state business filings, or LinkedIn rather than guessing.
 
-## 3. Dynamic Table Columns (`okou people list create`)
-Use `skillSlug: "local-leads"`, `recommendedAction: "export_csv"`, and adapt the columns to the request (for example):
-
-```json
-[
-  { "key": "category", "label": "Category", "type": "badge", "visible": true },
-  { "key": "rating", "label": "Rating", "type": "number", "sortable": true, "visible": true },
-  { "key": "reviews", "label": "Reviews", "type": "number", "sortable": true, "visible": true },
-  { "key": "opportunity_gap", "label": "Opportunity", "type": "signal", "visible": true },
-  { "key": "website", "label": "Website", "type": "link", "visible": true },
-  { "key": "phone", "label": "Phone", "type": "text", "visible": true }
-]
-```
-
-## 4. Row Quality & Deduplication
-- Set `dedupeKey` to canonical website domain or `business_name|city_normalized`.
+## 3. Quality & Deduplication
+- Deduplicate local businesses by canonical website domain or `business name + city`.
+- Record the exact listing link, phone, rating/review count, and observed opportunity gap.

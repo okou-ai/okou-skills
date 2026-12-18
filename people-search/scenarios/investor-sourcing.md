@@ -3,10 +3,10 @@
 ## When to use
 Use this playbook when finding angel investors, VC partners, syndicate leads, or early-stage founders launching in a specific sector.
 
-## 1. Clarify Only When Key Info Is Missing (`okou people form create`)
+## 1. Clarify Only When Key Info Is Missing (`okou chat form`)
 Skip the form and start searching immediately if the user already gave enough direction (e.g., sector + stage + region for investors, or sector/theme for early-stage founders).
 
-Only send a short form (2–4 fields max, with pre-filled defaults) when missing details would pull the wrong kind of investors or founders. **Design the fields and options dynamically for the user's goal — do not copy a fixed template.**
+Only send a short form (2–4 fields max, with sensible `default` values where helpful) when missing details would pull the wrong kind of investors or founders. **Design the fields and options dynamically for the user's goal — do not copy a fixed template.**
 
 Typical gaps worth checking when missing:
 - **When finding investors**: sector/thesis focus, funding stage, geography/market, investor type or check size (angel, syndicate, micro-VC, institutional fund) if it narrows the list, and whether recent active deployment matters.
@@ -22,19 +22,6 @@ Typical gaps worth checking when missing:
 - **Social-graph & launch signals**: Cross-check founder/KOL followings on X, recent demo-day lists, and public launch threads to surface active angels and early founders before deals hit databases. For stealth/early founders, rely on X bios, launch posts, and company sites first rather than commercial databases that often miss them.
 - **Check-writer clarity**: Distinguish Partners/GPs/Angels who lead deals from Associates/Platform roles unless the user explicitly asks for intros via team members.
 
-## 3. Dynamic Table Columns (`okou people list create`)
-Use `skillSlug: "investor-sourcing"`, `recommendedAction: "outreach_email"`, and adapt the columns to whether the user is finding investors or founders (for example):
-
-```json
-[
-  { "key": "stage", "label": "Stage", "type": "badge", "visible": true },
-  { "key": "check_size", "label": "Check Size", "type": "text", "visible": true },
-  { "key": "recent_deals", "label": "Recent Deals", "type": "badge", "visible": true },
-  { "key": "thesis_signal", "label": "Thesis Signal", "type": "signal", "visible": true },
-  { "key": "fund_url", "label": "Firm / Profile", "type": "link", "visible": true }
-]
-```
-
-## 4. Row Quality & Deduplication
-- Set `dedupeKey` to canonical LinkedIn / X URL or `name|firm_domain`.
-- Cite the exact portfolio company announcement or thesis post in `evidence[]`.
+## 3. Quality & Deduplication
+- Deduplicate by canonical LinkedIn / X URL or `name + firm domain`.
+- Cite the exact portfolio company announcement, launch post, or thesis link as supporting evidence.
