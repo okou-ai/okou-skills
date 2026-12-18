@@ -21,7 +21,7 @@ Only pause to clarify when missing information would send the search in the wron
 | Hiring / talent sourcing | [talent-sourcing.md](scenarios/talent-sourcing.md) | Candidate sourcing vs JD recruiter/HM lookup, work-first checks, fairness rules |
 | Finding investors / founders | [investor-sourcing.md](scenarios/investor-sourcing.md) | Investor vs early-founder checks, active deployment verification |
 | Local businesses / SMB leads | [local-leads.md](scenarios/local-leads.md) | Local targeting checks, website/review gap verification, owner attribution |
-| Outreach drafting (post-review) | [outreach-drafting.md](scenarios/outreach-drafting.md) | Strictly scoped to user-selected people, <120 words, evidence-grounded, draft-only |
+| Outreach strategy & drafting (post-delivery) | [outreach-drafting.md](scenarios/outreach-drafting.md) | Proactive strategy options card (`okou chat options`), evidence-grounded draft-only emails |
 
 If needed, do a brief background lookup first to understand a term or niche before deciding whether anything is actually missing.
 
@@ -108,4 +108,4 @@ For each confirmed person, follow the requested channel across sources until it 
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
 - When working on your own, follow Contacts on `people.md` before delivering. Use this skill’s `scripts/` folder or download the scripts as in Team search step 1. Then check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
 - After delivering a list of people, offer once to manage it as a Google Sheet in the user's Google Drive or as a CSV file. Only when the user replies that they want this, follow [Save results](references/save-results.md).
-- Only when the user explicitly asks to draft outreach for specific delivered people, follow [outreach-drafting.md](scenarios/outreach-drafting.md).
+- When the search goal involves outreach and the delivered list includes usable email addresses, proactively follow the delivery with tailored email strategies per [outreach-drafting.md](scenarios/outreach-drafting.md).
