@@ -1,28 +1,34 @@
 # Scenario Playbook: Creator & KOL Sourcing (Outlier-First)
 
-Adapted from outlier-creator discovery and UGC performance analysis playbooks.
-
 ## When to use
 Use this playbook when finding YouTube, TikTok, Instagram, X, Substack, or podcast creators, influencers, or brand ambassadors.
 
-## 1. Dynamic Criteria Form (`okou people form create`)
-Generate only unresolved dimensions with pre-filled defaults:
+## 1. Clarify Only When Key Info Is Missing (`okou people form create`)
+Skip the form and start searching immediately if the user already gave enough direction (e.g., platform + niche, or concrete reference creators to find similar accounts).
 
-- `platforms` (`multi_select`): `YouTube`, `TikTok`, `X / Twitter`, `Instagram`, `Substack / Newsletter`, `Podcast`.
-- `niche` (`tags`): Content topics or verticals (e.g., `AI coding`, `indie SaaS`, `productivity`).
-- `follower_tier` (`multi_select`): `Nano (<10K)`, `Micro (10K–100K)`, `Mid (100K–500K)`, `Macro (500K+)`.
-- `audience_region` (`tags` or `single_select`): Primary language / region.
-- `priority_signal` (`single_select`): `Outlier viral hit (high views vs baseline)` (default), `Consistent engagement`, `High audience authority`.
+Only send a short form (2–4 fields max, with pre-filled defaults) when missing details would materially change which creators to search. **Design the fields and option ranges dynamically for the user's niche and platform — do not copy a fixed template.**
+
+Typical gaps worth checking when missing:
+- **Platform(s)**: where the creators should be active, if not already clear from the request.
+- **Content niche / angle**: specific topics, formats, or product fit if the request is too broad to search directly.
+- **Creator scale**: follower/subscriber or typical-view ranges sized for that niche and budget (do not reuse one fixed tier ladder across every vertical).
+- **Audience language / region**: when target market or language matters.
+- **Collaboration goal**: e.g., breakout viral reach, steady niche authority, UGC/sponsorship, or editorial/interview fit (only when it changes who to pick).
+
+**Do NOT ask:**
+- Do not ask follower tiers or enforce viral/outlier thresholds when searching for specialist creators in a tiny niche (strict caps filter out most relevant people).
+- Do not re-ask niche or platform when the user already gave reference creators or channels to match.
+- Do not ask for list size up front (default to a fast calibration batch unless the user asks for more).
 
 ## 2. Outlier Scoring & Qualification Rules
 - **Outlier Score**: `Outlier Score = recent hit views / median views of >= 8 baseline posts`.
-  - Exclude pinned posts and posts older than 6 months from the baseline median.
-  - Flag creators with `Outlier Score >= 3.0` as strong breakout momentum.
+  - Exclude pinned posts, posts older than 6 months, and brand-new posts under 2 days (views not settled) from the baseline median.
+  - Flag creators with `Outlier Score >= 3.0` as strong breakout momentum, and note steady high-median creators separately from one-off viral spikes.
 - **Content-first verification**: Read actual recent video titles/posts to confirm niche fit; bio keywords alone are insufficient.
 - **Contact path**: Check channel About page, link-in-bio, personal website, and newsletter footer for business/sponsorship emails. Label talent-agency contacts as indirect.
 
 ## 3. Dynamic Table Columns (`okou people list create`)
-Use `skillSlug: "creator-sourcing"`, `recommendedAction: "outreach_email"`, and columns such as:
+Use `skillSlug: "creator-sourcing"`, `recommendedAction: "outreach_email"`, and adapt the columns to the platform and request (for example):
 
 ```json
 [

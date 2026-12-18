@@ -8,24 +8,26 @@ description: >-
 
 Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence for each person, and add the profile details and public contacts the user needs to compare and reach them.
 
-## Clarify before searching (Dynamic Criteria Form)
+## Clarify only when key info is missing
 
-Before choosing how to run, read the request and relevant earlier messages for the user's goal, hard requirements, and preferences. Pick the matching vertical playbook under `scenarios/` when applicable:
+Read the request and relevant earlier messages first. **Start searching immediately without asking** if the user already gave enough direction to find the right people, asked to run right away, or gave specific names / an existing list to verify or enrich.
 
-| Use case | Scenario playbook | Typical dynamic dimensions |
+Only pause to clarify when missing information would send the search in the wrong direction or materially change who to look for. Pick the matching vertical playbook under `scenarios/` when applicable:
+
+| Use case | Scenario playbook | What it guides |
 | --- | --- | --- |
-| Customer prospecting / B2B leads | [b2b-prospecting.md](scenarios/b2b-prospecting.md) | Target ICP, company size, buyer roles, buying signals (hiring/funding), region |
-| Finding creators / KOLs | [creator-sourcing.md](scenarios/creator-sourcing.md) | Platform, niche, follower tier, audience region, outlier momentum |
-| Hiring / talent sourcing | [talent-sourcing.md](scenarios/talent-sourcing.md) | Role & seniority, verified skills, work artifacts, onsite/remote location |
-| Finding investors / founders | [investor-sourcing.md](scenarios/investor-sourcing.md) | Sector, stage, check size, region, recent deployment window |
-| Local businesses / SMB leads | [local-leads.md](scenarios/local-leads.md) | Business category, cities, website/review opportunity gaps |
+| Customer prospecting / B2B leads | [b2b-prospecting.md](scenarios/b2b-prospecting.md) | Missing-info checks, role fallback by company size, qualification rules |
+| Finding creators / KOLs | [creator-sourcing.md](scenarios/creator-sourcing.md) | Missing-info checks, breakout/outlier scoring, content-first verification |
+| Hiring / talent sourcing | [talent-sourcing.md](scenarios/talent-sourcing.md) | Candidate sourcing vs JD recruiter/HM lookup, work-first checks, fairness rules |
+| Finding investors / founders | [investor-sourcing.md](scenarios/investor-sourcing.md) | Investor vs early-founder checks, active deployment verification |
+| Local businesses / SMB leads | [local-leads.md](scenarios/local-leads.md) | Local targeting checks, website/review gap verification, owner attribution |
 | Outreach drafting (post-review) | [outreach-drafting.md](scenarios/outreach-drafting.md) | Strictly scoped to `isSelected` rows, <120 words, evidence-grounded, draft-only |
 
-Ask only if a missing detail matters to the user's goal, is unresolved in context, and different answers would substantially change who qualifies or where to look. If needed, do a brief background lookup to understand a term or the scope.
+If needed, do a brief background lookup first to understand a term or niche before deciding whether anything is actually missing.
 
-- **When `okou people` is available (preferred in Web Chat)**: Generate a concise, **non-hardcoded** criteria form tailored to the unresolved dimensions using `okou people form create --stdin`, pre-filling `defaultValue` with your best inference so the user can accept in one click or edit. Return the `formUrl` on its own line (separated by blank lines) and end the turn. On the user's next turn, read the exact submitted answers with `okou people form get <formId> --json` and proceed.
-- **Fallback (non-web channels)**: Ask one concise question in a normal chat reply and end the turn.
-- Proceed directly without a form if the request is already completely specified or the user asks to run immediately with the given criteria. Keep unspecified fields open. Use hard requirements to qualify people and preferences to rank them.
+- **When `okou people` is available (preferred in Web Chat)**: Send a short, **dynamic** form (2–4 fields max) via `okou people form create --stdin` covering **only** the missing details that matter for this request. Design the fields, option ranges, and `defaultValue` dynamically for the user's specific industry and goal — never copy a fixed template, and follow each playbook's "Do NOT ask" guardrails. Return `formUrl` on its own line (separated by blank lines) and end the turn. On the user's next turn, read the submitted answers with `okou people form get <formId> --json` and proceed.
+- **Fallback (non-web channels)**: Ask one concise clarifying question in a normal chat reply and end the turn.
+- Keep unspecified details open rather than adding extra restrictions the user did not ask for.
 
 ## Choose how to run
 

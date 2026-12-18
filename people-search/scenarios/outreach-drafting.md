@@ -1,7 +1,5 @@
 # Scenario Playbook: Scoped Personalized Outreach Drafting
 
-Adapted from enterprise sales outreach and evidence-grounded messaging playbooks.
-
 ## When to use
 Use this playbook ONLY after the user has reviewed a people list and explicitly asks to draft outreach messages for specific selected rows.
 
