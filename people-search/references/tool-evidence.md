@@ -37,7 +37,7 @@ Run this only for selected, confirmed people whose work email matters to the req
 
 1. Run `work_email_batch` for up to 100 people at a time.
 2. For each unresolved person, call `contact_enrich` with `fields: ["work-email"]`, `fallbackFrom: "work_email_batch"` (and `linkedinUrl` when known).
-3. For those still unresolved after step 2, call `contact_enrich` once more with `fields: ["work-email"]`, `fallbackFrom: "contact_enrich"` (and `linkedinUrl` when known) when supported. Do not restart the sequence.
+3. For those still unresolved after step 2 who have a known public `linkedinUrl`, call `contact_enrich` once more with `fields: ["work-email"]`, `fallbackFrom: "contact_enrich"` and `linkedinUrl` when supported. People without `linkedinUrl` stop after step 2. Do not restart the sequence.
 
 Use `email` and `source` from the output after confirming the match. A missing email stays unresolved. Avoid a second paid verification of a verified lookup. The script waits up to ten minutes per batch and returns earlier on completion. If an operation is pending or a read fails, use `company_contact_get` with its saved `jobId` and `--refresh` only on the reader. Never repeat a paid submission after an uncertain response. Report missing tools or errors and use a public alternative channel.
 

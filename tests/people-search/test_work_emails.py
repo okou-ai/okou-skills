@@ -62,6 +62,7 @@ class WaterfallTest(unittest.TestCase):
 
     def test_reuse_dedup_linkedin_and_stop_per_person(self):
         li3 = "https://www.linkedin.com/in/person-3"
+        li4 = "https://www.linkedin.com/in/person-4"
 
         def answer(tool, payload):
             if tool == work.BATCH:
@@ -77,12 +78,14 @@ class WaterfallTest(unittest.TestCase):
                     self.assertEqual(payload.get("linkedinUrl"), li3)
                 return done([{"index": 0, "status": "catch_all"}])
             self.assertEqual(payload["fallbackFrom"], work.FALLBACK)
+            self.assertIn("linkedinUrl", payload)
             if payload["name"] == "Person 3":
                 self.assertEqual(payload.get("linkedinUrl"), li3)
                 return done([{"index": 0, "status": "valid", "email": "c@company.example"}])
             if payload["name"] == "Person 4":
+                self.assertEqual(payload.get("linkedinUrl"), li4)
                 return done([{"index": 0, "status": "catch_all"}])
-            return done([{"index": 0, "status": "miss"}])
+            self.fail(f"Unexpected stage-3 call for {payload}")
 
         self.answer = answer
         rows = [
@@ -90,7 +93,7 @@ class WaterfallTest(unittest.TestCase):
             person(1),
             person(2, emails=["all@company.example"]),
             person(3, linkedinUrl=li3),
-            person(4),
+            person(4, linkedinUrl=li4),
             person(5),
             {"name": "person  1", "domain": DOMAIN.upper()},
         ]
@@ -100,19 +103,27 @@ class WaterfallTest(unittest.TestCase):
         self.assertEqual(out[3]["email"], "c@company.example")
         self.assertEqual(out[4]["final"], "catch_all")
         self.assertNotIn("email", out[4])
+        self.assertNotIn("final", out[5])
         self.assertCountEqual(
             [p["name"] for t, p in self.calls if t == work.FALLBACK and p["fallbackFrom"] == work.BATCH],
             [f"Person {i}" for i in (2, 3, 4, 5)],
         )
         self.assertCountEqual(
             [p["name"] for t, p in self.calls if t == work.FALLBACK and p["fallbackFrom"] == work.FALLBACK],
-            [f"Person {i}" for i in (3, 4, 5)],
+            ["Person 3", "Person 4"],
         )
         self.assertNotIn("@", json.dumps(self.calls))
 
     def test_command_uses_the_verification_report_to_skip_48_and_batch_52(self):
         verdicts = ["valid"] * 48 + ["accept_all"] * 49 + ["unknown"] * 2 + ["invalid"]
-        rows = [person(i, emails=[f"person{i}@company.example"]) for i in range(100)]
+        rows = [
+            person(
+                i,
+                emails=[f"person{i}@company.example"],
+                **({"linkedinUrl": f"https://www.linkedin.com/in/person-{i}"} if i == 99 else {}),
+            )
+            for i in range(100)
+        ]
         checked = {p["emails"][0]: (DOMAIN, "no_mailbox" if v == "invalid" else v)
                    for p, v in zip(rows, verdicts)}
         selected_file, checks_file = self.folder / "selected.json", self.folder / "checks.json"
@@ -170,7 +181,7 @@ class WaterfallTest(unittest.TestCase):
     def test_no_conflicting_mailbox_is_promoted(self):
         self.answer = lambda t, _: done([{"index": 0, "status": "valid",
                                          "email": "left@company.example" if t == work.BATCH else "a@old.example"}])
-        row, = work.resolve([person(1)], {"left@company.example": "invalid"})
+        row, = work.resolve([person(1, linkedinUrl="https://www.linkedin.com/in/person-1")], {"left@company.example": "invalid"})
         self.assertEqual((row["batch"], row["fallback"], row["final"]), ("invalid", "mismatch", "mismatch"))
         self.assertNotIn("email", row)
 
@@ -195,25 +206,32 @@ class WaterfallTest(unittest.TestCase):
         self.assertEqual(work.resolve([person(1)], {})[0]["batch"], "unavailable")
         self.assertEqual(self.calls, [])
 
-    def test_final_followup_only_runs_for_people_with_completed_unresolved_stage2(self):
+    def test_final_followup_only_runs_for_people_with_completed_unresolved_stage2_and_linkedin(self):
         def answer(tool, payload):
             if tool == work.BATCH:
-                return done([{"index": i, "status": "miss"} for i in range(9)])
+                return done([{"index": i, "status": "miss"} for i in range(10)])
             if tool == work.READER: return None
             i = int(payload["name"].split()[-1])
             if payload["fallbackFrom"] == work.FALLBACK:
                 self.assertIn(i, range(5))
+                self.assertIn("linkedinUrl", payload)
                 return done([{"index": 0, "status": "miss"}])
             if i == 6: return None
             if i == 7: return {"jobId": "saved", "status": "submitted"}
             if i == 8: return done([{"index": 0, "status": "valid", "email": "ok@company.example"}])
+            if i == 9: return done([{"index": 0, "status": "miss"}])
             return done([{"index": 0, "status": ["miss", "catch_all", "unknown", "invalid", "mismatch", "error"][i]}])
 
         self.answer = answer
-        out = work.resolve([person(i) for i in range(9)], {})
-        self.assertEqual([p.get("final") for p in out], ["miss"] * 5 + [None] * 4)
+        rows = [
+            person(i, linkedinUrl=f"https://www.linkedin.com/in/person-{i}")
+            for i in range(9)
+        ] + [person(9)]
+        out = work.resolve(rows, {})
+        self.assertEqual([p.get("final") for p in out], ["miss"] * 5 + [None] * 5)
         self.assertEqual((out[7]["fallback"], out[7]["jobId"]), ("read_failed", "saved"))
         self.assertEqual(out[8]["source"], "fallback")
+        self.assertNotIn("final", out[9])
         self.assertEqual(sum(t == work.FALLBACK and p["fallbackFrom"] == work.FALLBACK for t, p in self.calls), 5)
 
     def test_older_catalog_skips_final_followup_cleanly(self):
@@ -239,7 +257,7 @@ class WaterfallTest(unittest.TestCase):
                 return done([{"index": 0, "status": "miss"}])
             self.calls.clear()
             self.answer = answer
-            row, = work.resolve([person(1)], {})
+            row, = work.resolve([person(1, linkedinUrl="https://www.linkedin.com/in/person-1")], {})
             self.assertEqual((row[stage], row["jobId"]), ("pending", "saved"))
             self.assertEqual(
                 sum(t == work.FALLBACK for t, _ in self.calls),
@@ -275,6 +293,6 @@ class WaterfallTest(unittest.TestCase):
             return pending
 
         self.answer = answer
-        row, = work.resolve([person(1)], {})
+        row, = work.resolve([person(1, linkedinUrl="https://www.linkedin.com/in/person-1")], {})
         self.assertEqual(row.get("source"), "final")
         self.assertEqual([t for t, _ in self.calls if t != work.READER], [work.BATCH, work.FALLBACK, work.FALLBACK])

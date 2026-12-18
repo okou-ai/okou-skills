@@ -212,11 +212,12 @@ def resolve(rows, checks):
         allow_linkedin = supports_linkedin_url(description)
         run_followup(remaining, "fallback", BATCH, allow_linkedin)
         unresolved = [p for p in remaining if p["fallback"] in UNRESOLVED]
-        if not unresolved: continue
-        if not supports_final_followup(description):
-            for person in unresolved: person["final"] = "unavailable"
+        final_candidates = [p for p in unresolved if "linkedinUrl" in p]
+        if not final_candidates: continue
+        if not supports_final_followup(description) or not allow_linkedin:
+            for person in final_candidates: person["final"] = "unavailable"
             continue
-        run_followup(unresolved, "final", FALLBACK, allow_linkedin)
+        run_followup(final_candidates, "final", FALLBACK, True)
     return people
 
 

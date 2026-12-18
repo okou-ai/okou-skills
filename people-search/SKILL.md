@@ -83,7 +83,7 @@ Run `okou data tools` and `okou data describe <tool>` before using a tool, and p
 | Read a profile or page | Platform readers such as `linkedin_profile`, `web_contents`, `web_scrape` | Prefer platform readers. `web_contents` reads 1–20 URLs; `web_scrape` extracts one page. |
 | Find organizations | `company_search`, `company_profile` | Use `company_profile` when the domain is known. Company facts do not prove a person's own work. |
 | Enrich a selected person | `contact_enrich` | Default mode returns a full profile from an ID, LinkedIn URL, or name plus employer domain. Use it for selected people, not every result. |
-| Find work emails | `scripts/work_emails.py` | For selected people, follow [Contacts](#contacts). The script runs an initial batch followed by up to two targeted individual follow-ups. Each step only sees people still missing a verified match. |
+| Find work emails | `scripts/work_emails.py` | For selected people, follow [Contacts](#contacts). The script runs an initial batch followed by up to two targeted individual follow-ups (the second requires a public LinkedIn URL). Each step only sees people still missing a verified match. |
 
 ## Profiles
 
