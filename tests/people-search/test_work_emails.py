@@ -182,6 +182,8 @@ class WaterfallTest(unittest.TestCase):
             person(2, linkedinUrl="https://www.linkedin.com/company/acme"),
             person(2, linkedinUrl="http://www.linkedin.com/in/person-2"),
             person(2, linkedinUrl="https://www.linkedin.com/in/person-2?trk=foo"),
+            person(2, linkedinUrl="https://linkedin.com:8443/in/person-2"),
+            person(2, linkedinUrl="https://user@www.linkedin.com/in/person-2"),
         ]:
             with self.assertRaises(ValueError): work.resolve([person(1), bad], {})
         with self.assertRaises(ValueError):
@@ -216,7 +218,10 @@ class WaterfallTest(unittest.TestCase):
 
     def test_older_catalog_skips_final_followup_cleanly(self):
         self.answer = lambda *_: done([{"index": 0, "status": "miss"}])
-        for description in ('{"inputSchema":{"properties":{"fallbackFrom":{"const":"work_email_batch"}}}}', 'bad response'):
+        for description in (
+            '{"inputSchema":{"properties":{"linkedinUrl":{"type":"string"},"fallbackFrom":{"const":"work_email_batch"}}}}',
+            'bad response',
+        ):
             self.calls.clear()
             self.enrich_description = description
             row, = work.resolve([person(1, linkedinUrl="https://www.linkedin.com/in/person-1")], {})

@@ -32,8 +32,9 @@ def valid_linkedin_url(value):
     parsed = urlparse(cleaned)
     if (
         parsed.scheme != "https"
-        or parsed.hostname not in ("linkedin.com", "www.linkedin.com")
+        or parsed.netloc.lower() not in ("linkedin.com", "www.linkedin.com")
         or not LINKEDIN_PATH.fullmatch(parsed.path)
+        or parsed.params
         or parsed.query
         or parsed.fragment
     ):
@@ -84,6 +85,9 @@ def supports_final_followup(description):
 
 
 def supports_linkedin_url(description):
+    """Older catalogs exposed linkedinUrl only for profile lookups, not work-email follow-ups."""
+    if not supports_final_followup(description):
+        return False
     try:
         return "linkedinUrl" in json.loads(description)["inputSchema"]["properties"]
     except (KeyError, TypeError, ValueError):
