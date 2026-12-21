@@ -6,7 +6,7 @@ description: >-
 
 # People Search
 
-Find the people who meet the user's requirements, as many as public evidence supports. Show the supporting evidence and useful profile details. By default, look for a verified professional email for every person selected for delivery, even when the user has not mentioned outreach.
+Find the people who meet the user's requirements, as many as public evidence supports. Show the supporting evidence and useful profile details. By default, look for a verified professional email and other relevant public ways to reach each selected person, even when the user has not mentioned outreach.
 
 ## Clarify before searching
 
@@ -93,9 +93,9 @@ Research the profile details that matter for this request and this person instea
 
 Check every selected person on the first list and each batch of additions, including scheduled searches. Deduplicate and apply exclusions first. Respect the user's requested channels, restrictions and budget. Keep qualifying people without email. Never guess addresses, seek private contact details or send private lists, notes or messages to data tools.
 
-1. **Find public contacts.** Check current bios, personal and employer pages, publications and media kits. For creators, check linked accounts and the official booking contact. Record sources. Keep the person's own email, their designated representative and other shared contacts distinct.
-2. **Verify and fill gaps.** Prepare [contacts.json](references/tool-evidence.md#work-email-waterfall) in delivery order, including people missing an email or a lookup field. Run `python3 "$S/scripts/work_emails.py" --shortlist "$N" contacts.json > emails.json` once from the private task folder. Use the skill directory `S`, or `$D/work_emails.py` in a flat team folder, and the actual selection count `N`. An official, verified agency address for this person and purpose is sufficient. Add `--direct-only` only if the user requires personal contact with the individual. General inboxes and unverified contacts leave the search open. For unresolved people, try to establish the public full name, current employer domain and personal LinkedIn profile before running the command.
-3. **Reconcile before delivery.** Match every ID to a result. Review ownership and current role, remove invalid addresses and give sources. Report individual and agency coverage separately. Label indirect and unverified options. Explain gaps, pending checks or restrictions and offer another published channel. On interruption recover saved jobs and only complete unattempted checks. Outreach requires separate authorization.
+1. **Find public contacts.** Check current bios, personal and employer pages, publications and media kits. For creators, check linked accounts and official booking contacts. Before running the email check, look for [other relevant public channels](references/tool-evidence.md#other-public-contact-channels) even when an email is available. For unresolved people, also try to confirm the public full name, current employer domain and personal LinkedIn profile.
+2. **Verify and fill gaps.** Prepare [contacts.json](references/tool-evidence.md#work-email-waterfall) in delivery order, including people missing an email or a lookup field. Run `python3 "$S/scripts/work_emails.py" --shortlist "$N" contacts.json > emails.json` once from the private task folder. Use the skill directory `S`, or `$D/work_emails.py` in a flat team folder, and the actual selection count `N`. An official, verified agency address for this person and purpose is sufficient. Add `--direct-only` only if the user requires the individual's own email. General inboxes, unverified contacts and non-email channels leave the email search open.
+3. **Reconcile before delivery.** Match every ID to a result. Review ownership and current role, remove invalid addresses and report individual and agency email coverage separately. Lead with the best contact for the user's goal. Retain relevant alternatives and sources in the profile. Label who receives each inquiry (individual, representative, team or unknown) and what remains unconfirmed. Explain gaps, pending checks or restrictions. On interruption recover saved jobs and only complete unattempted checks. Outreach requires separate authorization.
 
 ## Deliver
 

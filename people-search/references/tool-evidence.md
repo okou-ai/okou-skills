@@ -24,6 +24,12 @@ General social-data search example: `{"platform":"xiaohongshu","operation":"sear
 - `contact_search` previews may mask names; `has_email` does not mean an email has been retrieved. Explicitly use a selected ID with `contact_enrich` when a full profile is needed; do not silently enrich every discovered result.
 - Extract professional contacts from the pages already read. Check published addresses before looking for another one. An address on a paper can belong to a previous employer.
 
+## Other public contact channels
+
+Follow official links that fit the purpose and region. Examples include LinkedIn for a professional introduction, Instagram or TikTok for creator inquiries, a published business WhatsApp link or office number for a local business, and an official booking or partnership form. Prioritize any contact method the person recommends.
+
+Keep the exact link, handle or published business number and its source in the profile, outside `contacts.json`. A social profile alone does not confirm that messages are open. Record WhatsApp only when explicitly advertised. Never test a channel by sending a message, calling or submitting a form.
+
 ## Work email waterfall
 
 Run once per deduplicated selection within the user's budget. Keep discovery previews and private data out. Follow official links to resolve missing details. Use the public full name, confirmed current employer domain and canonical public LinkedIn profile when known. Never substitute a handle, platform or management company for a person's identity or employer.
