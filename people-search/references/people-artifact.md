@@ -59,7 +59,7 @@ Start from the latest page's `#okou-artifact-data` JSON. Preserve its schema, ID
 
 | Event | Update the same page |
 | --- | --- |
-| Shortlist, strategy choice or pending follow-up decision | Keep `sequence: null` while discussing options in chat, even with a supplied first email. During revisions retain the current sequence until its replacement is confirmed. |
+| Shortlist, follow-up choice or email strategy preview | Keep `sequence: null` until the timing and copy are settled. During revisions retain the current sequence until its replacement is confirmed. |
 | First email only | Show just step 1. Omit `nextDueAt` and any follow-up schedule. Mark completion after the confirmed send. |
 | One-off or confirmed sequence | Set `sequence.approach`, `cadenceSummary`, `stopRules`, confirmed sender when appropriate and `steps`. Use consecutive `step` numbers from 1, `name`, `dayLabel`, `threading`, `subject` and `body`. Use `New thread` or `Same thread reply`. Fill the first preview from verified `variables` or `personalizedSubject` and `personalizedBody`. |
 | Plan, review or activation | Set page `status` and `subtitle` to the verified state, for example “Plan proposed · checks off” or “Daily checks on · user sends”. Clarify draft readiness in `templateNote`. The template's automatic “Draft ready” badge describes the sequence preview. Check the workflow separately. Keep `stepsSent` unchanged for previews, drafts and queued messages. |

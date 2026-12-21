@@ -4,7 +4,7 @@ Use this guide after [choosing an approach and preparing drafts](../scenarios/ou
 
 ## Save the workflow
 
-When the user requests batch drafts and confirms the [follow-up plan](../scenarios/outreach-drafting.md#choose-follow-ups), save one private workflow for the list and sender. Skip setup for research, strategy comparison, pending choices, sample or plan previews, a one-off send or a user who declines. If the user explicitly requests tracking only, omit all drafting actions. Keep the list available even if setup fails.
+When the user requests batch drafts and confirms the [follow-up timing and copy](../scenarios/outreach-drafting.md#turn-the-chosen-approach-into-a-plan), save one private workflow for the list and sender. Skip setup for research, strategy comparison, pending choices, sample or plan previews, a one-off send or a user who declines. If the user explicitly requests tracking only, omit all drafting actions. Keep the list available even if setup fails.
 
 1. Follow `workflow-setup`. Use `okou workflow list`, `okou workflow view` and `okou workflow trigger list` to find the existing task by site, purpose and sender. Reuse it on revisions. Resolve ambiguity before changing it. Never create one per person, step or retry.
 2. Save the current site alias, chosen account, allowed person IDs and exact addresses, exclusions, agreed purpose, plan version, steps, timing, time zone and stop rules in the private instructions or a supplementary `scope.json`. Include known original draft and conversation references per person and the first review URL. Mark pending choices explicitly and resolve them before activation. Limit scope to the approved subset. Newly added rows never enroll themselves.

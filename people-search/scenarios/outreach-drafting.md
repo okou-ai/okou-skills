@@ -1,14 +1,36 @@
-# From a shortlist to a first email and optional follow-ups
+# From a shortlist to an outreach plan
+
+Start after delivering the list. For research only, stop there. For outreach without a verified direct work address, explain the gap and offer another channel. For a writing sample alone, show the requested preview and stop.
+
+## Choose follow-ups
+
+Before showing email strategies, check the user's instructions for this batch. A supplied first email settles the wording only. An explicit one-off request or a complete schedule settles the timing. Reuse either decision when revising the plan.
+
+- If undecided, ask “If they don’t reply, would you like to follow up?” Offer the first email alone, a few relevant schedules and a custom plan.
+- If follow-ups are already requested or the user chooses custom timing, ask only for the missing count or intervals. For “follow up once”, ask when.
+
+When offering schedules, use the user's language and show the follow-up count and timing. Mark one recommendation and briefly explain why it fits the audience, goal and deadline. Count the first send as Day 1 and adapt these examples.
+
+| Outreach goal | Example timing |
+| --- | --- |
+| Speaker invitation or expert question | Days 1 and 5 |
+| Partnership or creator collaboration | Days 1, 4 and 9 |
+| Sales prospecting or recruiting | Days 1, 4, 8 and 14 |
+| Partnership with a long decision cycle | Days 1, 7, 14 and 30 |
+
+In Web, read `okou chat form --help`. Let `D` be the private task folder. Write a flat schema with one required string enum and no default for the schedule choices. Adapt the fields for partial or custom requests. Run `okou chat form --message "$QUESTION" --schema-file "$D/follow-up.json" --json`, return the exact `actionUrl` on its own line and end the turn. If unavailable, ask the same question in chat and wait.
+
+Match an accepted answer to the current `elicitationId` or honor a direct reply. A cancelled, declined or unanswered form leaves the choice open. Wait for a decision before showing the strategy card. Neither card authorizes sending or scheduling.
 
 ## Offer a strategy in chat
 
-If the user intends to reach out and the list includes a verified direct work address, offer tailored choices immediately after the list. For pure research, stop at the list. With no usable addresses, report the gap and offer another channel. If the user supplies a template or a specific approach and asks for drafts, use it directly.
+Once timing is settled, show strategies for the first email. If the user already supplied the copy or chose an approach, use it directly. Make the initial ask self-contained. With follow-ups, plan a useful new detail for the next message.
 
 Use the user's objective, the recipients' roles and evidence about their work. Adapt the ask to their role, from a brief peer question for a founder to a specific technical example for a maintainer. Offer 3–5 distinct approaches when supported. Lead with the strongest. Adapt the names and combine or drop weak choices. Use a concrete sample when there is something useful to show. Lead with a recent event only when you can cite it. Frame a likely pain point as a question. Ask for a small piece of advice when seeking expertise. State a direct offer for a clear exchange such as a paid sponsorship. Never invent a trigger, asset or promise to create variety.
 
 Keep the entire strategy card, including its note, about the first email. Leave follow-up timing and automation off the card and its chat fallback.
 
-In Web, read `okou chat options --help`. Let `D` be the private task folder. Use `okou chat options --spec-file "$D/options.json" --json` with a short `title`, optional `note` and unique `options[].id`. Give each a scenario-specific `label`, a one-sentence `description` covering fit and effort, and a short Markdown `preview` with subject and copy (roughly 60–100 English words or the equivalent). Highlight only verified personalization slots in `{{...}}`. Explain any dynamic parts and costs. Adapt these actions to the user's language and request.
+In Web, read `okou chat options --help`. Use `okou chat options --spec-file "$D/options.json" --json` with a short `title`, optional `note` and unique `options[].id`. Give each a scenario-specific `label`, a one-sentence `description` covering fit and effort, and a short Markdown `preview` with subject and copy (roughly 60–100 English words or the equivalent). Highlight only verified personalization slots in `{{...}}`. Explain any dynamic parts and costs. Adapt these actions to the user's language and request.
 
 ```json
 {
@@ -23,25 +45,9 @@ Keep the options with their request ID until the choice is resolved. Return the 
 
 Match `requestId` and `optionId` to the latest applicable preview. Recover the original text from the conversation if needed. Resolve stale or ambiguous choices before writing. For feedback, revise the preview and present the updated card unless asked to proceed with the edits. The choice settles only the first email. Leave an existing plan intact while comparing alternatives.
 
-## Choose follow-ups
-
-Once the first email is chosen or supplied, check the user's instructions for this batch. Resolve follow-ups next, before building a sequence, preparing mailbox drafts or creating a workflow. Stop at the preview for a sample-only request.
-
-- **Undecided.** Ask “If they don’t reply, would you like to follow up?” Offer four choices in the user's language. Count the first send as Day 1.
-  - First email only
-  - One reminder 3 days later
-  - Two follow-ups, adding useful information on Day 4 and closing politely on Day 9 (recommended)
-  - Custom plan
-- **Follow-ups already requested or custom plan selected.** Ask only for the missing count, intervals or content instructions. For “follow up once”, ask when.
-- **First email only or complete schedule already specified.** Use it directly. Skip the question.
-
-In Web, read `okou chat form --help`. Write a flat schema with one required string enum and no default for the four choices. Adapt the fields for partial or custom requests. Run `okou chat form --message "$QUESTION" --schema-file "$D/follow-up.json" --json`, return the exact `actionUrl` on its own line and end the turn. If unavailable, ask the same question in chat and wait.
-
-Match the accepted answer to the current `elicitationId` or honor a direct reply. A cancelled, declined or unanswered form leaves the choice open. Neither card authorizes sending or scheduling.
-
 ## Turn the chosen approach into a plan
 
-Preserve the user's template, approved structure, fixed wording, language, tone and call to action. For a one-off, show only the first email and skip workflow setup. For follow-ups, show the full sequence in chat with each step's timing, copy and purpose. Prefer replies in the same thread. Stop on a human reply, opt-out or confirmed bounce. Confirm new timing and copy together, then update the [same People artifact](../references/people-artifact.md#update-the-sequence). Reuse approved details.
+Preserve the user's template, approved structure, fixed wording, language, tone and call to action. For a one-off, show only the first email and skip workflow setup. For follow-ups, preview the full sequence in chat using the chosen timing. Give each follow-up a distinct purpose and close politely. Prefer replies in the same thread. Stop on a human reply, opt-out or confirmed bounce. Confirm only new copy or changes to the timing, then update the [same People artifact](../references/people-artifact.md#update-the-sequence).
 
 - For a plan-only request, show the plan and stop before mailbox writes or workflow creation.
 - Before sending starts, approved edits replace the affected proposed steps. Update existing provider drafts in place when requested. Preserve the user's manual edits.
