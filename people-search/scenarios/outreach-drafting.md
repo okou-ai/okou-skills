@@ -54,10 +54,16 @@ Use the user's objective, the recipients' roles and evidence about their work. A
 
 Keep the entire strategy card, including its note, about the first email. Leave follow-up timing and automation off the card and its chat fallback.
 
-In Web, read `okou chat options --help`. Use `okou chat options --spec-file "$D/options.json" --json` with a short `title`, optional `note` and unique `options[].id`. Give each a scenario-specific `label`, a one-sentence `description` covering fit and effort, and a short Markdown `preview` with subject and copy (roughly 60–100 English words or the equivalent). Highlight only verified personalization slots in `{{...}}`. Explain any dynamic parts and costs. Adapt these actions to the user's language and request.
+In Web, when chat forms are enabled, write one top-level `okou-options` fenced JSON block directly in the reply, then end the turn. A successful schedule form establishes availability. If uncertain, check with `okou chat options --json` without a spec. If unavailable or outside Web, show the leading example and brief alternatives in chat.
 
-```json
+Write the options once. Omit card links, request IDs, thread IDs and version fields. Use a short `title`, optional `note` and 1–6 options with unique, descriptive IDs. Give each a scenario-specific `label`, a one-sentence `description` covering fit and effort, and a short Markdown `preview` with subject and copy (roughly 60–100 English words or the equivalent). Escape newlines as `\n` in JSON strings. Highlight only verified personalization slots in `{{...}}`. Explain dynamic parts and costs. Localize the labels and prefill text. Include one confirm action and optionally one prefill action.
+
+```okou-options
 {
+  "title": "First email",
+  "options": [
+    {"id": "rate-reel", "label": "Ask for rates", "description": "A short request for a quote.", "preview": "**Subject** Partnership with {{creator}}\n\nHi {{name}},\n\nCould you share your rate for one sponsored Reel?"}
+  ],
   "actions": [
     {"type": "prefill", "label": "Suggest changes", "text": "For {{option}}, please adjust "},
     {"type": "confirm", "label": "Use this approach"}
@@ -65,9 +71,7 @@ In Web, read `okou chat options --help`. Use `okou chat options --spec-file "$D/
 }
 ```
 
-Keep the options with their request ID until the choice is resolved. Return the exact `actionUrl` on its own line and end the turn. If the card is unavailable, show the leading example and brief alternatives in chat.
-
-Match `requestId` and `optionId` to the latest applicable preview. Recover the original text from the conversation if needed. Resolve stale or ambiguous choices before writing. For feedback, revise the preview and present the updated card unless asked to proceed with the edits. The choice settles only the first email. Leave an existing plan intact while comparing alternatives.
+Match the returned title, `optionId` and `optionLabel` to the latest applicable preview in the conversation. The client assigns `requestId` for the receipt. Resolve stale or ambiguous choices before writing. For feedback, revise the preview, give changed options fresh IDs and present the updated card unless asked to proceed with the edits. The choice settles only the first email. Leave an existing plan intact while comparing alternatives.
 
 ## Turn the chosen approach into a plan
 
