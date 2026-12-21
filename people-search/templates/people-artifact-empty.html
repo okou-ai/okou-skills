@@ -1297,7 +1297,7 @@
           ? `<div class="stat-label"><span class="dot dot-in-sequence"></span>Sequence</div>
              <div class="stat-value-row"><span class="stat-value">${sequence.steps.length} ${sequence.steps.length === 1 ? "step" : "steps"}</span><span class="stat-sub">draft ready · 0 sent</span></div>`
           : `<div class="stat-label"><span class="dot dot-on-hold"></span>Sequence</div>
-             <div class="stat-value-row"><span class="stat-value">Not set</span><span class="stat-sub">${hasPeople ? "choose strategy in chat" : "waiting for contacts"}</span></div>`;
+             <div class="stat-value-row"><span class="stat-value">Not set</span><span class="stat-sub">${hasPeople ? "plan in chat" : "waiting for contacts"}</span></div>`;
 
         return `
           <div class="stat-card">
@@ -1408,8 +1408,8 @@
               <div class="empty-card-title">No outreach sequence configured yet</div>
               <div class="empty-card-desc">
                 ${hasPeople
-                  ? "Pick an outreach strategy in chat to generate a multi-step email cadence and preview personalized drafts here."
-                  : "Once contacts are sourced and you choose a strategy in chat, the email cadence and personalized drafts will appear here."}
+                  ? "Choose your first email in chat, then decide whether to follow up if you get no reply."
+                  : "Once you have contacts, you can plan your first email and any follow-ups in chat."}
               </div>
             </div>
           `;

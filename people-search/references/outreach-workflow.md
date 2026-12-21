@@ -4,7 +4,7 @@ Use this guide after [choosing an approach and preparing drafts](../scenarios/ou
 
 ## Save the workflow
 
-For a confirmed outreach batch with follow-ups, prepare one private workflow for the list and sender by default. Skip setup for research, strategy comparison, sample-only work, a one-off send or a user who declines. With a supplied sequence, honor it. If the user wants tracking only, omit all drafting actions. Keep the list available even if setup fails.
+When the user requests batch drafts and confirms the [follow-up plan](../scenarios/outreach-drafting.md#choose-follow-ups), save one private workflow for the list and sender. Skip setup for research, strategy comparison, pending choices, sample or plan previews, a one-off send or a user who declines. If the user explicitly requests tracking only, omit all drafting actions. Keep the list available even if setup fails.
 
 1. Follow `workflow-setup`. Use `okou workflow list`, `okou workflow view` and `okou workflow trigger list` to find the existing task by site, purpose and sender. Reuse it on revisions. Resolve ambiguity before changing it. Never create one per person, step or retry.
 2. Save the current site alias, chosen account, allowed person IDs and exact addresses, exclusions, agreed purpose, plan version, steps, timing, time zone and stop rules in the private instructions or a supplementary `scope.json`. Include known original draft and conversation references per person and the first review URL. Mark pending choices explicitly and resolve them before activation. Limit scope to the approved subset. Newly added rows never enroll themselves.
@@ -21,7 +21,7 @@ okou workflow trigger list "$NAME"
 
 ## Activate separately
 
-Offer one daily check at a suitable local time. Confirm the exact sender, recipients, sequence, time zone, schedule, end condition and allowed actions together before enabling. State that the user sends each batch. Selection, draft review and an initial send grant no scheduling permission. Reuse explicit decisions. If the user declines, keep checks off.
+Ask whether to enable a daily check at a suitable local time. Confirm the exact sender, recipients, sequence, time zone, schedule, end condition and allowed actions together before enabling. State that the user sends each batch. Choosing follow-ups, reviewing drafts or sending the first email grants no scheduling permission. Reuse explicit decisions. If the user declines, keep checks off.
 
 After confirmation, read `workflow-setup` trigger guidance. Reuse an equivalent trigger or update it as requested. Use `add` only for a new schedule. Verify the actual account, enabled state, next run and model. Report them plainly, using the model’s display name. Add a narrowly scoped Gmail inbound trigger only if separately requested and confirmed. It misses sent mail and cannot monitor Outlook. Keep a scheduled check for elapsed time.
 

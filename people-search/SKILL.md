@@ -8,7 +8,7 @@ description: >-
 
 Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence for each person, and add the profile details and public contacts the user needs to compare and reach them.
 
-For outreach or progress on a delivered list, go straight to the requested task. Use [outreach drafting](scenarios/outreach-drafting.md) for choices and copy, [follow-up workflow](references/outreach-workflow.md) for setup or a scheduled check, and [People artifact](references/people-artifact.md) for page updates. A scheduled check runs the saved instructions once. Skip sourcing, strategy selection and workflow creation on that path.
+For outreach or progress on a delivered list, go straight to the requested task. Use [outreach drafting](scenarios/outreach-drafting.md) for choices and copy, [follow-up workflow](references/outreach-workflow.md) for setup or a scheduled check, and [People artifact](references/people-artifact.md) for page updates. A scheduled check runs the saved instructions once. Skip sourcing, strategy and sequence questions, and workflow creation on that path.
 
 ## Clarify only when key info is missing
 
@@ -110,5 +110,6 @@ For each confirmed person, follow the requested channel across sources until it 
 - When working on your own, follow Contacts on `people.md` before delivering. Use this skill’s `scripts/` folder or download the scripts as in Team search step 1. Then check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
 - Once the shortlist is settled, include a private, read-only [People artifact](references/people-artifact.md) with the list, before any outreach options. Use the same people and evidence. Skip it for a quick individual lookup or when the user specifies a different format only. If rendering is unavailable, deliver the results anyway.
 - After delivering a list of people, offer once to manage it as a Google Sheet in the user's Google Drive or as a CSV file. Only when the user replies that they want this, follow [Save results](references/save-results.md).
-- For outreach with verified recipients, follow the list with the [strategy card](scenarios/outreach-drafting.md). Keep any save offer brief. Use supplied copy directly when requested.
-- When the user requests drafts for a batch with follow-ups using a chosen or supplied strategy, prepare the sequence, first drafts and one private [workflow draft](references/outreach-workflow.md) for that batch. Activate only with explicit confirmation. In Web, the user reviews and sends each batch.
+- For outreach with verified recipients, offer a [strategy card](scenarios/outreach-drafting.md) for the first email only. Keep any save offer brief. Use supplied copy directly when requested.
+- Once the first email is chosen or supplied, [ask about follow-ups](scenarios/outreach-drafting.md#choose-follow-ups) before building a sequence or preparing drafts. Ask only for missing details. A one-off email needs no workflow.
+- When asked to prepare a batch, draft only the first emails. For confirmed follow-ups, also save one private [workflow draft](references/outreach-workflow.md). Ask separately for explicit approval to enable checks. In Web, the user reviews and sends each batch.
