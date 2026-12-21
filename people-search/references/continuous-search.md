@@ -6,6 +6,8 @@ Use one private search workflow per list and search brief. The workflow holds th
 
 After delivering the first shortlist, ask whether to keep looking when new matches would be useful. Skip the offer for fixed rosters, individual lookups, one-off searches, a previous decision and scheduled runs. “Find ten more” is one search. For “every Monday”, go directly to [Save and confirm](#save-and-confirm).
 
+Offer daily and Monday searches at 7:00 AM in the user's time zone. Show the time zone in the question. If the user already specified a frequency, propose any missing day or time in the activation confirmation. Honor their stated day, time and time zone.
+
 In Web, read `okou chat form --help`. Adapt this field to the user's language. If [email timing](../scenarios/outreach-drafting.md#choose-follow-ups) is also undecided, append just the optional `searchCadence` property to that form. Keep email timing first and required. If timing is settled, offer search in one line alongside the requested next step. Never delay the strategy card for this choice.
 
 ```json
@@ -15,7 +17,7 @@ In Web, read `okou chat form --help`. Adapt this field to the user's language. I
     "searchCadence": {
       "type": "string",
       "title": "Keep looking for new people for this list?",
-      "enum": ["Just this search", "Daily", "Weekly", "Custom schedule"]
+      "enum": ["Just this search", "Daily at 7:00 AM", "Every Monday at 7:00 AM", "Custom frequency and time"]
     }
   },
   "required": ["searchCadence"]
@@ -38,7 +40,9 @@ okou workflow view "$NAME"
 okou workflow automation list "$NAME"
 ```
 
-Save a new draft with no automation. Confirm the scope, frequency, local time, budget for recurring data calls, end condition and permission to update the same private list together before enabling. Reuse explicit authorization. Explain that new people await review and no one will be contacted. For scheduling, follow `workflow-setup` trigger guidance. Reuse or update an existing automation. Only for a confirmed new schedule run
+Save a new draft with no automation. Confirm the scope, frequency, local time and time zone, budget for recurring data calls, end condition and permission to update the same private list together before enabling. Reuse explicit authorization. Explain that new people await review and no one will be contacted.
+
+Follow `workflow-setup` trigger guidance. Set `ZONE` to the confirmed IANA time zone. The 7:00 AM presets use `0 7 * * *` for daily and `0 7 * * 1` for Mondays. For custom schedules use the agreed timing. Reuse or update an existing automation. Only for a confirmed new schedule run
 
 ```bash
 okou workflow automation add "$NAME" cron --expr "$EXPR" -z "$ZONE"
