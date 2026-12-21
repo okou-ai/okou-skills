@@ -33,19 +33,19 @@ Two Mandarin tutorials and a subscriber count are documented. There is no view h
 ```json
 {
   "schema": "okou.people-sequence-artifact/v1",
-  "title": "中文开发工具教程作者",
-  "persona": [{"label": "内容要求", "value": "用中文演示开发工具的实际操作"}],
+  "title": "Creators of Mandarin Tutorials on Developer Tools",
+  "persona": [{"label": "Content requirement", "value": "Show how to use developer tools in Mandarin."}],
   "tableColumns": [
-    {"key": "focus", "label": "教程方向"},
-    {"key": "subscribers", "label": "订阅数", "align": "right"}
+    {"key": "focus", "label": "Tutorial topic"},
+    {"key": "subscribers", "label": "Subscribers", "align": "right"}
   ],
   "people": [{
     "id": "p001",
-    "name": "示例作者",
-    "role": "技术教程作者",
-    "evidence": "两期中文教程分别演示了从提交记录生成发布说明和从问题列表整理修复计划。",
-    "fields": {"focus": "开源协作", "subscribers": 82000, "代表作": "从提交记录到发布说明"},
-    "links": [{"label": "频道", "url": "https://example.org/channel"}, {"label": "教程", "url": "https://example.org/tutorial"}],
+    "name": "Example Author",
+    "role": "Technical tutorial author",
+    "evidence": "Two Mandarin tutorials show how to generate release notes from commit history and plan fixes from an issue list.",
+    "fields": {"focus": "Open-source collaboration", "subscribers": 82000, "featuredTutorial": "From Commit History to Release Notes"},
+    "links": [{"label": "Channel", "url": "https://example.org/channel"}, {"label": "Tutorial", "url": "https://example.org/tutorial"}],
     "emailStatus": "missing",
     "status": "On hold"
   }],
@@ -60,14 +60,14 @@ For [continuous search](continuous-search.md#one-search-run), use the latest pri
 ```json
 {
   "add": [{
-    "id": "p002", "name": "示例讲师", "role": "开发者讲师",
-    "evidence": "公开演示了如何用中文生成发布说明。",
+    "id": "p002", "name": "Example Instructor", "role": "Developer educator",
+    "evidence": "Gave a public demo in Mandarin showing how to generate release notes.",
     "links": [{"url": "https://example.org/instructor"}],
-    "fields": {"focus": "开发者工具"}, "nextStep": "待审核，尚未加入邮件计划"
+    "fields": {"focus": "Developer tools"}, "nextStep": "Pending review. Not enrolled in the email sequence."
   }],
   "update": {
     "p001": {
-      "evidence": "原有两期教程之外，新发布了一期中文操作演示。",
+      "evidence": "The author published a third hands-on demo in Mandarin after tutorials on release notes and planning fixes.",
       "links": [{"url": "https://example.org/tutorial-3"}],
       "fields": {"subscribers": 83000}
     }
