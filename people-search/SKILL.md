@@ -6,7 +6,7 @@ description: >-
 
 # People Search
 
-Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence for each person, and add the profile details and public contacts the user needs to compare and reach them.
+Find the people who meet the user's requirements, as many as public evidence supports. Show the supporting evidence and useful profile details. By default, look for a verified professional email for every person selected for delivery, even when the user has not mentioned outreach.
 
 ## Clarify before searching
 
@@ -47,8 +47,8 @@ You coordinate. A script makes every handoff through files in a task folder, so 
 
    Save the user's request verbatim to `$D/request.md`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
 2. Choose two complementary starting routes with the route guide below and write them to `$D/routes.md` as two lines: `Finder 1: <route>` and `Finder 2: <route>`. Make each route concrete for this request: name the platforms, kinds of organizations, records or publications, languages and regions to start from.
-3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. Until you have delivered, do not search, read pages, agent output or the files in `$D`, edit them, or message the agents.
-4. Reply with the count and the table exactly as the script printed them, add one or two lines on coverage, and attach `$D/people-final.md` unchanged; it holds the numbered entries in the same order. If the user asked for a number, reply with that many rows from the top of the table and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone. End with the offer to manage the list from [Deliver](#deliver).
+3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. While the script runs, leave the task files, search and agents alone. After `DONE`, follow [Contacts](#contacts) once on the final selection, including entries filled from finder records. Reuse any completed checks. Change only contact lines and corresponding table cells.
+4. For interactive delivery, reply with the count, table and one or two lines on coverage. Attach the completed `$D/people-final.md`. If the user asked for a number, show that many rows and mention how many more the attachment holds. Keep the finders' decisions, order and evidence. Follow [Deliver](#deliver) for the requested format and next steps.
 
 After the delivery, answer questions about the delivered people directly. For more people, choose how to run again; if using Team search, start a new folder with `exclude.md`.
 
@@ -83,7 +83,7 @@ Run `okou data tools` and `okou data describe <tool>` before using a tool, and p
 | Read a profile or page | Platform readers such as `linkedin_profile`, `web_contents`, `web_scrape` | Prefer platform readers. `web_contents` reads 1–20 URLs; `web_scrape` extracts one page. |
 | Find organizations | `company_search`, `company_profile` | Use `company_profile` when the domain is known. Company facts do not prove a person's own work. |
 | Enrich a selected person | `contact_enrich` | Default mode returns a full profile from an ID, LinkedIn URL, or name plus employer domain. Use it for selected people, not every result. |
-| Find work emails | `scripts/work_emails.py` | For selected people, follow [Contacts](#contacts). The script runs an initial batch followed by up to two targeted individual follow-ups (the second requires a public LinkedIn URL). Each step only sees people still missing a verified match. |
+| Find work emails | `scripts/work_emails.py` | For selected people, follow [Contacts](#contacts). The script runs an initial batch followed by up to two targeted individual follow-ups (the second requires a public LinkedIn URL). Each step only sees people who still need a usable address. |
 
 ## Profiles
 
@@ -91,11 +91,11 @@ Research the profile details that matter for this request and this person instea
 
 ## Contacts
 
-For each confirmed person, follow the requested channel across sources until it is supported or the options run out. Start with published professional contacts on current personal or employer pages, papers or platform bios. Link the source and label shared, press and agency channels as indirect. Never guess an address or seek private phones or personal email. Keep the person even when no contact is found.
+Check every selected person on the first list and each batch of additions, including scheduled searches. Deduplicate and apply exclusions first. Respect the user's requested channels, restrictions and budget. Keep qualifying people without email. Never guess addresses, seek private contact details or send private lists, notes or messages to data tools.
 
-1. Check published addresses once per batch with `python3 check_emails.py people.md --fix > checks.json` (use the scripts folder and actual profile file). Review `statuses`. Only `valid` for the right person at their current employer settles a work email. A receiving domain, `accept_all`, `unknown` or an unchecked address is unverified. The script removes invalid addresses.
-2. When work email is requested or needed for outreach, use the [work email waterfall](references/tool-evidence.md#work-email-waterfall) for every selected person with a confirmed public name and current employer domain, within the user's budget. Run `python3 work_emails.py selected.json checks.json` once for your batch. Reuse verified results. Never upload private lists, messages or notes.
-3. Update each contact line with its verified address and source after checking identity and current role. Keep unverified public addresses clearly labeled and separate from usable recipients. For unresolved people, look for another published channel such as a booking form or business phone. State remaining gaps. Actual outreach requires separate user authorization.
+1. **Find public contacts.** Check current bios, personal and employer pages, publications and media kits. For creators, check linked accounts and the official booking contact. Record sources. Keep the person's own email, their designated representative and other shared contacts distinct.
+2. **Verify and fill gaps.** Prepare [contacts.json](references/tool-evidence.md#work-email-waterfall) in delivery order, including people missing an email or a lookup field. Run `python3 "$S/scripts/work_emails.py" --shortlist "$N" contacts.json > emails.json` once from the private task folder. Use the skill directory `S`, or `$D/work_emails.py` in a flat team folder, and the actual selection count `N`. An official, verified agency address for this person and purpose is sufficient. Add `--direct-only` only if the user requires personal contact with the individual. General inboxes and unverified contacts leave the search open. For unresolved people, try to establish the public full name, current employer domain and personal LinkedIn profile before running the command.
+3. **Reconcile before delivery.** Match every ID to a result. Review ownership and current role, remove invalid addresses and give sources. Report individual and agency coverage separately. Label indirect and unverified options. Explain gaps, pending checks or restrictions and offer another published channel. On interruption recover saved jobs and only complete unattempted checks. Outreach requires separate authorization.
 
 ## Deliver
 

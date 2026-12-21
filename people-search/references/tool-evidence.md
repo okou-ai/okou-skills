@@ -26,20 +26,38 @@ General social-data search example: `{"platform":"xiaohongshu","operation":"sear
 
 ## Work email waterfall
 
-Run this only for selected, confirmed people whose work email matters to the request. Prepare a local `selected.json` with public full name, confirmed current employer domain, any published work addresses for that person from `checks.json`, and optional public `linkedinUrl` (`https://www.linkedin.com/in/...`) when already known from public sources. Use an empty list for a missing address. Resolve namesakes first. Skip ambiguous matches and unconfirmed domains.
+Run once per deduplicated selection within the user's budget. Keep discovery previews and private data out. Follow official links to resolve missing details. Use the public full name, confirmed current employer domain and canonical public LinkedIn profile when known. Never substitute a handle, platform or management company for a person's identity or employer.
+
+Use a local `contacts.json` array in delivery order. Assign each person a unique `id`. Omit unknown fields. For a person outside the permitted scope or budget, supply only the ID and `"skip": "excluded"` or `"skip": "budget"`. Record evidence links in the profile.
+
+| Published address | Input | When to stop |
+| --- | --- | --- |
+| Individual professional address for the current role | `direct` | Prefer a verified individual address, even if the agent is also verified. |
+| Agent or manager explicitly designated for this person and purpose by a current official source | `agency` | A valid address settles the request by default, even when the agency represents several people. If the user explicitly requires the individual's own email, use `--direct-only`. |
+| Team, general inbox or uncertain representation | `indirect` | Keep it as an alternative and continue. A mailbox name or agency domain alone cannot establish representation. |
 
 ```json
-[{"name":"Alex Chen","domain":"example.org","emails":["alex@example.org"],"linkedinUrl":"https://www.linkedin.com/in/alex-chen"},
- {"name":"Sam Lee","domain":"example.com","emails":[]}]
+[
+  {"id":"p01","name":"Alex Chen","domain":"example.org","direct":["alex@example.org"]},
+  {"id":"p02","name":"Sam Lee","domain":"example.com","linkedinUrl":"https://www.linkedin.com/in/sam-lee","indirect":["info@example.com"]},
+  {"id":"p03","agency":["booking@example.net"]},
+  {"id":"p04","name":"Toni Jones","domain":"example.edu"}
+]
 ```
 
-`python3 work_emails.py selected.json checks.json` deduplicates name and employer, reuses verified addresses and sends only public names, domains and optional public LinkedIn profile URLs. Each step can cost credits. Only a completed miss, catch-all, unknown, invalid or mismatched result advances to the next step. Stop for that person on a verified match, error, unavailable tool or pending job.
+Set `N` from the selected list or number of additions. If a `check_emails.py` report already exists, append its path after `contacts.json` to reuse earlier verdicts.
+
+```bash
+python3 "$S/scripts/work_emails.py" --shortlist "$N" contacts.json > emails.json
+```
+
+The script validates count and IDs before spending and verifies each new published address once when its domain accepts mail. Verification and lookups can cost credits. Only `valid` addresses qualify. An unresolved person needs a public name and confirmed current employer domain to enter the waterfall. Only a completed miss, catch-all, unknown, invalid, indirect or mismatched result advances. Errors and pending jobs stop that person's lookup.
 
 1. Run `work_email_batch` for up to 100 people at a time.
 2. For each unresolved person, call `contact_enrich` with `fields: ["work-email"]`, `fallbackFrom: "work_email_batch"` (and `linkedinUrl` when known).
 3. For those still unresolved after step 2 who have a known public `linkedinUrl`, call `contact_enrich` once more with `fields: ["work-email"]`, `fallbackFrom: "contact_enrich"` and `linkedinUrl` when supported. People without `linkedinUrl` stop after step 2. Do not restart the sequence.
 
-Use `email` and `source` from the output after confirming the match. A missing email stays unresolved. Avoid a second paid verification of a verified lookup. The script waits up to ten minutes per batch and returns earlier on completion. If an operation is pending or a read fails, use `company_contact_get` with its saved `jobId` and `--refresh` only on the reader. Never repeat a paid submission after an uncertain response. Report missing tools or errors and use a public alternative channel.
+Reconcile `emails.json` by ID. Use `email` and `source` for the individual only after reviewing ownership and current role. Label `agencyEmail` as their representative. An `agency` outcome means the agent sufficed. Keep that address out of individual recipient lists, person deduplication and direct-email counts. Retain other indirect options with their status. Remove invalid addresses. Treat catch-all, unknown and unchecked results as unverified. Record `outcome` in plain language for missing inputs, exhausted sources, pending jobs or restricted checks. For `no_linkedin` the first two steps ran and the last step lacked a profile. A missing email stays unresolved. Avoid a second paid verification of a verified lookup. The script waits up to ten minutes per batch and returns earlier on completion. If an operation is pending or a read fails, use `company_contact_get` with its saved `jobId` and `--refresh` only on the reader. Never repeat a paid submission after an uncertain response. Report missing tools or errors and use a public alternative channel.
 
 ## Public web search and page extraction
 

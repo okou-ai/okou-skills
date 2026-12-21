@@ -204,6 +204,17 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("2 without a written profile", summary)
         self.assertIn("Expert 1", body)
         self.assertIn("Expert 2", body)
+        self.assertIn("work_emails.py --shortlist", summary)
+        self.assertNotIn("work_emails.py", body)
+
+    def test_only_the_coordinator_runs_the_shortlist_lookup(self):
+        prompt = self.tick["PROFILER"].format(k=1, r="task")
+        self.assertIn("public professional email", prompt)
+        self.assertNotIn("work_emails.py", prompt)
+        self.assertNotIn("check_emails.py", prompt)
+        instructions = (ROOT / "SKILL.md").read_text()
+        self.assertIn('work_emails.py" --shortlist "$N" contacts.json', instructions)
+        self.assertNotIn("When work email is requested", instructions)
 
     @mock.patch.object(check_emails, "ask", fake_ask)
     def test_final_list_drops_an_email_whose_domain_is_gone(self):
