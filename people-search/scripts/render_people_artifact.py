@@ -1,6 +1,7 @@
 """Render a local, read-only People page. No network access or source edits."""
 import argparse
 import json
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -79,19 +80,94 @@ def prepare(data):
     return data
 
 
+def identity_keys(row):
+    """Shared articles and company links are evidence, not personal identifiers."""
+    yield ("id", row["id"])
+    if row.get("emailStatus") == "verified":
+        yield ("email", row["email"].casefold())
+    urls = [link["url"] for link in row.get("links", [])]
+    for url in [row.get("linkedin"), *urls]:
+        if not text(url):
+            continue
+        parts = urlsplit(url.strip())
+        host = (parts.hostname or "").removeprefix("www.")
+        path = parts.path.rstrip("/")
+        if (host == "linkedin.com" or host.endswith(".linkedin.com")) and re.fullmatch(r"/in/[^/]+", path):
+            yield ("linkedin.com", path.casefold())
+        elif host in ("youtube.com", "tiktok.com") and re.fullmatch(r"/@[^/]+", path):
+            yield (host, path.casefold())
+        elif host == "youtube.com" and re.fullmatch(r"/channel/[^/]+", path):
+            yield (host, path)
+
+
+def refresh(data, changes):
+    """Apply reviewed research to the latest page without enrolling recipients."""
+    require(isinstance(changes, dict) and changes.keys() <= {"add", "update"}, "Expected add and/or update.")
+    additions, updates = changes.get("add", []), changes.get("update", {})
+    require(isinstance(additions, list) and isinstance(updates, dict), "Use an add array and updates keyed by ID.")
+    by_id = {row["id"]: row for row in data["people"]}
+    report = {"added": [], "updated": [], "skipped": []}
+    research = {"evidence", "links", "fields"}
+    profile = research | {"id", "name", "role", "company", "location", "email", "emailStatus", "nextStep"}
+
+    for item in [*updates.values(), *additions]:
+        require(isinstance(item, dict) and text(item.get("evidence")) and isinstance(item.get("links"), list)
+                and item["links"], "Every change needs evidence and a source link.")
+        require(isinstance(item.get("fields", {}), dict), "Use a fields object.")
+
+    for uid, patch in updates.items():
+        require(uid in by_id and patch.keys() <= research, "Update only research on a known person.")
+        row = by_id[uid]
+        links = list(row.get("links", []))
+        for link in patch["links"]:
+            require(isinstance(link, dict) and text(link.get("url")), "Supply a source URL.")
+            if not any(old["url"] == link["url"] for old in links):
+                links.append(link)
+        changed = {**row, "evidence": patch["evidence"], "links": links}
+        if patch.get("fields"):
+            changed["fields"] = {**row.get("fields", {}), **patch["fields"]}
+        if changed != row:
+            row.update(changed)
+            report["updated"].append(uid)
+
+    seen = {key for row in data["people"] for key in identity_keys(row)}
+    for row in additions:
+        require(row.keys() <= profile and text(row.get("id")), "Add a profile with a stable ID and no outreach state.")
+        row["status"] = "On hold"
+        prepare({"schema": SCHEMA, "title": data["title"], "people": [row]})
+        keys = set(identity_keys(row))
+        if seen.intersection(keys):
+            report["skipped"].append(row["id"])
+            continue
+        seen.update(keys)
+        data["people"].append(row)
+        report["added"].append(row["id"])
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("data", type=Path, help="UTF-8 people.json")
+    parser.add_argument("data", type=Path, help="UTF-8 people.json or changes.json for a refresh")
+    parser.add_argument("--refresh-from", type=Path, help="Apply research changes to a cloned People page")
     parser.add_argument("--out", type=Path, required=True, help="Output HTML file in a dedicated site folder")
     args = parser.parse_args()
     try:
-        require(args.out.resolve() not in (TEMPLATE.resolve(), args.data.resolve()), "Choose a separate output file.")
-        data = prepare(json.loads(args.data.read_text(encoding="utf-8-sig")))
-        html = TEMPLATE.read_text(encoding="utf-8")
-        require(html.count(BLOCK) == 1, "Expected one data block in the empty template.")
+        source = args.refresh_from or TEMPLATE
+        require(args.out.resolve() not in (TEMPLATE.resolve(), source.resolve(), args.data.resolve()), "Choose a separate output file.")
+        request = json.loads(args.data.read_text(encoding="utf-8-sig"))
+        html = source.read_text(encoding="utf-8")
+        require(html.count(BLOCK) == 1, "Expected one People data block.")
         start = html.index(BLOCK) + len(BLOCK)
         end = html.index("</script>", start)
-        require(json.loads(html[start:end]).get("people") == [], "Use the empty template.")
+        embedded = json.loads(html[start:end])
+        report = {}
+        if args.refresh_from:
+            data = prepare(embedded)
+            report = refresh(data, request)
+            prepare(data)
+        else:
+            require(embedded.get("people") == [], "Use the empty template.")
+            data = prepare(request)
         payload = json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2).replace("<", "\\u003c")
         result = html[:start] + "\n" + payload + "\n  " + html[end:]
         args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -99,7 +175,7 @@ def main():
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     people = data["people"]
-    print(json.dumps({"file": str(args.out), "people": len(people),
+    print(json.dumps({"file": str(args.out), "people": len(people), **report,
                       "verified": sum(p["emailStatus"] == "verified" for p in people),
                       "contacted": sum(bool(p.get("stepsSent")) for p in people)}))
 

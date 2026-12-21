@@ -2015,7 +2015,7 @@
           const step0 = sequence.steps[0];
           const previewSubject = p.personalizedSubject || fillTemplate(step0.subject, p);
           const previewBody = p.personalizedBody || fillTemplate(step0.body, p);
-          if (previewSubject || previewBody) {
+          if (p.status !== "On hold" && (previewSubject || previewBody)) {
             previewSection = `
               <div>
                 <div class="drawer-label">Step 1 personalized preview</div>

@@ -20,13 +20,19 @@ Typical gaps worth checking when missing:
 - Do not add speculative signal checkboxes (e.g., hiring, tech stack) unless the user asked for signal-driven prospecting.
 
 ## 2. High-Signal Discovery Rules
-- **Hiring-post intent first**: Active job postings are one of the highest-precision public buying signals (a company hiring for a problem has confirmed budget and urgency). Quote the exact role/posting with its link.
+- **Hiring evidence**: Cite the active job and the responsibility that matches the offer. Hiring can indicate a need. It does not establish purchasing intent, budget or urgency.
 - **Stale funding check**: Do not treat funding rounds older than 18 months as a "recent funding" signal unless paired with a fresh expansion signal.
 - **Role fallback ladder**: When the exact target title is missing at a qualifying account, fall back cleanly by company size:
   - `< 50` employees: Founder / CEO / CTO
   - `50–250` employees: VP / Head of Function
   - `250+` employees: Director / Senior Manager owning the specific team
 - **Do not assume missing facts**: Never assume an unverified attribute is satisfied; record missing details explicitly as unconfirmed gaps. Skip placeholder employers (`Stealth`, `Self-employed`, `Freelance`) unless the user specifically wants them.
+
+### Buying signals
+
+When the brief calls for buying signals, combine the category or competitor with language a buyer would use to ask for alternatives, switch providers or describe a specific problem. Use `web_search` with recency filters for public discussions, careers pages and news. Check `linkedin_company_posts` for known companies. Open the original source, check the date and exclude vendor pitches, reposts and stale events.
+
+Group independent signals by company. Prioritize explicit recent requests over indirect clues like hiring or financing. Trace the relevant function to a current owner and show the dated evidence separately from the inference. Keep an unattributed discussion as a research lead. Never guess the author's employer. On [repeat searches](../references/continuous-search.md), compare event dates and source URLs so the same announcement does not create fresh leads.
 
 ## 3. Quality & Deduplication
 - Deduplicate people by canonical LinkedIn URL, verified work email, or `name + company domain`.

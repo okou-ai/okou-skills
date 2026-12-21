@@ -1,25 +1,27 @@
 ---
 name: people-search
 description: >-
-  Find and verify people, enrich lists with evidence and public professional contacts, and prepare a shortlist. Also use for choosing an email strategy, drafting a sequence or managing follow-up for a delivered People list.
+  Find and verify people, enrich lists with evidence and public professional contacts, or keep finding new matches on a schedule. Also use for choosing an email strategy, drafting a sequence or managing follow-up for a delivered People list.
 ---
 
 # People Search
 
 Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence for each person, and add the profile details and public contacts the user needs to compare and reach them.
 
-For outreach or progress on a delivered list, go straight to the requested task. Use [outreach drafting](scenarios/outreach-drafting.md) for choices and copy, [follow-up workflow](references/outreach-workflow.md) for setup or a scheduled check, and [People artifact](references/people-artifact.md) for page updates. A scheduled check runs the saved instructions once. Skip sourcing, strategy and sequence questions, and workflow creation on that path.
+For an existing list, go straight to the requested task. Use [continuous search](references/continuous-search.md) to keep finding people, [outreach drafting](scenarios/outreach-drafting.md) for choices and copy, [follow-up workflow](references/outreach-workflow.md) for email checks, and [People artifact](references/people-artifact.md) for page updates.
+
+On a scheduled run, execute only the saved task once. A [search run](references/continuous-search.md#one-search-run) finds new matches without accessing mail. An [email check](references/outreach-workflow.md#one-check) skips sourcing and works only on enrolled recipients. Skip interactive delivery, setup and scheduling on both paths.
 
 ## Clarify only when key info is missing
 
 Read the request and relevant earlier messages first. **Start searching immediately without asking** if the user already gave enough direction to find the right people, asked to run right away, or gave specific names / an existing list to verify or enrich.
 
-Only pause to clarify when missing information would send the search in the wrong direction or materially change who to look for. Pick the matching vertical playbook under `scenarios/` when applicable:
+Use the relevant playbook for discovery even when the brief is complete. Only pause to clarify when missing information would materially change who to look for.
 
 | Use case | Scenario playbook | What it guides |
 | --- | --- | --- |
-| Customer prospecting / B2B leads | [b2b-prospecting.md](scenarios/b2b-prospecting.md) | Missing-info checks, role fallback by company size, qualification rules |
-| Finding creators / KOLs | [creator-sourcing.md](scenarios/creator-sourcing.md) | Missing-info checks, breakout/outlier scoring, content-first verification |
+| Customer prospecting / B2B leads | [b2b-prospecting.md](scenarios/b2b-prospecting.md) | Missing-info checks, role fallback, dated buying signals |
+| Finding creators / KOLs | [creator-sourcing.md](scenarios/creator-sourcing.md) | Missing-info checks, breakout scoring, creators featuring a competitor |
 | Hiring / talent sourcing | [talent-sourcing.md](scenarios/talent-sourcing.md) | Candidate sourcing vs JD recruiter/HM lookup, work-first checks, fairness rules |
 | Finding investors / founders | [investor-sourcing.md](scenarios/investor-sourcing.md) | Investor vs early-founder checks, active deployment verification |
 | Local businesses / SMB leads | [local-leads.md](scenarios/local-leads.md) | Local targeting checks, website/review gap verification, owner attribution |
@@ -51,10 +53,10 @@ You coordinate. A script makes every handoff through files in a task folder, so 
    for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py scripts/check_emails.py scripts/work_emails.py; do curl -fsSL "$B/$f" -o "$D/${f#scripts/}"; done
    ```
 
-   Save the user's request verbatim to `$D/request.md`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
+   Save the user's request verbatim to `$D/request.md`. For scheduled searches use the saved criteria and this run's limits. For repeat searches list previously delivered and excluded identities in `$D/exclude.md` before starting.
 2. Choose two complementary starting routes with the route guide below and write them to `$D/routes.md` as two lines: `Finder 1: <route>` and `Finder 2: <route>`. Make each route concrete for this request: name the platforms, kinds of organizations, records or publications, languages and regions to start from.
 3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. While the script is running, do not search, read pages, agent output or the files in `$D`, edit them, or message the agents. After `DONE`, use only the finished `$D/people-final.md` and the request to prepare the list view in [Deliver](#deliver).
-4. Reply with the count and the table exactly as the script printed them, add one or two lines on coverage, and attach `$D/people-final.md` unchanged; it holds the numbered entries in the same order. If the user asked for a number, reply with that many rows from the top of the table and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone. Follow [Deliver](#deliver) for the list view, optional saving and outreach.
+4. On a scheduled search, take the numbered profiles back to [One search run](references/continuous-search.md#one-search-run) instead of sending the full list. Otherwise reply with the count and the table exactly as the script printed them, add one or two lines on coverage, and attach `$D/people-final.md` unchanged. If the user asked for a number, reply with that many rows from the top of the table and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone. Follow [Deliver](#deliver) for the list view, optional saving and outreach.
 
 After the delivery, answer questions about the delivered people directly. For more people, choose how to run again; if using Team search, start a new folder with `exclude.md`.
 
@@ -109,7 +111,8 @@ For each confirmed person, follow the requested channel across sources until it 
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
 - When working on your own, follow Contacts on `people.md` before delivering. Use this skill’s `scripts/` folder or download the scripts as in Team search step 1. Then check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
 - Once the shortlist is settled, include a private, read-only [People artifact](references/people-artifact.md) with the list, before any outreach options. Use the same people and evidence. Skip it for a quick individual lookup or when the user specifies a different format only. If rendering is unavailable, deliver the results anyway.
+- For a list that could grow, offer [continuous search](references/continuous-search.md) once after the first delivery. Reuse a requested cadence. Keep this optional and independent of email follow-ups. Never block outreach on a search preference.
 - After delivering a list of people, offer once to manage it as a Google Sheet in the user's Google Drive or as a CSV file. Only when the user replies that they want this, follow [Save results](references/save-results.md).
 - For outreach with verified recipients, [choose follow-ups](scenarios/outreach-drafting.md#choose-follow-ups) first. Reuse an explicit schedule or one-off request. Otherwise recommend a plan suited to the goal, ask only for missing details and wait. Keep any save offer brief.
-- After that choice, offer the [email strategy card](scenarios/outreach-drafting.md#offer-a-strategy-in-chat) for the first email. Use supplied copy directly when requested. A one-off email needs no workflow.
+- After that choice, offer the [email strategy card](scenarios/outreach-drafting.md#offer-a-strategy-in-chat) for the first email. Use supplied copy directly when requested. A one-off email needs no follow-up workflow.
 - When asked to prepare a batch, draft only the first emails. For confirmed follow-ups, also save one private [workflow draft](references/outreach-workflow.md). Ask separately for explicit approval to enable checks. In Web, the user reviews and sends each batch.

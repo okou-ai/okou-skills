@@ -27,6 +27,12 @@ Typical gaps worth checking when missing:
 - **Content-first verification**: Read actual recent video titles/posts to confirm niche fit; bio keywords alone are insufficient.
 - **Contact path**: Check channel About page, link-in-bio, personal website, and newsletter footer for business/sponsorship emails. Label talent-agency contacts as indirect.
 
+### Creators featuring a competitor
+
+When asked who promotes a competing product, search its name, aliases and use cases alongside niche terms. For example, use `tiktok_search` to discover creators, `tiktok_channel_videos` to check their recent work and `tiktok_transcript` to verify a mention. Adapt to the [platform](../references/tool-evidence.md#platform-tools). Separate people who featured the product from similar creators. Exclude brand, store and repost accounts. Link a dated example.
+
+For each promising creator, compare mentions across a recent sample of their own posts. Show the count, denominator and window. Distinguish one-off mentions, recurring coverage and disclosed sponsorships. Repeated mentions alone cannot establish a paid partnership. On [repeat searches](../references/continuous-search.md), treat a new video from a known creator as evidence for that person, never another candidate.
+
 ## 3. Quality & Deduplication
 - Deduplicate creators by canonical channel/handle URL (e.g., `youtube:@handle`).
 - Include the breakout video/post URL and its view count compared to the creator's baseline as supporting evidence.

@@ -1,6 +1,6 @@
 # From a shortlist to an outreach plan
 
-Start after delivering the list. For research only, stop there. For outreach without a verified direct work address, explain the gap and offer another channel. For a writing sample alone, show the requested preview and stop.
+Start after delivering the list. Skip outreach for research only. Handle any [continuous search](../references/continuous-search.md) independently. For outreach without a verified direct work address, explain the gap and offer another channel. For a writing sample alone, show the requested preview and stop.
 
 ## Choose follow-ups
 
@@ -18,9 +18,9 @@ When offering schedules, use the user's language and show the follow-up count an
 | Sales prospecting or recruiting | Days 1, 4, 8 and 14 |
 | Partnership with a long decision cycle | Days 1, 7, 14 and 30 |
 
-In Web, read `okou chat form --help`. Let `D` be the private task folder. Write a flat schema with one required string enum and no default for the schedule choices. Adapt the fields for partial or custom requests. Run `okou chat form --message "$QUESTION" --schema-file "$D/follow-up.json" --json`, return the exact `actionUrl` on its own line and end the turn. If unavailable, ask the same question in chat and wait.
+In Web, read `okou chat form --help`. Let `D` be the private task folder. Write a flat schema with one required string enum and no default for the email schedule. Adapt the fields for partial or custom requests. If also offering [continuous search](../references/continuous-search.md#offer-once), put its optional field last. Run `okou chat form --message "$QUESTION" --schema-file "$D/follow-up.json" --json`, return the exact `actionUrl` on its own line and end the turn. If unavailable, ask the same question in chat and wait.
 
-Match an accepted answer to the current `elicitationId` or honor a direct reply. A cancelled, declined or unanswered form leaves the choice open. Wait for a decision before showing the strategy card. Neither card authorizes sending or scheduling.
+Match an accepted answer to the current `elicitationId` or honor a direct reply. A cancelled, declined or unanswered form leaves the choice open. Wait for the email timing decision before showing the strategy card. A search cadence never decides email timing or expands the batch. Neither card authorizes sending or scheduling.
 
 ## Offer a strategy in chat
 

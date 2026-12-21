@@ -24,10 +24,10 @@ class PeopleArtifactTest(unittest.TestCase):
         self.data = json.loads(DATA.search(self.template)[1])
         self.data["title"] = "Tutorial authors"
 
-    def render(self):
+    def render(self, *args):
         self.source.write_text(json.dumps(self.data), encoding="utf-8")
         return subprocess.run(
-            [sys.executable, str(SCRIPT), str(self.source), "--out", str(self.output)],
+            [sys.executable, str(SCRIPT), str(self.source), "--out", str(self.output), *args],
             capture_output=True, text=True,
         )
 
@@ -67,3 +67,76 @@ class PeopleArtifactTest(unittest.TestCase):
                 self.data["people"] = [{"name": "A", **fields}]
                 self.assertNotEqual(self.render().returncode, 0)
                 self.assertFalse(self.output.exists())
+
+    def current_page(self):
+        result = self.render()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return self.output.read_text(encoding="utf-8")
+
+    def refresh(self, html, changes, *, invalid=False):
+        current = self.source.with_name("current.html")
+        current.write_text(html, encoding="utf-8")
+        self.data = changes
+        result = self.render("--refresh-from", current)
+        self.assertEqual(current.read_text(encoding="utf-8"), html)
+        if invalid:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(self.output.exists())
+            return
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout), self.output.read_text(encoding="utf-8")
+
+    def test_refresh_preserves_latest_reply_and_keeps_new_people_out_of_the_batch(self):
+        self.data["sequence"] = {"version": 2, "steps": [{"subject": "Invite", "body": "Interested?"}]}
+        self.data["people"] = [{
+            "id": "a", "name": "Alex", "email": "a@example.org", "emailStatus": "verified",
+            "stepsSent": [1], "status": "Replied", "repliedAtStep": 1, "replySummary": "Interested",
+            "notes": "Keep my notes", "fields": {"city": "Tokyo", "posts": 2},
+            "links": [{"url": "https://example.org/a"}],
+        }]
+        original = self.current_page()
+        before = json.loads(DATA.search(original)[1])
+        source = {"url": "https://example.org/joint-work"}
+        changes = {
+            "update": {"a": {"fields": {"posts": 3}, "evidence": "New post", "links": [source]}},
+            "add": [{"id": "b", "name": "Alex", "email": "b@example.org", "emailStatus": "verified",
+                     "evidence": "Coauthor </script>", "links": [source], "nextStep": "Review"}],
+        }
+        report, html = self.refresh(original, changes)
+        after = json.loads(DATA.search(html)[1])
+        self.assertEqual((report["added"], report["updated"], report["contacted"]), (["b"], ["a"], 1))
+        self.assertEqual(DATA.sub("", original), DATA.sub("", html))
+        self.assertEqual(after["sequence"], before["sequence"])
+        first, second = after["people"]
+        self.assertEqual(first, {**before["people"][0], "fields": {"city": "Tokyo", "posts": 3},
+                                 "evidence": "New post", "links": [{"url": "https://example.org/a"}, source]})
+        self.assertEqual(second, {**changes["add"][0], "status": "On hold"})
+        report, retry = self.refresh(html, changes)
+        self.assertEqual((report["added"], report["updated"], report["skipped"]), ([], [], ["b"]))
+        self.assertEqual(retry, html)
+
+    def test_refresh_recognizes_duplicate_profiles_and_verified_addresses(self):
+        person = {"name": "Author", "evidence": "Talk", "links": [{"url": "https://www.linkedin.com/in/abc/"}]}
+        rows = [
+            {**person, "id": "a", "email": "a@example.org", "emailStatus": "verified"},
+            {**person, "id": "b", "links": [{"url": "https://uk.linkedin.com/in/ABC?trk=search"}]},
+            {**person, "id": "c", "links": [{"url": "https://example.org/post"}],
+             "email": "A@example.org", "emailStatus": "verified"},
+            {**person, "id": "d", "links": [{"url": "https://www.tiktok.com/@creator"}]},
+            {**person, "id": "e", "links": [{"url": "https://tiktok.com/@Creator/?lang=en"}]},
+        ]
+        report, html = self.refresh(self.current_page(), {"add": rows})
+        self.assertEqual((report["added"], report["skipped"]), (["a", "d"], ["b", "c", "e"]))
+        self.assertIsNone(json.loads(DATA.search(html)[1])["sequence"])
+
+    def test_refresh_rejects_scope_changes(self):
+        person = {"id": "x", "name": "Author", "evidence": "Talk", "links": [{"url": "https://example.org/x"}]}
+        _, html = self.refresh(self.current_page(), {"add": [person]})
+        self.output = self.output.with_name("unwritten.html")
+        proof = {"evidence": "Updated", "links": person["links"]}
+        for changes in ({"sequence": None}, {"update": {"unknown": proof}}, {"add": [{"id": "y", "name": "Y"}]},
+                        {"update": {"x": {**proof, "notes": "overwrite"}}},
+                        {"update": {"x": {**proof, "email": "other@example.org"}}},
+                        {"add": [{**person, "id": "y", "status": "Ready", "stepsSent": [1]}]}):
+            with self.subTest(changes=changes):
+                self.refresh(html, changes, invalid=True)
