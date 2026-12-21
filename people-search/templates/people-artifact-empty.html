@@ -615,7 +615,7 @@
     .panel-title { margin: 0 0 14px; font-size: 14.5px; font-weight: 650; }
     .bar-row {
       display: grid;
-      grid-template-columns: 140px 1fr 78px;
+      grid-template-columns: 140px 1fr 108px;
       align-items: center;
       gap: 12px;
       margin-bottom: 12px;
@@ -806,7 +806,7 @@
       .seq-tab-top { font-size: 12px; }
       .seq-tab-sub { white-space: normal; }
       .reply-top { flex-wrap: wrap; }
-      .bar-row { grid-template-columns: 108px 1fr 78px; gap: 8px; }
+      .bar-row { grid-template-columns: 108px 1fr 90px; gap: 8px; }
       .panel { padding: 14px; }
       .kv-list { grid-template-columns: 84px minmax(0, 1fr); }
       .stat-card { padding: 11px; }
@@ -1264,7 +1264,7 @@
             <div class="stat-value-row"><span class="stat-value">${m.total}</span><span class="stat-sub">${m.verified} verified (${m.verifiedRate})</span></div>
           </div>
           <div class="stat-card">
-            <div class="stat-label"><span class="dot dot-in-sequence"></span>Delivered</div>
+            <div class="stat-label"><span class="dot dot-in-sequence"></span>Est. delivered</div>
             <div class="stat-value-row"><span class="stat-value">${m.delivered}</span><span class="stat-sub">${m.deliveryRate} of ${m.sent} sent</span></div>
           </div>
           <div class="stat-card">
@@ -1277,7 +1277,7 @@
           </div>
           <div class="stat-card">
             <div class="stat-label"><span class="dot dot-replied"></span>Human replies</div>
-            <div class="stat-value-row"><span class="stat-value">${m.replied}</span><span class="stat-sub">${m.humanReplyRate}</span></div>
+            <div class="stat-value-row"><span class="stat-value">${m.replied}</span><span class="stat-sub">${m.delivered ? `${m.humanReplyRate} of ${m.delivered} delivered` : "0 delivered"}</span></div>
           </div>
           <div class="stat-card">
             <div class="stat-label"><span class="dot dot-positive"></span>Positive</div>
@@ -1824,19 +1824,22 @@
             .map((st) => {
               const sent = people.filter((p) => p.stepsSent.includes(st.step)).length;
               const replies = people.filter((p) => p.repliedAtStep === st.step).length;
-              const rate = sent > 0 ? Math.round((replies / sent) * 100) + "%" : "—";
+              const rateLabel = sent ? `${Math.round((replies / sent) * 100)}% of ${sent} sent` : "0 sent";
               const w = Math.round((sent / maxSent) * 100);
               return `
                 <div class="bar-row">
                   <div><strong>Step ${st.step}</strong> ${st.dayLabel ? `<span style="color:var(--ink-muted)">(${esc(st.dayLabel)})</span>` : ""}</div>
                   <div class="bar-track"><div class="bar-fill" style="width:${w}%"></div></div>
-                  <div class="tabular" style="text-align:right;font-size:12.5px;">${sent} sent · <strong>${replies}</strong> (${rate})</div>
+                  <div class="tabular" style="text-align:right;font-size:12.5px;">
+                    <strong>${replies} ${replies === 1 ? "reply" : "replies"}</strong>
+                    <div class="stat-sub">${rateLabel}</div>
+                  </div>
                 </div>
               `;
             })
             .join("")}
           <div style="margin-top:12px;font-size:12px;color:var(--ink-muted);">
-            Human replies exclude automatic replies. Delivered counts people sent a message with no recorded bounce.
+            Bars show emails sent per step. Step reply rates use those counts. The overall rate uses people contacted minus known bounces. Both exclude automatic replies.
           </div>
         `;
 

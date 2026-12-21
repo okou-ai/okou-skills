@@ -143,7 +143,7 @@ This fictional two-step example is a complete input. On 21 December the workflow
 }
 ```
 
-The overview counts contacted people. Step totals count emails. “Delivered” estimates contacted people minus known bounces. Never claim confirmed delivery from the absence of a bounce. Out-of-office messages do not count as human replies.
+For the overall reply rate, divide the number of people who replied by the estimated number reached (people contacted minus known bounces). For each step, divide replies attributed to that step by emails sent at that step. Exclude automatic replies from both reply counts. Never claim confirmed delivery from the absence of a bounce.
 
 ## Render and deliver
 
