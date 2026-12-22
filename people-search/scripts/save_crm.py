@@ -154,3 +154,13 @@ if __name__ == "__main__":
     args = parser.parse_args()
     rows = load(args.rows)
     save_csv(rows, args.out) if args.format == "csv" else save_sheets(rows, args.title, args.scenario, args.time_zone)
+    print("Export complete. Include the file or link. Run next_step.py for open People work. "
+          "Resume the latest decision, including pending previews or approved checks. No new permissions.", file=sys.stderr)
+    folder = Path(args.rows).parent
+    if (folder / "people-progress.json").is_file() and Path(__file__).with_name("next_step.py").is_file():
+        try:
+            from next_step import checkpoint
+
+            print(json.dumps(checkpoint(folder)), file=sys.stderr)
+        except (ImportError, KeyError, TypeError, OSError, ValueError):
+            print("Reconstruct progress from chat and verified results. Do not repeat the export.", file=sys.stderr)

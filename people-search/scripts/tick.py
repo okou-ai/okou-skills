@@ -131,5 +131,7 @@ if finished or hard_stop:
     for aid, a in s["agents"].items():
         if a["status"] == "running": sh("okou", "subagent", "kill", aid); a["status"] = "stopped"; a["end"] = now
     json.dump(s, open(sp, "w"), indent=1)
-    print(merge(people) + ("" if finished else "\n(Stopped at the time limit.)")); print("DONE"); sys.exit(0)
+    print(merge(people) + ("" if finished else "\n(Stopped at the time limit.)"))
+    print("Sourcing finished. Reconcile Contacts, then return to the saved search or continue through interactive delivery and next_step.py.")
+    print("DONE"); sys.exit(0)
 sys.exit(1)

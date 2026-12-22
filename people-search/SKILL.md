@@ -1,28 +1,67 @@
 ---
 name: people-search
 description: >-
-  Find people who meet the user's requirements across the requested scope, or enrich an existing list. Use complementary sources to expand coverage, support each match with evidence, and develop task-relevant profiles and public professional contacts for comparison and outreach.
+  Find and verify people, enrich lists with evidence and public professional contacts, or keep finding new matches on a schedule. Continue from a People shortlist through outreach recommendations, email strategy, drafts and reply tracking, including short replies accepting or revising a proposal.
 ---
 
 # People Search
 
 Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence, useful profile details, and public contacts. Delivering an email is best-effort: by default, try to find a verified professional email for each selected person via the [work email waterfall](references/tool-evidence.md#work-email-waterfall), and keep qualified people even when no email is found.
 
-## Clarify before searching
+For an existing list, go straight to the requested task. Use [continuous search](references/continuous-search.md) to keep finding people, [outreach drafting](scenarios/outreach-drafting.md) for choices and copy, [follow-up workflow](references/outreach-workflow.md) for email checks, and [People artifact](references/people-artifact.md) for page updates.
 
-Before choosing how to run, read the request and relevant earlier messages for the user's goal, hard requirements and preferences. For discovery, use the relevant fields below to spot important gaps. For named lookups or work on an existing list, focus on the people and scope the user specified.
+On a triggered run, execute only the saved task once. A [search run](references/continuous-search.md#one-search-run) finds new matches without accessing mail. An [email check](references/outreach-workflow.md#one-check) skips sourcing and works only on enrolled recipients. Skip interactive delivery, setup and creating new workflows on both paths.
 
-| Use case | Fields to consider |
+## Shortlist and outreach checklist
+
+**First tool on each interactive search or outreach turn: run `scripts/next_step.py`.** Use its returned tasks as the completion check. A successful tool, page, CSV or draft completes only its own step. Act on the returned `pending` items **in this turn**. The check queues all work up to the next decision. Follow dependencies in order. If blocked, hold dependent work. Stop only after delivering the requested result, presenting a genuinely unresolved choice or reporting a blocker. Skip this loop on triggered runs, quick individual lookups and standalone questions.
+
+Create or reuse a private workspace directory `D` for this campaign outside the published site. Set `S` to this skill directory. Call [next_step.py](scripts/next_step.py) with **one exact milestone** below, without flags. Read the task keys it returns before marking anything complete. For example, once both the copy and the request to create first drafts are confirmed:
+
+```bash
+python3 "$S/scripts/next_step.py" "$D" drafts-approved
+```
+
+- Use the latest confirmed milestone. For example, `drafts-approved` includes `drafts-ready` so workflow setup, page sync and review happen in this turn after verifying the drafts. Skip settled choices. Use `approach-chosen` when both timing and angle are known. Pass only the listed keys, never contact data.
+- After interruption, omit the milestone to read `people-progress.json`. Reconcile with chat, the current page and live results. If missing, reconstruct from that evidence and run the current milestone. Use a fresh folder for each new batch, changed plan or separate refresh.
+- Current limits and pauses override old tasks. Neither a checkpoint nor “continue” grants permission. If the helper is unavailable, follow the table directly.
+- **Read before writing.** On setup or recovery, make a separate read-only call for the relevant drafts, workflow and triggers. Wait for its result. Never batch a lookup with a write that depends on it. If a prior write is uncertain, hold that operation until verified.
+
+| Evidence | Milestone and work due |
 | --- | --- |
-| Hiring | Role and seniority, required skills, relevant experience, on-site location or remote requirements |
-| Customer prospecting | Target industry, company size and region, contact role, relevant business signals |
-| Finding creators | Platform, content niche, audience region, follower count or engagement |
-| Finding experts or interviewees | Specialty, hands-on project experience, professional background, working language |
-| Finding investors or partners | Sector, investment stage or partnership type, region, relevant deals or projects |
+| New search | `brief` → [source](#how-to-work) → `selected` → [check contacts](#contacts) → `contacts-checked` → [prepare the list](#deliver). Continue below. |
+| No matches, explicit limits, or no direct route | `no-matches` → suggest a search adjustment. `limited` → honor a list, research or preview-only request or opt-out. `indirect-only` → include ready-to-forward text in this reply, no direct enrollment. |
+| List ready | `list-ready` → [propose](scenarios/outreach-drafting.md#what-to-do-with-the-list) specific recipients, why, an ask and concrete follow-up days alongside the list. Frame an unstated goal conditionally. |
+| Timing settled, approach still open | `timing-chosen` → [show first-email strategies with previews](scenarios/outreach-drafting.md#offer-a-strategy-in-chat) now. |
+| Approach selected or copy supplied | `approach-chosen` → [preview personalized copy](scenarios/outreach-drafting.md#turn-the-chosen-approach-into-a-plan) for every agreed step. Request outstanding approval. |
+| Copy confirmed | `copy-approved` → check draft permission. `drafts-approved` → resolve the sender and [prepare only first drafts](scenarios/outreach-drafting.md#prepare-only-the-requested-drafts). Never send. |
+| Drafts verified, even just one | `drafts-ready` → keep agreed follow-ups. [Save or reuse the workflow](references/outreach-workflow.md#save-the-workflow) if applicable, update the page and include the separate activation question with the review link. |
+| Tracking only | `tracking-requested` → prepare tracking and ask for activation without writing drafts. |
+| Checks authorized | `checks-approved` → [inspect each trigger](references/outreach-workflow.md#enable-checks) first. After readback, complete missing approved checks, verify and sync now. Reuse an active timer. |
+| Manual refresh or first check | `refresh-requested` → [check actual sends and replies](references/outreach-workflow.md#one-check) and update the same page. Report verified state. A confirmed send supersedes “draft”. A confirmed human reply ends follow-up for that person. |
+| Any uncertain write | `uncertain` takes priority. Read back before retrying. If unresolved, hold that write and explain the gap. |
 
-Ask only if a missing detail matters to the user's goal, is unresolved in context, and different answers would substantially change who qualifies or where to look. If needed, do a brief background lookup to understand a term or the scope.
+A side request changes only its own scope. Deliver the export or acknowledge the search preference, then **include the outstanding result in the same reply**. Declining recurring search leaves the invitation open. With timing settled, show first-email options. With the approach selected, include every agreed email preview. With checks approved, recover missing checks and update the page. Never infer a new authorization from a side request.
 
-For the most consequential gap, ask one question in a normal chat reply and end the turn before searching for candidates or starting finders. On the user's next reply, apply the answer and proceed. Proceed directly if the request is clear enough or the user asks to use the available criteria. Keep unspecified or unrestricted fields open. Use hard requirements to qualify people and preferences to rank them.
+## Clarify only when key info is missing
+
+Read the request and relevant earlier messages first. **Start searching immediately without asking** if the user already gave enough direction to find the right people, asked to run right away, or gave specific names / an existing list to verify or enrich.
+
+Use the relevant playbook for discovery even when the brief is complete. Only pause to clarify when missing information would materially change who to look for.
+
+| Use case | Scenario playbook | What it guides |
+| --- | --- | --- |
+| Customer prospecting / B2B leads | [b2b-prospecting.md](scenarios/b2b-prospecting.md) | Missing-info checks, role fallback, dated buying signals |
+| Finding creators / KOLs | [creator-sourcing.md](scenarios/creator-sourcing.md) | Missing-info checks, breakout scoring, creators featuring a competitor |
+| Hiring / talent sourcing | [talent-sourcing.md](scenarios/talent-sourcing.md) | Candidate sourcing vs JD recruiter/HM lookup, work-first checks, fairness rules |
+| Finding investors / founders | [investor-sourcing.md](scenarios/investor-sourcing.md) | Investor vs early-founder checks, active deployment verification |
+| Local businesses / SMB leads | [local-leads.md](scenarios/local-leads.md) | Local targeting checks, website/review gap verification, owner attribution |
+
+If needed, do a brief background lookup first to understand a term or niche before deciding whether anything is actually missing.
+
+- **In Web Chat (when `okou chat form` is enabled)**: Send a short, **dynamic** form (2–4 fields max) via `okou chat form --message ... --title ... --schema ... --json` (see `okou chat form --help`) covering **only** the missing details that matter for this request. Use a flat JSON Schema (`string`, `enum`, `array` of `enum`, `boolean`, `number`, `integer`) with `title` labels and sensible `default` values tailored dynamically to the user's specific industry and goal — never copy a fixed template, and follow each playbook's "Do NOT ask" guardrails. Return `actionUrl` verbatim on its own line (separated by blank lines) and end the turn. The user's submitted answers arrive directly in the next chat message.
+- **Fallback (when `okou chat form` is unavailable/disabled or on non-web channels)**: Ask one concise clarifying question in a normal chat reply and end the turn.
+- Keep unspecified details open rather than adding extra restrictions the user did not ask for.
 
 ## Choose how to run
 
@@ -35,7 +74,7 @@ Both follow How to work, Tools, Profiles, Contacts and Deliver below.
 
 ## Team search
 
-You coordinate. A script makes every handoff through files in a task folder, so no agent asks or confirms anything with another. Include the user's clarified criteria when writing `request.md`.
+You coordinate. In this section only, `D` denotes a fresh sourcing folder. Keep campaign progress with the coordinator. A script handles team handoffs through files. Include the user's clarified criteria when writing `request.md`.
 
 1. Create the task folder and fetch the files the team uses (if this skill's folder is available locally, copy the same files from it instead):
 
@@ -45,10 +84,10 @@ You coordinate. A script makes every handoff through files in a task folder, so 
    for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py scripts/check_emails.py scripts/work_emails.py; do curl -fsSL "$B/$f" -o "$D/${f#scripts/}"; done
    ```
 
-   Save the user's request verbatim to `$D/request.md`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
+   Save the user's request verbatim to `$D/request.md`. For scheduled searches use the saved criteria and this run's limits, then return the checked profiles to [One search run](references/continuous-search.md#one-search-run) instead of sending the full list. For repeat searches list previously delivered and excluded identities in `$D/exclude.md` before starting.
 2. Choose two complementary starting routes with the route guide below and write them to `$D/routes.md` as two lines: `Finder 1: <route>` and `Finder 2: <route>`. Make each route concrete for this request: name the platforms, kinds of organizations, records or publications, languages and regions to start from.
 3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. While the script runs, leave the task files, search and agents alone. After `DONE`, run [Contacts](#contacts) once on `$D/people-final.md` (including entries filled from finder records) and update only the contact lines and table cells.
-4. Reply with the count and updated table, add one or two lines on coverage, and attach `$D/people-final.md`; it holds the numbered entries in the same order. If the user asked for a number, reply with that many rows from the top of the table and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone. End with the offer to manage the list from [Deliver](#deliver).
+4. For interactive delivery, reply with the count, updated table and one or two lines on coverage. Attach the completed `$D/people-final.md`. If the user asked for a number, show that many rows and mention how many more the attachment holds. Keep the finders' decisions, order and evidence. Follow [Deliver](#deliver) for the requested format and next steps.
 
 After the delivery, answer questions about the delivered people directly. For more people, choose how to run again; if using Team search, start a new folder with `exclude.md`.
 
@@ -68,7 +107,7 @@ Pick two routes that are likely to reach different people, and adapt them to the
 2. **Search and skim.** Work through each direction with the matching tool below. Skim titles, links and snippets first, and open full pages only for promising results.
 3. **Confirm and record.** Count a person only when public evidence shows each hard requirement is met, including requirements about their organization, such as which processes its systems cover; the person's own profile counts when it describes those systems or processes in their current role. A title, keyword or project announcement alone is not enough. Keep the link, a short quote, and the profile facts from the same page. Write each confirmed person to `people.md` as soon as you have them, and anyone with a requirement still unconfirmed as a lead with what is missing.
 4. **Keep going.** Use what you learn, such as co-authors, teammates and related organizations, to open new directions. Paid search tools bill per returned record or per page, so request about 10 records first where a limit is exposed and page further only while the results stay relevant. Continue until every direction is covered or new searches mostly return people already in `people.md`, within the user's count, time and cost limits.
-5. **Deliver from `people.md`.** Keep every confirmed person unless the user set a count.
+5. **Hand off to [Contacts](#contacts).** Keep every confirmed person in `people.md` unless the user set a count. Continue through [delivery and the next decision](#shortlist-and-outreach-checklist).
 
 ## Tools
 
@@ -102,4 +141,16 @@ Delivering an email is best-effort: by default, try to find a verified professio
 - Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, preferences met and evidence, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both.
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
 - When working on your own, follow Contacts on `people.md` before delivering. Use this skill’s `scripts/` folder or download the scripts as in Team search step 1. Then check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
-- After delivering a list of people, offer once to manage it as a Google Sheet in the user's Google Drive or as a CSV file. Only when the user replies that they want this, follow [Save results](references/save-results.md).
+- Once the shortlist is settled, include a private, read-only [People artifact](references/people-artifact.md) with the list, before any outreach options. Use the same people and evidence. Skip it for a quick individual lookup or when the user specifies a different format only. If rendering is unavailable, deliver the results anyway.
+- Before returning the page or attachment, [check the next step](#shortlist-and-outreach-checklist). Include the concrete proposal and timing choice, strategy previews or personalized copy already due. Skip generic menus. If no one qualifies, explain the gap and suggest a specific search adjustment.
+- Keep [saving to Google Sheets or CSV](references/save-results.md) and [continuous search](references/continuous-search.md#offer-once) independent. Mention them briefly when useful. Only start either on request.
+
+## Finish the turn
+
+**Run the progress check again before replying.** Mark only the items verified or confirmed out of scope. For example, after saving the workflow and verifying the page:
+
+```bash
+python3 "$S/scripts/next_step.py" "$D" drafts-ready --done workflow page
+```
+
+This leaves the activation question and review link due **in the same reply**. For each remaining item, include the deliverable, perform the authorized action now or name the actual blocker. Replace offers to do settled work later with the work itself. Stop at the first open decision. Leave failed operations pending without looping.

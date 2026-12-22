@@ -12,6 +12,8 @@ Start from our blank template and fill it with the people already delivered. Do 
 
 ## 1. Write rows.json
 
+Keep `rows.json` in the active private task folder so the export can report outstanding work. Keep progress data out of the export.
+
 Write a JSON array with one object per delivered person, in delivered order, keyed by the template's column headings. Take the values from the delivered results (in Team search, `$D/people-final.md`) and copy the text as is; for a long list, extract it with a short script rather than retyping it.
 
 | Column | Value |
@@ -31,3 +33,5 @@ Add the unconfirmed leads after them with `Record type` set to `Unverified` and 
 - **Google Sheets**: check that Google Drive and Google Sheets are connected with `okou connector status google-drive` and `okou connector status google-sheets`; if not, ask the user to connect them. Then run `python3 "$S/scripts/save_crm.py" sheets rows.json --title "<list name>" --scenario <general|sales|recruiting|partnership> --time-zone <user's IANA time zone>`, choosing the scenario from the user's purpose (`general` when unclear). It imports a copy of the template into the user's Drive as a private Google Sheet, restores the template's dropdowns and date checks that the import drops, and fills only the input columns, so the formulas, overview and styles stay as in the template. Return the printed `spreadsheetUrl`. If it stops after printing `Created`, give the user that link and the error instead of running it again.
 
 Do not share the sheet, contact anyone or set up syncing. When the user later asks to add people or record progress, update the same sheet or file.
+
+After the export, [resume the pending shortlist decision](../SKILL.md#shortlist-and-outreach-checklist) in the same reply. A request to save the list changes no outreach permissions.
