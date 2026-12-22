@@ -181,8 +181,8 @@ def handoff(data, refresh):
     if not data["people"]:
         return "Report the gap and a specific search adjustment."
     if any(p["emailStatus"] == "verified" and p.get("status", "Ready") == "Ready" for p in data["people"]):
-        return ("Interactive shortlist: verify the page and deliver the exact URL with coverage notes. "
-                "When outreach is requested or useful (unless limited), hand off to people-outreach.")
+        return ("Interactive shortlist: verify the page, deliver the exact URL with coverage notes, and close with "
+                "one warm conversational question offering email strategy/cadence (people-outreach) or ongoing search.")
     return ("Interactive shortlist: verify the page and note holds or indirect channels. "
             "No direct email enrollment.")
 

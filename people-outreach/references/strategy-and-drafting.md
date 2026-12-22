@@ -44,7 +44,7 @@ In Web, read `okou chat form --help`. As an intentional exception to the general
 }
 ```
 
-Save the schema in the private task folder `$D`. Run `okou chat form --message "$QUESTION" --schema-file "$D/follow-up.json" --json`, return the exact `actionUrl` on its own line and end the turn. If unavailable, ask the same question in chat.
+Save the schema in the private task folder `$D`. Keep the form prompt concise so it complements your recommendation above without repeating it. Run `okou chat form --message "$QUESTION" --schema-file "$D/follow-up.json" --json`, return the exact `actionUrl` on its own line and end the turn. If unavailable, ask the same question in chat.
 
 Match an accepted answer to the current `elicitationId` or honor a clear direct reply. “Use your recommendation” accepts the proposed plan for preview. Show the [strategy card](#offer-a-strategy-in-chat) in that reply without asking again. A skipped or cancelled form grants no approval. Respect opt-outs. A search preference never decides email timing. Neither card authorizes mailbox writes, sending or scheduling.
 
