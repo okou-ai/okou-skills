@@ -4,7 +4,7 @@ Follow this guide alongside the milestone rules in [SKILL.md](../SKILL.md). Keep
 
 ## What to do with the list
 
-Check the [open milestone](../SKILL.md#track-progress) using the request and earlier answers. For research only, give the comparison or insight requested. For a list or writing sample alone, deliver it and stop. Honor any decision to skip outreach (`limited`). For active outreach, walk through the planning sequence in order—recommend recipients and timing first, then first-email strategy, then personalized copy approval—before resolving a mailbox; if the user specifies a sender or test inbox early, save it for Step 4 and continue from the current planning stage.
+Check the [open milestone](../SKILL.md#track-progress) using the request and earlier answers. For research only, give the comparison or insight requested. For a list or writing sample alone, deliver it and stop. Honor any decision to skip outreach (`limited`). For active outreach, walk through the planning sequence in order—recommend recipients and timing first, then first-email strategy, then personalized copy approval—before resolving a mailbox.
 
 When starting outreach on a shortlist, explain why the strongest matches are worth approaching. Identify the proposed first group, a specific ask grounded in their work and which contacts are verified. If the goal is unstated, frame one plausible proposal conditionally. Avoid guessing the user's role, experience, budget or commitments. Ask a focused question only if a missing fact prevents a useful proposal.
 

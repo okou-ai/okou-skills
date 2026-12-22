@@ -10,7 +10,7 @@ Turn a vetted shortlist (from `people-search`, a People page, or a user-provided
 
 ## Main flow
 
-Follow these four stages in order so the user settles **who & when → strategy → exact copy** before any mailbox step begins. Checking mailbox connections and resolving the sender account belong exclusively to Step 4 (`drafts-approved`). If the user shares a sender or test inbox earlier, keep that routing for Step 4 and stay on the current planning stage.
+Follow these four stages in order so the user settles **who & when → strategy → exact copy** before any mailbox step begins. Checking mailbox connections and resolving the sender account belong exclusively to Step 4 (`drafts-approved`).
 
 1. **Recommend & choose cadence (`list-ready`).** Recommend the strongest verified recipients with specific reasons, one concrete ask, and proposed follow-up days (or honor list-only / copy-only / opt-out limits). Ask for the timing decision once (in Web, use the single-field `emailTiming` form).
 2. **Choose first-email strategy (`timing-chosen`).** Once timing is settled, present 3–5 distinct first-email approaches (in Web, one inline `okou-options` block; otherwise plain text) and wait for the user's pick.
