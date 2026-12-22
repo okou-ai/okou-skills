@@ -3,7 +3,7 @@
 ## When to use
 Use this playbook when sourcing engineering, product, design, research, or executive candidates for a role — or when mapping recruiters and hiring managers from a job description.
 
-## 1. Propose Candidate Persona & Confirm Key Levers (`okou chat form`)
+## 1. Propose Candidate Persona & Confirm Key Levers in Chat
 Skip this step and start searching immediately if the user already provided a full job description, concrete role + skills + location criteria, a specific job posting to find the recruiter or hiring manager, or asked to run right away.
 
 When the user gives a broad hiring goal or company/team context without locked screening criteria:
@@ -12,7 +12,7 @@ When the user gives a broad hiring goal or company/team context without locked s
    - Core role scope and verifiable work/artifacts that prove fit (repos, papers, shipped systems, portfolios);
    - Priority target backgrounds/peer companies (P0 / P1) and exclusions;
    - Proposed criteria: domain/technical skills, level/scope, location/remote/timezone and search terms.
-3. **Attach a short confirmation form (2–4 fields max)** with recommended `default` values pre-filled from the Candidate Persona above. **Design the fields and options dynamically for the specific role — do not copy a fixed template.**
+3. **Confirm 2–4 key levers directly in chat (no `okou chat form`)**: right below the Persona, ask if it looks right and list the key dimensions to confirm or tweak with your recommended defaults stated inline, inviting the user to approve or adjust in chat.
 
 Key levers to confirm when not already locked:
 - **For candidate sourcing**: target role/function and scope (or seniority when applicable), key domain or technical skills, location/remote/timezone requirements and any preferred background (e.g., open-source/papers, peer companies, industry experience).

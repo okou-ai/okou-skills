@@ -3,7 +3,7 @@
 ## When to use
 Use this playbook when finding local service businesses, clinics, restaurants, agencies, or SMB owners in specific cities or regions.
 
-## 1. Propose Local Target Persona & Confirm Key Levers (`okou chat form`)
+## 1. Propose Local Target Persona & Confirm Key Levers in Chat
 Skip this step and start searching immediately if the user already specified the business category, city/area and any qualifying filter they care about (such as missing websites), or asked to run right away.
 
 When the user describes a local service offer or a broad SMB lead brief:
@@ -11,7 +11,7 @@ When the user describes a local service offer or a broad SMB lead brief:
 2. **Present a concrete Local SMB Persona in chat**:
    - Core business profile and why the user's offer is relevant;
    - Target trades/sub-categories, independent vs chain exclusions, geography/neighborhoods, verifiable opportunity gap (e.g., missing website, low rating, no online booking) and contact goal (business desk vs owner/GM).
-3. **Attach a short confirmation form (2–4 fields max)** with recommended `default` values pre-filled from the Persona above. **Design the fields and options dynamically for the trade and what the user offers — do not copy a fixed template.**
+3. **Confirm 2–4 key levers directly in chat (no `okou chat form`)**: right below the Persona, ask if it looks right and list the key dimensions to confirm or tweak with your recommended defaults stated inline, inviting the user to approve or adjust in chat.
 
 Key levers to confirm when not already locked:
 - **Business category / trade**: when the request is too broad (e.g., "local businesses").

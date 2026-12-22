@@ -30,9 +30,9 @@ Use the matching scenario playbook for discovery even when skipping ahead.
 | Finding investors / founders | [investor-sourcing.md](scenarios/investor-sourcing.md) | Investor/founder persona proposal, active deployment verification |
 | Local businesses / SMB leads | [local-leads.md](scenarios/local-leads.md) | Local SMB persona proposal, website/review gap verification, owner attribution |
 
-If the user invokes this skill with no topic, product or goal yet, ask one brief question (or a 1–2 field form) for what they are looking for or their product/company URL, then build the Persona proposal below before searching.
+If the user invokes this skill with no topic, product or goal yet, ask one brief question in chat for what they are looking for or their product/company URL, then build the Persona proposal below before searching.
 
-Otherwise—when the user gives a product/company URL, a business goal, or a broad category (e.g., "potential customers for my product" or "US SMB marketing leads")—**propose a researched Target Persona first, then confirm the key levers before launching a full search**:
+Otherwise—when the user gives a product/company URL, a business goal, or a broad category (e.g., "potential customers for my product" or "US SMB marketing leads")—**propose a researched Target Persona first, then confirm the key levers directly in chat before launching a full search**:
 
 1. **Do lightweight background research first.** Read any URL or brief the user shared and run at most 1–2 quick `web_search` lookups to understand the offering, niche and typical target segment. Do **not** start Team search, bulk candidate sourcing or paid email lookups during this step.
 2. **Present a concrete Target Persona in chat** (in the user's language, tailored with the playbook above):
@@ -40,10 +40,8 @@ Otherwise—when the user gives a product/company URL, a business goal, or a bro
    - Priority target segments (e.g., P0 / P1) and explicit exclusions (who to avoid);
    - Proposed filter criteria (geography/market, company or creator scale/stage, core traits, high-intent signals, target roles and key search terms);
    - Optionally 2–3 representative benchmark examples when calibrating an unfamiliar niche.
-3. **Confirm only the 2–4 key levers in the same reply.**
-   - **In Web Chat (when `okou chat form` is enabled)**: Follow the Persona with a short, **dynamic** confirmation form (2–4 fields max) via `okou chat form --message ... --title ... --schema ... --json` (see `okou chat form --help`) covering **only** the key dimensions the user must confirm or tweak (such as company size, geography, industry/segment, or target roles). Use a flat JSON Schema (`string`, `enum`, `array` of `enum`, `boolean`, `number`, `integer`) with `title` labels and recommended `default` values pre-filled from the Persona above so the user can accept in one click or adjust specific fields—never copy a fixed template, and follow each playbook's "Do NOT ask" guardrails. Return `actionUrl` verbatim on its own line (separated by blank lines) and end the turn.
-   - **Fallback (when `okou chat form` is unavailable/disabled or on non-web channels)**: Ask the user to confirm or tweak those 2–4 key levers in one concise question at the end of the Persona reply and end the turn.
-4. **Lock and carry forward.** Once the user confirms or adjusts, apply their confirmed Persona to the search (including `request.md` in Team search) and carry it into the People artifact's `persona` section. Keep unspecified optional details open rather than adding extra restrictions the user did not ask for.
+3. **Ask to confirm the 2–4 key levers directly in chat (no `okou chat form`).** Right below the Persona in the same reply, ask if the Persona looks right and list the 2–4 highest-impact constraints that will narrow the search (such as company size, industry/segment, geography, or 1–2 business-specific questions) with your recommended defaults stated inline, so the user can reply "OK", adjust any detail, add context, or iterate naturally in chat. Follow each playbook's "Do NOT ask" guardrails, then end the turn.
+4. **Lock and carry forward.** Once the user confirms or refines the Persona, apply it to the search (including `request.md` in Team search) and carry it into the People artifact's `persona` section. Keep unspecified optional details open rather than adding extra restrictions the user did not ask for.
 
 ## Choose how to run
 

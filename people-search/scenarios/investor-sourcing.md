@@ -3,7 +3,7 @@
 ## When to use
 Use this playbook when finding angel investors, VC partners, syndicate leads, or early-stage founders launching in a specific sector.
 
-## 1. Propose Investor / Founder Persona & Confirm Key Levers (`okou chat form`)
+## 1. Propose Investor / Founder Persona & Confirm Key Levers in Chat
 Skip this step and start searching immediately if the user already locked concrete criteria (e.g., sector + stage + region for investors, or sector/theme for early-stage founders) or asked to run right away.
 
 When the user shares a company/product URL, fundraising context or broad discovery brief:
@@ -12,7 +12,7 @@ When the user shares a company/product URL, fundraising context or broad discove
    - Core thesis/sector fit and why they match the user's goal;
    - Priority investor/founder tiers (P0 / P1) and exclusions (e.g., conflicting portfolio funds, inactive partners or late-stage growth funds);
    - Proposed criteria: sector/thesis focus, stage, geography/market, active deployment window and decision-maker roles (GP/Partner/Angel).
-3. **Attach a short confirmation form (2–4 fields max)** with recommended `default` values pre-filled from the Persona above. **Design the fields and options dynamically for the user's goal — do not copy a fixed template.**
+3. **Confirm 2–4 key levers directly in chat (no `okou chat form`)**: right below the Persona, ask if it looks right and list the key dimensions to confirm or tweak with your recommended defaults stated inline, inviting the user to approve or adjust in chat.
 
 Key levers to confirm when not already locked:
 - **When finding investors**: sector/thesis focus, funding stage, geography/market, investor type or check size (angel, syndicate, micro-VC, institutional fund) if it narrows the list, and whether recent active deployment matters.

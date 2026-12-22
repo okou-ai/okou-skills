@@ -3,7 +3,7 @@
 ## When to use
 Use this playbook when finding YouTube, TikTok, Instagram, X, Substack, or podcast creators, influencers, or brand ambassadors.
 
-## 1. Propose Creator Persona & Confirm Key Levers (`okou chat form`)
+## 1. Propose Creator Persona & Confirm Key Levers in Chat
 Skip this step and start searching immediately if the user already locked concrete criteria (platform, specific sub-niche, scale/region, or reference creators to match) or asked to run right away.
 
 When the user gives a product/brand URL, campaign goal or broad creator brief:
@@ -13,7 +13,7 @@ When the user gives a product/brand URL, campaign goal or broad creator brief:
    - Priority content angles/sub-niches (P0 / P1) and exclusions (e.g., brand accounts, repost aggregators, off-topic viral clips);
    - Proposed criteria: platform(s), typical view/subscriber band, audience language/region, collaboration format and search terms;
    - Optionally 2–3 representative reference channels/handles to calibrate style.
-3. **Attach a short confirmation form (2–4 fields max)** with recommended `default` values pre-filled from the Creator Persona above. **Design the fields and option ranges dynamically for the user's niche and platform — do not copy a fixed template.**
+3. **Confirm 2–4 key levers directly in chat (no `okou chat form`)**: right below the Persona, ask if it looks right and list the key dimensions to confirm or tweak with your recommended defaults stated inline, inviting the user to approve or adjust in chat.
 
 Key levers to confirm when not already locked:
 - **Platform(s)**: where the creators should be active, if not already clear from the request.

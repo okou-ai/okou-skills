@@ -3,7 +3,7 @@
 ## When to use
 Use this playbook when the user is looking for B2B customers, sales prospects, partnership decision-makers, or accounts showing active buying intent.
 
-## 1. Propose Buyer Persona & Confirm Key Levers (`okou chat form`)
+## 1. Propose Buyer Persona & Confirm Key Levers in Chat
 Skip this step and start searching immediately if the user already locked concrete target companies or full hard criteria (segment, size, geography, roles and exclusions), or asked to run right away.
 
 When the user gives a product/company URL, offering description or broad prospecting brief:
@@ -13,7 +13,7 @@ When the user gives a product/company URL, offering description or broad prospec
    - Priority customer segments (P0 / P1) and clear exclusions (e.g., pure distributors, competitors, or oversized incumbents already touched);
    - Proposed screening table: geography, company size/stage, core traits, high-intent buying signals, target buyer roles and English/local search keywords;
    - Optionally 2–3 representative benchmark companies to calibrate direction.
-3. **Attach a short confirmation form (2–4 fields max)** with recommended `default` values pre-filled from the Buyer Persona above so the user can approve in one click or adjust key levers. **Design the fields and options dynamically for the user's specific industry and offer — do not copy a fixed template.**
+3. **Confirm 2–4 key levers directly in chat (no `okou chat form`)**: right below the Persona, ask if it looks right and list the 2–4 constraints that most shape the search with your recommended defaults stated inline, inviting the user to approve, tweak or add context before you search.
 
 Key levers to confirm when not already locked:
 - **What they are offering**: ask only if they asked for "potential customers" without sharing any product, URL or value proposition.
