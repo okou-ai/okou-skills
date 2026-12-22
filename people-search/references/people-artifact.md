@@ -168,4 +168,4 @@ For updates, confirm the audience still matches the approved private page. Prese
 okou host "$D/site" --site "$SLUG" --base-deployment "$DEPLOYMENT" --preview "$D/cover.png" --json
 ```
 
-Verify `isActive`, visibility, original site on updates and `previewImageUrl`. For interactive delivery, [check the pending step](../SKILL.md#shortlist-and-outreach-checklist) and include it with the exact `aliasUrl` (fallback `url`) and coverage note. On a triggered run return to the saved task. On a conflict, stop the stale write, reload and reconcile. Do not repeat mailbox writes to repair a page.
+Verify `isActive`, visibility, original site on updates and `previewImageUrl`. For interactive outreach delivery, [check the pending step](outreach-checklist.md#check-pending-outreach-work) and include it with the exact `aliasUrl` (fallback `url`) and coverage note. On a triggered run return to the saved task. On a conflict, stop the stale write, reload and reconcile. Do not repeat mailbox writes to repair a page.

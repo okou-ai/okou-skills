@@ -74,7 +74,7 @@ On an approved revision, update the same plan, private instructions and any `gma
 
 ## Before replying in interactive setup
 
-[Check outstanding work](../SKILL.md#finish-the-turn) against the actual result, including after an interruption or export.
+[Check outstanding work](outreach-checklist.md#finish-the-turn) against the actual result, including after an interruption or export.
 
 - **Drafts verified, checks undecided.** Save or reuse the follow-up workflow, sync the page and include both the activation decision and the actual review link now. For example, “Enable the scheduled checks and immediate Gmail checks for replies to this batch?” Put the link on its own line. The same applies when recovering a missing link.
 - **Checks approved.** Do the remaining work now, including when a file was just requested. With an active timer and both checks approved, add only the missing scoped listener, verify both, reconcile mail and sync the page. Deliver any export alongside the verified result.

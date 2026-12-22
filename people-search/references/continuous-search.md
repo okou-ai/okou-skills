@@ -28,7 +28,7 @@ Save the adapted schema in a private task folder `$D`. Run `okou chat form --mes
 
 Match the accepted answer to the current `elicitationId` or honor a direct reply. “Just this search”, blank, declined or cancelled means no new search setup. A frequency choice alone never activates a schedule.
 
-Resume the [shortlist checklist](../SKILL.md#shortlist-and-outreach-checklist) in the same reply. For example, “Just this search” settles only search. If the user already picked email timing, show the first-email strategies. If a recommendation is still missing, make it now. Respect earlier decisions and skips.
+Resume any open [outreach checklist](outreach-checklist.md#check-pending-outreach-work) step in the same reply. For example, “Just this search” settles only search. If the user already picked email timing, show the first-email strategies. If a recommendation is still missing, make it now. Respect earlier decisions and skips.
 
 ## Save and confirm
 

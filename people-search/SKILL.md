@@ -8,40 +8,9 @@ description: >-
 
 Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence, useful profile details, and public contacts. Delivering an email is best-effort: by default, try to find a verified professional email for each selected person via the [work email waterfall](references/tool-evidence.md#work-email-waterfall), and keep qualified people even when no email is found.
 
-For an existing list, go straight to the requested task. Use [continuous search](references/continuous-search.md) to keep finding people, [outreach drafting](scenarios/outreach-drafting.md) for choices and copy, [follow-up workflow](references/outreach-workflow.md) for email checks, and [People artifact](references/people-artifact.md) for page updates.
+For an existing list, go straight to the requested task. Use [continuous search](references/continuous-search.md) to keep finding people, [outreach drafting](scenarios/outreach-drafting.md) for choices and copy, [follow-up workflow](references/outreach-workflow.md) for email checks, [People artifact](references/people-artifact.md) for page updates, and the [outreach checklist](references/outreach-checklist.md) when continuing through multi-turn outreach, draft review or monitoring.
 
 On a triggered run, execute only the saved task once. A [search run](references/continuous-search.md#one-search-run) finds new matches without accessing mail. An [email check](references/outreach-workflow.md#one-check) skips sourcing and works only on enrolled recipients. Skip interactive delivery, setup and creating new workflows on both paths.
-
-## Shortlist and outreach checklist
-
-**First tool on each interactive search or outreach turn: run `scripts/next_step.py`.** Use its returned tasks as the completion check. A successful tool, page, CSV or draft completes only its own step. Act on the returned `pending` items **in this turn**. The check queues all work up to the next decision. Follow dependencies in order. If blocked, hold dependent work. Stop only after delivering the requested result, presenting a genuinely unresolved choice or reporting a blocker. Skip this loop on triggered runs, quick individual lookups and standalone questions.
-
-Create or reuse a private workspace directory `D` for this campaign outside the published site. Set `S` to this skill directory. Call [next_step.py](scripts/next_step.py) with **one exact milestone** below, without flags. Read the task keys it returns before marking anything complete. For example, once both the copy and the request to create first drafts are confirmed:
-
-```bash
-python3 "$S/scripts/next_step.py" "$D" drafts-approved
-```
-
-- Use the latest confirmed milestone. For example, `drafts-approved` includes `drafts-ready` so workflow setup, page sync and review happen in this turn after verifying the drafts. Skip settled choices. Use `approach-chosen` when both timing and angle are known. Pass only the listed keys, never contact data.
-- After interruption, omit the milestone to read `people-progress.json`. Reconcile with chat, the current page and live results. If missing, reconstruct from that evidence and run the current milestone. Use a fresh folder for each new batch, changed plan or separate refresh.
-- Current limits and pauses override old tasks. Neither a checkpoint nor “continue” grants permission. If the helper is unavailable, follow the table directly.
-- **Read before writing.** On setup or recovery, make a separate read-only call for the relevant drafts, workflow and triggers. Wait for its result. Never batch a lookup with a write that depends on it. If a prior write is uncertain, hold that operation until verified.
-
-| Evidence | Milestone and work due |
-| --- | --- |
-| New search | `brief` → [source](#how-to-work) → `selected` → [check contacts](#contacts) → `contacts-checked` → [prepare the list](#deliver). Continue below. |
-| No matches, explicit limits, or no direct route | `no-matches` → suggest a search adjustment. `limited` → honor a list, research or preview-only request or opt-out. `indirect-only` → include ready-to-forward text in this reply, no direct enrollment. |
-| List ready | `list-ready` → [propose](scenarios/outreach-drafting.md#what-to-do-with-the-list) specific recipients, why, an ask and concrete follow-up days alongside the list. Frame an unstated goal conditionally. |
-| Timing settled, approach still open | `timing-chosen` → [show first-email strategies with previews](scenarios/outreach-drafting.md#offer-a-strategy-in-chat) now. |
-| Approach selected or copy supplied | `approach-chosen` → [preview personalized copy](scenarios/outreach-drafting.md#turn-the-chosen-approach-into-a-plan) for every agreed step. Request outstanding approval. |
-| Copy confirmed | `copy-approved` → check draft permission. `drafts-approved` → resolve the sender and [prepare only first drafts](scenarios/outreach-drafting.md#prepare-only-the-requested-drafts). Never send. |
-| Drafts verified, even just one | `drafts-ready` → keep agreed follow-ups. [Save or reuse the workflow](references/outreach-workflow.md#save-the-workflow) if applicable, update the page and include the separate activation question with the review link. |
-| Tracking only | `tracking-requested` → prepare tracking and ask for activation without writing drafts. |
-| Checks authorized | `checks-approved` → [inspect each trigger](references/outreach-workflow.md#enable-checks) first. After readback, complete missing approved checks, verify and sync now. Reuse an active timer. |
-| Manual refresh or first check | `refresh-requested` → [check actual sends and replies](references/outreach-workflow.md#one-check) and update the same page. Report verified state. A confirmed send supersedes “draft”. A confirmed human reply ends follow-up for that person. |
-| Any uncertain write | `uncertain` takes priority. Read back before retrying. If unresolved, hold that write and explain the gap. |
-
-A side request changes only its own scope. Deliver the export or acknowledge the search preference, then **include the outstanding result in the same reply**. Declining recurring search leaves the invitation open. With timing settled, show first-email options. With the approach selected, include every agreed email preview. With checks approved, recover missing checks and update the page. Never infer a new authorization from a side request.
 
 ## Clarify only when key info is missing
 
@@ -107,7 +76,7 @@ Pick two routes that are likely to reach different people, and adapt them to the
 2. **Search and skim.** Work through each direction with the matching tool below. Skim titles, links and snippets first, and open full pages only for promising results.
 3. **Confirm and record.** Count a person only when public evidence shows each hard requirement is met, including requirements about their organization, such as which processes its systems cover; the person's own profile counts when it describes those systems or processes in their current role. A title, keyword or project announcement alone is not enough. Keep the link, a short quote, and the profile facts from the same page. Write each confirmed person to `people.md` as soon as you have them, and anyone with a requirement still unconfirmed as a lead with what is missing.
 4. **Keep going.** Use what you learn, such as co-authors, teammates and related organizations, to open new directions. Paid search tools bill per returned record or per page, so request about 10 records first where a limit is exposed and page further only while the results stay relevant. Continue until every direction is covered or new searches mostly return people already in `people.md`, within the user's count, time and cost limits.
-5. **Hand off to [Contacts](#contacts).** Keep every confirmed person in `people.md` unless the user set a count. Continue through [delivery and the next decision](#shortlist-and-outreach-checklist).
+5. **Hand off to [Contacts](#contacts).** Keep every confirmed person in `people.md` unless the user set a count, then continue to [Deliver](#deliver).
 
 ## Tools
 
@@ -142,15 +111,5 @@ Delivering an email is best-effort: by default, try to find a verified professio
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
 - When working on your own, follow Contacts on `people.md` before delivering. Use this skill’s `scripts/` folder or download the scripts as in Team search step 1. Then check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
 - Once the shortlist is settled, include a private, read-only [People artifact](references/people-artifact.md) with the list, before any outreach options. Use the same people and evidence. Skip it for a quick individual lookup or when the user specifies a different format only. If rendering is unavailable, deliver the results anyway.
-- Before returning the page or attachment, [check the next step](#shortlist-and-outreach-checklist). Include the concrete proposal and timing choice, strategy previews or personalized copy already due. Skip generic menus. If no one qualifies, explain the gap and suggest a specific search adjustment.
+- Alongside the delivered shortlist, follow [outreach drafting](scenarios/outreach-drafting.md#what-to-do-with-the-list) to propose next steps (or honor list-only, research-only or opt-out limits). Skip generic menus. If no one qualifies, explain the gap and suggest a specific search adjustment. Once the user moves into multi-turn outreach, draft review or follow-up monitoring, track handoffs with the [outreach checklist](references/outreach-checklist.md).
 - Keep [saving to Google Sheets or CSV](references/save-results.md) and [continuous search](references/continuous-search.md#offer-once) independent. Mention them briefly when useful. Only start either on request.
-
-## Finish the turn
-
-**Run the progress check again before replying.** Mark only the items verified or confirmed out of scope. For example, after saving the workflow and verifying the page:
-
-```bash
-python3 "$S/scripts/next_step.py" "$D" drafts-ready --done workflow page
-```
-
-This leaves the activation question and review link due **in the same reply**. For each remaining item, include the deliverable, perform the authorized action now or name the actual blocker. Replace offers to do settled work later with the work itself. Stop at the first open decision. Leave failed operations pending without looping.

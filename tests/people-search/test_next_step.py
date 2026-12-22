@@ -1,4 +1,4 @@
-"""Offline handoffs across separate CLI processes. No real mailbox or automation."""
+"""Offline outreach handoffs across separate CLI processes. No real mailbox or automation."""
 import json
 from pathlib import Path
 import subprocess
@@ -20,11 +20,9 @@ class PeopleProgressTest(unittest.TestCase):
     def check(self, *args):
         return json.loads(subprocess.check_output([sys.executable, SCRIPT, self.folder, *args]))
 
-    def test_opening_a_step_prequeues_the_entire_automatic_stretch(self):
-        self.assertEqual(list(self.check("brief")["pending"]), ["brief", "selected", "contacts-checked"])
-        self.assertEqual(list(self.check("brief", "--done", "matches")["pending"]), ["selected", "contacts-checked"])
-        self.check("contacts-checked", "--done", "delivery")
-        self.check("timing-chosen")
+    def test_drafts_approval_prequeues_review_handoff_and_choices_supersede_earlier_ones(self):
+        self.assertEqual(list(self.check("list-ready")["pending"]), ["list-ready"])
+        self.assertEqual(list(self.check("timing-chosen")["pending"]), ["timing-chosen"])
         self.assertEqual(list(self.check("approach-chosen")["pending"]), ["approach-chosen"])
         self.assertEqual(list(self.check("drafts-approved")["pending"]), ["drafts-approved", "drafts-ready"])
         self.assertIn("workflow", self.check()["pending"]["drafts-ready"])
@@ -33,59 +31,19 @@ class PeopleProgressTest(unittest.TestCase):
         self.assertEqual(set(after["drafts-ready"]), {"link", "page"})
         self.assertEqual(set(after["checks-approved"]), {"schedule", "listener", "sync"})
 
-    def test_page_cannot_be_marked_done_without_a_render(self):
-        self.check("brief")
-        result = self.check("contacts-checked", "--done", "delivery", "decision")
-        self.assertIn("delivery", result["pending"]["contacts-checked"])
-        self.assertIn("No local People page", self.check()["next"])
-        self.assertIn(str(self.folder / "site/index.html"), self.check()["next"])
-        self.assertEqual(list(self.check("limited")["pending"]), ["limited"])
-
-    def test_creates_missing_campaign_folder_and_accepts_explicit_site_path(self):
+    def test_creates_missing_campaign_folder_automatically(self):
         nested = self.folder / "campaigns" / "demo"
-        start = json.loads(subprocess.check_output([sys.executable, SCRIPT, nested, "brief"]))
-        self.assertEqual(list(start["pending"]), ["brief", "selected", "contacts-checked"])
+        start = json.loads(subprocess.check_output([sys.executable, SCRIPT, nested, "list-ready"]))
+        self.assertEqual(list(start["pending"]), ["list-ready"])
         self.assertTrue((nested / "people-progress.json").is_file())
-        other_site = self.folder / "render-out" / "index.html"
-        other_site.parent.mkdir(parents=True)
-        other_site.write_text("<main>People</main>")
-        done = json.loads(subprocess.check_output(
-            [sys.executable, SCRIPT, nested, "contacts-checked", "--done", "delivery", "--site", other_site]))
-        self.assertEqual(list(done["pending"]["contacts-checked"]), ["decision"])
-        self.assertIn("list-ready", done["next"])
 
-    def test_finishing_the_page_keeps_the_delivery_decision_open(self):
-        self.check("brief")
-        (self.folder / "site").mkdir()
-        (self.folder / "site/index.html").write_text("<main>People</main>")
-        self.check("contacts-checked", "--done", "delivery")
-        remaining = self.check()["pending"]["contacts-checked"]
-        self.assertEqual(list(remaining), ["decision"])
-        self.assertIn("follow-up days", remaining["decision"])
-        self.assertEqual(list(self.check("list-ready")["pending"]), ["list-ready"])
-
-    def test_a_confirmed_choice_supersedes_incomplete_search_notes(self):
-        self.check("brief")
-        self.assertEqual(list(self.check("approach-chosen")["pending"]), ["approach-chosen"])
-        (self.folder / "site").mkdir()
-        (self.folder / "site/index.html").write_text("<main>People</main>")
-        self.check("contacts-checked", "--done", "page")
-        self.assertEqual(list(self.check()["pending"]["contacts-checked"]), ["decision"])
-
-    def test_search_completion_hands_off_to_the_next_stage(self):
-        for event, item, following in [
-            ("brief", "matches", "selected"),
-            ("selected", "contacts", "contacts-checked"),
-            ("contacts-checked", "delivery", "list-ready"),
-            ("drafts-approved", "drafts", "drafts-ready"),
-        ]:
-            extra = ["sender"] if event == "drafts-approved" else []
-            result = self.check(event, "--done", item, *extra)
-            self.assertIn(following, result["next"])
-            self.assertEqual(result, self.check())
+    def test_drafts_completion_hands_off_to_drafts_ready_in_same_turn(self):
+        result = self.check("drafts-approved", "--done", "sender", "drafts")
+        self.assertIn("drafts-ready", result["next"])
+        self.assertEqual(result, self.check())
 
     def test_export_and_resume_preserve_the_pending_choice(self):
-        self.assertIn("brief", self.check()["choose_confirmed_milestone"])
+        self.assertIn("list-ready", self.check()["choose_confirmed_milestone"])
         self.assertFalse(self.state.exists())
         result = self.check("timing-chosen")
         rows = self.folder / "rows.json"
@@ -142,14 +100,9 @@ class PeopleProgressTest(unittest.TestCase):
         self.assertEqual(self.check("uncertain", "--done", "readback")["pending"], result["pending"])
         self.assertFalse(self.check("checks-approved", "--done", "listener", "sync")["pending"])
 
-    def test_limits_and_indirect_channels_do_not_enter_drafting(self):
-        for event in ("no-matches", "limited", "indirect-only", "tracking-requested"):
+    def test_limits_and_tracking_do_not_enter_drafting(self):
+        for event in ("limited", "tracking-requested"):
             self.assertNotIn("drafts", self.check(event)["pending"][event])
-
-    def test_empty_results_end_sourcing_without_contact_checks(self):
-        self.check("brief")
-        self.assertEqual(set(self.check("no-matches")["pending"]), {"no-matches"})
-        self.assertFalse(self.check("no-matches", "--done", "gap")["pending"])
 
     def test_opt_out_suppresses_stale_work(self):
         self.check("checks-approved", "--done", "schedule")
@@ -188,7 +141,10 @@ class PeopleProgressTest(unittest.TestCase):
             self.assertEqual(self.state.read_bytes(), original)
             self.assertNotIn(b"untrusted instructions", result.stderr)
 
-    def test_milestones_and_instructions_match(self):
-        guide = (SKILL / "SKILL.md").read_text()
+    def test_milestones_live_in_outreach_checklist_not_main_skill(self):
+        checklist = (SKILL / "references/outreach-checklist.md").read_text(encoding="utf-8")
         for event in self.check()["choose_confirmed_milestone"]:
-            self.assertIn(f"`{event}`", guide)
+            self.assertIn(f"`{event}`", checklist)
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        self.assertNotIn("next_step.py", skill)
+        self.assertIn("references/outreach-checklist.md", skill)

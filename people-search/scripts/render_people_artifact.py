@@ -208,8 +208,9 @@ def handoff(data, refresh):
     if not data["people"]:
         return "Report the gap and a specific search adjustment."
     if any(p["emailStatus"] == "verified" and p.get("status", "Ready") == "Ready" for p in data["people"]):
-        return ("Interactive shortlist: after page verification, run next_step.py. Unless limited, include recipients, "
-                "reasons, an ask and specific follow-up days now. If timing is settled, show first-email previews.")
+        return ("Interactive shortlist: after page verification, include recipients, reasons, an ask and specific "
+                "follow-up days now (unless limited). If timing is settled, show first-email previews. Track multi-turn "
+                "outreach handoffs with next_step.py once outreach begins.")
     return ("Interactive shortlist: check scope and holds. For indirect contacts only, name the intermediary "
             "and include a specific forwarding request now unless limited. No direct enrollment.")
 
