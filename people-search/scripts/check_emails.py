@@ -7,7 +7,8 @@ Each domain is looked up once in DNS. It fails when it does not exist (NXDOMAIN)
 publishes a null MX (RFC 7505), or when it has neither MX nor address records. A DNS
 timeout or server failure leaves the address in place as `unchecked`. DNS only shows that
 a domain can receive mail, so each address whose domain passed is then checked with Okou's
-`email_verify` tool and fails when the tool reports the mailbox invalid. A check that a
+`email_verify` tool. A completed accept_all or unknown can use one paid `email_recheck`
+when available. Only a conclusive valid or invalid result replaces it. A check that a
 slow mail server keeps running is read again for up to WAIT seconds, then kept, as is an
 address whose call fails. The mailbox check is skipped when the tool is not enabled for
 this run, and an identical call in the same run reuses its saved answer, so a rerun is not
@@ -21,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 EMAIL = re.compile(r"(?<![\w.+/-])[\w.+-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![\w-])", re.ASCII)
 NOTE = {"no_domain": "{} does not exist", "no_mail": "{} does not accept mail", "no_mailbox": "the mailbox at {} cannot receive mail"}
 TIMEOUT = 3
-TOOL, READER = "email_verify", "company_contact_get"
+TOOL, RECHECK, READER = "email_verify", "email_recheck", "company_contact_get"
 STATUSES = {"valid", "invalid", "accept_all", "webmail", "disposable", "unknown"}  # only `invalid` removes an address
 WAIT = 90
 
@@ -122,7 +123,7 @@ def call(tool, payload, *flags):
         return None
 
 
-def status_in(answer, address=None):
+def status_in(answer, address=None, *, recheck=False):
     """Read the mailbox verdict only from a successful verification job."""
     if not isinstance(answer, dict) or answer.get("status") != "done": return None
     try:
@@ -130,6 +131,12 @@ def status_in(answer, address=None):
         body = result["body"]
         if not 200 <= result["status"] < 300 or body["status"] != "COMPLETED": return None
         if not 200 <= body.get("providerResponse", {}).get("httpStatus", 200) < 300: return None
+        if recheck:
+            output = body["output"]
+            # A verification result may omit the original input.
+            if output.get("input", {}).get("email", address).lower() != address.lower(): return None
+            status = output["email_status"]
+            return status if status in ("valid", "invalid") else None
         data = body["output"]["data"]
         if address and data.get("email", address).lower() != address.lower(): return None
         status = (data.get("status") or data["verification"]["status"]).lower()
@@ -142,27 +149,39 @@ def running(answer):
     return isinstance(answer, dict) and answer.get("status") == "submitted" and "jobId" in answer
 
 
+def verify(tool, payloads):
+    """Submit once per address and poll only the corresponding saved job."""
+    ends = time.monotonic() + WAIT
+    with ThreadPoolExecutor(4) as pool:
+        answers = dict(zip(payloads, pool.map(lambda payload: call(tool, payload), payloads.values())))
+        while (slow := [a for a in payloads if running(answers[a])]) and time.monotonic() < ends:
+            time.sleep(10)
+            jobs = [answers[a]["jobId"] for a in slow]
+            reads = pool.map(lambda job: call(READER, {"jobId": job}, "--refresh"), jobs)
+            for address, job, answer in zip(slow, jobs, reads):
+                answers[address] = answer if isinstance(answer, dict) and answer.get("jobId") == job else None
+    return {a: status_in(v, a, recheck=tool == RECHECK) for a, v in answers.items()}
+
+
 def mailboxes(checked):
-    """Mark each address whose domain passed as no_mailbox when email_verify reports it invalid; return a summary line."""
+    """Keep the first verdict unless a single follow-up settles an uncertain mailbox."""
     todo = sorted({a.lower() for a, (_, v) in checked.items() if v == "ok"})
     if not todo: return "no address to check"
     if okou("data", "describe", TOOL) is None: return f"skipped: {TOOL} is unavailable"
-    ends = time.monotonic() + WAIT
-    with ThreadPoolExecutor(4) as pool:
-        # a failed call, such as for an address the tool rejects, leaves only that address without a verdict
-        answers = dict(zip(todo, pool.map(lambda a: call(TOOL, {"email": a}), todo)))
-        # a slow mail server keeps its check running; read the job again (refreshed, not the saved pending answer)
-        while (slow := [a for a in todo if running(answers[a])]) and time.monotonic() < ends:
-            time.sleep(10)
-            jobs = [answers[a]["jobId"] for a in slow]
-            answers.update(zip(slow, pool.map(lambda job: call(READER, {"jobId": job}, "--refresh"), jobs)))
-    found = {a: status_in(v, a) for a, v in answers.items()}
+    found = verify(TOOL, {a: {"email": a} for a in todo})
+    unsure = {a: {"email": a, "previousStatus": status} for a, status in found.items()
+              if status in ("accept_all", "unknown")}
+    summary = f"{TOOL}: {len(todo)} checked"
+    if unsure and okou("data", "describe", RECHECK) is not None:
+        second = verify(RECHECK, unsure)
+        found.update({a: status for a, status in second.items() if status})
+        summary += f", {len(second)} rechecked"
     for address, (domain, verdict) in checked.items():
         if verdict == "ok":
             status = found[address.lower()]
             checked[address] = (domain, "no_mailbox" if status == "invalid" else status or "unchecked")
-    unsure = sum(s in (None, "unknown") for s in found.values())
-    return f"{TOOL}: {len(todo)} checked" + (f", {unsure} without a verdict and kept" if unsure else "")
+    missing = sum(s in (None, "unknown") for s in found.values())
+    return summary + (f", {missing} without a verdict and kept" if missing else "")
 
 
 def report(checked, mailbox, fixed):
