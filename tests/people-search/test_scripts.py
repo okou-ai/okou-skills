@@ -204,6 +204,17 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("2 without a written profile", summary)
         self.assertIn("Expert 1", body)
         self.assertIn("Expert 2", body)
+        self.assertIn("check_emails.py and work_emails.py", summary)
+        self.assertNotIn("work_emails.py", body)
+
+    def test_coordinator_runs_best_effort_email_waterfall_once(self):
+        prompt = self.tick["PROFILER"].format(k=1, r="task")
+        self.assertIn("leave `check_emails.py` and `work_emails.py` to the coordinator", prompt)
+        self.assertNotIn("Run `python3", prompt)
+        instructions = (ROOT / "SKILL.md").read_text()
+        self.assertIn("best-effort", instructions)
+        self.assertIn("work_emails.py selected.json checks.json", instructions)
+        self.assertNotIn("When work email is requested", instructions)
 
     @mock.patch.object(check_emails, "ask", fake_ask)
     def test_final_list_drops_an_email_whose_domain_is_gone(self):

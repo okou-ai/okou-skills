@@ -6,7 +6,7 @@ description: >-
 
 # People Search
 
-Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence for each person, and add the profile details and public contacts the user needs to compare and reach them.
+Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence, useful profile details, and public contacts. Delivering an email is best-effort: by default, try to find a verified professional email for each selected person via the [work email waterfall](references/tool-evidence.md#work-email-waterfall), and keep qualified people even when no email is found.
 
 ## Clarify before searching
 
@@ -47,8 +47,8 @@ You coordinate. A script makes every handoff through files in a task folder, so 
 
    Save the user's request verbatim to `$D/request.md`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
 2. Choose two complementary starting routes with the route guide below and write them to `$D/routes.md` as two lines: `Finder 1: <route>` and `Finder 2: <route>`. Make each route concrete for this request: name the platforms, kinds of organizations, records or publications, languages and regions to start from.
-3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. Until you have delivered, do not search, read pages, agent output or the files in `$D`, edit them, or message the agents.
-4. Reply with the count and the table exactly as the script printed them, add one or two lines on coverage, and attach `$D/people-final.md` unchanged; it holds the numbered entries in the same order. If the user asked for a number, reply with that many rows from the top of the table and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone. End with the offer to manage the list from [Deliver](#deliver).
+3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. While the script runs, leave the task files, search and agents alone. After `DONE`, run [Contacts](#contacts) once on `$D/people-final.md` (including entries filled from finder records) and update only the contact lines and table cells.
+4. Reply with the count and updated table, add one or two lines on coverage, and attach `$D/people-final.md`; it holds the numbered entries in the same order. If the user asked for a number, reply with that many rows from the top of the table and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone. End with the offer to manage the list from [Deliver](#deliver).
 
 After the delivery, answer questions about the delivered people directly. For more people, choose how to run again; if using Team search, start a new folder with `exclude.md`.
 
@@ -91,11 +91,11 @@ Research the profile details that matter for this request and this person instea
 
 ## Contacts
 
-For each confirmed person, follow the requested channel across sources until it is supported or the options run out. Start with published professional contacts on current personal or employer pages, papers or platform bios. Link the source and label shared, press and agency channels as indirect. Never guess an address or seek private phones or personal email. Keep the person even when no contact is found.
+Delivering an email is best-effort: by default, try to find a verified professional email for each confirmed person, and keep the person even when none is found. Start with published professional contacts on current personal or employer pages, papers or platform bios. Link the source and label shared, press and agency channels as indirect (a verified official agency or booking email for this person is fine unless the user asks for a direct address). Never guess an address or seek private phones or personal email.
 
-1. Check published addresses once per batch with `python3 check_emails.py people.md --fix > checks.json` (use the scripts folder and actual profile file). Review `statuses`. Only `valid` for the right person at their current employer settles a work email. A receiving domain, `accept_all`, `unknown` or an unchecked address is unverified. The script removes invalid addresses.
-2. When work email is requested or needed for outreach, use the [work email waterfall](references/tool-evidence.md#work-email-waterfall) for every selected person with a confirmed public name and current employer domain, within the user's budget. Run `python3 work_emails.py selected.json checks.json` once for your batch. Reuse verified results. Never upload private lists, messages or notes.
-3. Update each contact line with its verified address and source after checking identity and current role. Keep unverified public addresses clearly labeled and separate from usable recipients. For unresolved people, look for another published channel such as a booking form or business phone. State remaining gaps. Actual outreach requires separate user authorization.
+1. Check published addresses once per batch with `python3 check_emails.py people.md --fix > checks.json` (use the scripts folder and actual profile file). Review `statuses`. Only `valid` for the right person at their current employer settles a direct work email (or a `valid` official agency/booking email when that is their designated contact). A receiving domain, `accept_all`, `unknown` or an unchecked address is unverified. The script removes invalid addresses.
+2. For each selected person still missing a verified email who has a confirmed public name and current employer domain (within the user's budget and unless the user opted out of email lookup), run the [work email waterfall](references/tool-evidence.md#work-email-waterfall) once with `python3 work_emails.py selected.json checks.json`. Reuse verified results. Never upload private lists, messages or notes.
+3. Update each contact line with the best verified address and source after checking identity and current role. Keep unverified public addresses clearly labeled and separate from usable recipients. For unresolved people, include another published channel (such as a booking form, LinkedIn profile or business phone) when available and note what is missing. Actual outreach requires separate user authorization.
 
 ## Deliver
 

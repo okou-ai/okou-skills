@@ -26,7 +26,7 @@ General social-data search example: `{"platform":"xiaohongshu","operation":"sear
 
 ## Work email waterfall
 
-Run this only for selected, confirmed people whose work email matters to the request. Prepare a local `selected.json` with public full name, confirmed current employer domain, any published work addresses for that person from `checks.json`, and optional public `linkedinUrl` (`https://www.linkedin.com/in/...`) when already known from public sources. Use an empty list for a missing address. Resolve namesakes first. Skip ambiguous matches and unconfirmed domains.
+Run this by default for selected, confirmed people still missing a verified email (skip anyone who already has a verified direct email, or a verified official agency/booking email unless the user asked for a direct address). Prepare a local `selected.json` with public full name, confirmed current employer domain, any published work addresses for that person from `checks.json`, and optional public `linkedinUrl` (`https://www.linkedin.com/in/...`) when already known from public sources. Use an empty list for a missing address. Resolve namesakes first. Skip ambiguous matches and unconfirmed domains.
 
 ```json
 [{"name":"Alex Chen","domain":"example.org","emails":["alex@example.org"],"linkedinUrl":"https://www.linkedin.com/in/alex-chen"},
