@@ -31,3 +31,5 @@ class ShortlistFormTest(unittest.TestCase):
         self.assertIn("no `okou chat form`", skill)
         self.assertNotIn("next_step.py", skill)
         self.assertNotIn("outreach-checklist.md", skill)
+        self.assertIn("https://raw.githubusercontent.com/okou-ai/okou-skills/main/people-outreach/SKILL.md", skill)
+        self.assertIn("expanding an earlier lookup", skill)
