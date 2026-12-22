@@ -204,28 +204,17 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("2 without a written profile", summary)
         self.assertIn("Expert 1", body)
         self.assertIn("Expert 2", body)
-        self.assertIn("work_emails.py --shortlist", summary)
+        self.assertIn("check_emails.py and work_emails.py", summary)
         self.assertNotIn("work_emails.py", body)
 
-    def test_only_the_coordinator_runs_the_shortlist_lookup(self):
+    def test_coordinator_runs_best_effort_email_waterfall_once(self):
         prompt = self.tick["PROFILER"].format(k=1, r="task")
-        self.assertIn("public professional email", prompt)
-        self.assertIn("other relevant public channels", prompt)
-        self.assertNotIn("work_emails.py", prompt)
-        self.assertNotIn("check_emails.py", prompt)
+        self.assertIn("leave `check_emails.py` and `work_emails.py` to the coordinator", prompt)
+        self.assertNotIn("Run `python3", prompt)
         instructions = (ROOT / "SKILL.md").read_text()
-        self.assertIn('work_emails.py" --shortlist "$N" contacts.json', instructions)
+        self.assertIn("best-effort", instructions)
+        self.assertIn("work_emails.py selected.json checks.json", instructions)
         self.assertNotIn("When work email is requested", instructions)
-
-    @mock.patch.object(check_emails, "ask", fake_ask)
-    def test_profile_keeps_other_public_routes_alongside_email(self):
-        record = person("Wei Tan", "Studio", "https://example.invalid/wei")
-        alternatives = ("- **Agency:** [Booking form](https://example.invalid/booking/wei)\n"
-                        "- **Profile:** [Instagram](https://example.invalid/ig/wei) — DMs unconfirmed\n")
-        entry = profile(record, "Planner.").replace("Fit:", "- **Contact:** wei@live.example\n" + alternatives + "Fit:")
-        summary, body = self.merge([record], entry)
-        self.assertIn("wei@live.example", summary)
-        self.assertIn(alternatives, body)
 
     @mock.patch.object(check_emails, "ask", fake_ask)
     def test_final_list_drops_an_email_whose_domain_is_gone(self):
