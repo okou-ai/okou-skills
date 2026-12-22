@@ -172,33 +172,6 @@ def refresh(data, changes):
     return report
 
 
-def check_contacts(people, reports):
-    """Check this delivery against local lookup results without embedding the reports."""
-    require(isinstance(people, list) and isinstance(reports, list) and len(people) == len(reports),
-            "Supply one email outcome per selected person.")
-    for row, report in zip(people, reports):
-        require(isinstance(row, dict) and isinstance(report, dict) and text(report.get("outcome"))
-                and text(row.get("id")) and row["id"] == report.get("id"),
-                "Email report IDs must match the selection in order.")
-        indirect_map = report.get("indirect", {})
-        direct_map = report.get("direct", {})
-        require(isinstance(row.get("email", ""), str) and isinstance(report.get("email", ""), str)
-                and isinstance(indirect_map, dict) and isinstance(direct_map, dict)
-                and all(isinstance(k, str) for k in indirect_map)
-                and all(isinstance(k, str) for k in direct_map),
-                "Invalid email or lookup report.")
-        indirect = {k.strip().casefold() for k in indirect_map}
-        direct = {k.strip().casefold(): v for k, v in direct_map.items()}
-        email = row.get("email", "").strip().casefold()
-        require(not email or email not in indirect,
-                f"{row['id']} has an indirect address. Put it in fields.")
-        require(direct.get(email) not in ("invalid", "no_domain", "no_mail", "mismatch"),
-                f"{row['id']} has an invalid or mismatched address.")
-        if row.get("emailStatus") == "verified":
-            require(email and email == report.get("email", "").strip().casefold(),
-                    f"{row['id']} needs a matching direct email result.")
-
-
 def handoff(data, refresh):
     if refresh:
         return "Verify changes and return to the current search. Do not enroll additions."
@@ -219,18 +192,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data", type=Path, help="UTF-8 people.json or changes.json for a refresh")
     parser.add_argument("--refresh-from", type=Path, help="Apply research changes to a cloned People page")
-    parser.add_argument("--email-report", type=Path, help="Check new rows against a local contact report without making network requests")
     parser.add_argument("--out", type=Path, required=True, help="Output HTML file in a dedicated site folder")
     args = parser.parse_args()
     try:
         source = args.refresh_from or TEMPLATE
-        require(args.out.resolve() not in (TEMPLATE.resolve(), source.resolve(), args.data.resolve())
-                and (not args.email_report or args.out.resolve() != args.email_report.resolve()), "Choose a separate output file.")
+        require(args.out.resolve() not in (TEMPLATE.resolve(), source.resolve(), args.data.resolve()),
+                "Choose a separate output file.")
         request = json.loads(args.data.read_text(encoding="utf-8-sig"))
-        if args.email_report:
-            require(isinstance(request, dict), "Expected a People page or changes.")
-            check_contacts(request.get("add" if args.refresh_from else "people", []),
-                           json.loads(args.email_report.read_text(encoding="utf-8-sig")))
         html = source.read_text(encoding="utf-8")
         require(html.count(BLOCK) == 1, "Expected one People data block.")
         start = html.index(BLOCK) + len(BLOCK)

@@ -8,7 +8,7 @@ When finding new matches over time would be useful, mention it once in a sentenc
 
 Only discuss frequency when the user asks to keep searching. “Find ten more” is one search. For “every Monday”, go directly to [Save and confirm](#save-and-confirm). Honor stated days, times and time zones. Propose a missing day or time in the activation confirmation.
 
-If the user wants recurring search but has not specified a frequency, offer daily or Monday searches at 7:00 AM in their time zone or a custom schedule. State the time zone. In Web, read `okou chat form --help` and adapt this separate search form to the user's language. Leave it unselected.
+If the user wants recurring search but has not specified a frequency, offer daily or Monday searches at 7:00 AM in their time zone or a custom schedule. State the time zone. In Web, read `okou chat form --help`; as an intentional exception to the general multi-question form guideline, adapt this separate single-field form to the user's language for a one-click choice and leave it unselected.
 
 ```json
 {

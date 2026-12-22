@@ -77,50 +77,6 @@ class PeopleArtifactTest(unittest.TestCase):
                 self.assertNotEqual(self.render().returncode, 0)
                 self.assertFalse(self.output.exists())
 
-    def test_new_shortlist_checks_coverage_and_rejects_indirect_recipients(self):
-        report = self.source.with_name("emails.json")
-        first = {"id": "a", "outcome": "final", "email": "alex@example.org",
-                 "indirect": {"Manager@Example.org": "valid"},
-                 "direct": {"Bad@Example.org": "invalid"}}
-        second = {"id": "b", "outcome": "missing_domain"}
-        alex = {"id": "a", "name": "Alex", "emailStatus": "verified", "email": first["email"], "status": "Ready"}
-        self.data["people"] = [alex, {"id": "b", "name": "Bo"}]
-        for results in ([first], [second, first], [first, {"id": "b"}]):
-            report.write_text(json.dumps(results))
-            self.assertNotEqual(self.render("--email-report", report).returncode, 0)
-        report.write_text(json.dumps([first, second]))
-        for wrong in ("manager@example.org", "MANAGER@example.org", "bad@example.org", "somebody@example.org"):
-            alex["email"] = wrong
-            self.assertNotEqual(self.render("--email-report", report).returncode, 0)
-        alex["email"] = "bad@example.org"
-        alex["emailStatus"] = "unverified"
-        alex["status"] = "On hold"
-        self.assertNotEqual(self.render("--email-report", report).returncode, 0)
-        self.assertFalse(self.output.exists())
-        alex["email"] = first["email"]
-        alex["emailStatus"] = "verified"
-        alex["status"] = "Ready"
-        result = self.render("--email-report", report)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(json.loads(result.stdout)["verified"], 1)
-        self.assertNotIn("Manager@Example.org", self.output.read_text())
-
-    def test_refresh_checks_only_the_added_people_and_keeps_them_on_hold(self):
-        self.data["people"] = [{"id": "old", "name": "Original"}]
-        current = self.source.with_name("current.html")
-        current.write_text(self.current_page())
-        report = self.source.with_name("emails.json")
-        self.data = {"add": [{"id": "new", "name": "New", "evidence": "Talk",
-                              "links": [{"url": "https://example.org/talk"}],
-                              "email": "new@example.org", "emailStatus": "verified"}]}
-        report.write_text(json.dumps([{"id": "new", "outcome": "no_linkedin"}]))
-        self.assertNotEqual(self.render("--refresh-from", current, "--email-report", report).returncode, 0)
-        report.write_text(json.dumps([{"id": "new", "outcome": "batch", "email": "new@example.org"}]))
-        result = self.render("--refresh-from", current, "--email-report", report)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(json.loads(result.stdout)["added"], ["new"])
-        self.assertEqual(json.loads(DATA.search(self.output.read_text())[1])["people"][-1]["status"], "On hold")
-
     def current_page(self):
         result = self.render()
         self.assertEqual(result.returncode, 0, result.stderr)
