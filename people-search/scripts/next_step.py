@@ -88,8 +88,9 @@ HANDOFF = {
 }
 
 
-def checkpoint(folder, event=None, done=()):
+def checkpoint(folder, event=None, done=(), site=None):
     path = folder / "people-progress.json"
+    site_file = site or (folder / "site/index.html")
     state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"current": None, "work": {}}
     work = state["work"]
     if not isinstance(work, dict) or (work and state["current"] not in work) or any(
@@ -102,12 +103,13 @@ def checkpoint(folder, event=None, done=()):
         if event == "contacts-checked":
             # Use the same page key as the other stages. It never resolves the decision.
             done = {"delivery" if key == "page" else key for key in done}
-            if not (folder / "site/index.html").is_file():
+            if not site_file.is_file():
                 done.discard("delivery")
         if set(done) - TASKS[event].keys():
             raise ValueError(f"Nothing changed. Run {event} without flags first. Available tasks: {json.dumps(TASKS[event])}")
         open_milestone(work, event)
         work[event] = [key for key in work.get(event, TASKS[event]) if key not in done]
+        folder.mkdir(parents=True, exist_ok=True)
         with NamedTemporaryFile(mode="w", dir=folder, delete=False) as f:
             json.dump({"current": event, "work": work}, f)
         Path(f.name).replace(path)
@@ -133,8 +135,9 @@ def checkpoint(folder, event=None, done=()):
         result["next"] = ("Read-only first. Inspect the workflow, existing triggers and approved mailbox. "
                           "Wait for results. Reuse existing drafts, workflow and triggers without recreating them. "
                           "Add only missing approved checks, then read back both states before syncing the page.")
-    elif current == "contacts-checked" and "delivery" in work[current] and not (folder / "site/index.html").is_file():
-        result["next"] = ("No local People page yet. Render and verify it, then include its link with the list now. "
+    elif current == "contacts-checked" and "delivery" in work[current] and not site_file.is_file():
+        result["next"] = (f"No local People page yet at {site_file}. Render and verify it (or pass --site <path> "
+                          "if rendered elsewhere), then include its link with the list now. "
                           "For an existing verified page, an unavailable renderer or a format limit, continue directly "
                           "to list-ready, indirect-only or limited as appropriate.")
     elif current == "contacts-checked" and "decision" in work[current] and "delivery" not in work[current]:
@@ -149,15 +152,16 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path, help="Private campaign folder outside the site")
     parser.add_argument("event", nargs="?", choices=TASKS)
     parser.add_argument("--done", nargs="*", help="Verified task keys. Omit keys to inspect without checking off work.")
+    parser.add_argument("--site", type=Path, help="Rendered People page HTML path when outside <folder>/site/index.html")
     args = parser.parse_args()
     try:
         if args.done == []:
             # A missing key cannot certify the milestone or change the stored plan.
-            result = checkpoint(args.folder)
+            result = checkpoint(args.folder, site=args.site)
             if args.event:
                 result["choose_verified_keys"] = list(TASKS[args.event])
         else:
-            result = checkpoint(args.folder, args.event, args.done or ())
+            result = checkpoint(args.folder, args.event, args.done or (), site=args.site)
         print(json.dumps(result))
     except (KeyError, TypeError, OSError, ValueError) as exc:
         parser.error(str(exc))

@@ -38,7 +38,21 @@ class PeopleProgressTest(unittest.TestCase):
         result = self.check("contacts-checked", "--done", "delivery", "decision")
         self.assertIn("delivery", result["pending"]["contacts-checked"])
         self.assertIn("No local People page", self.check()["next"])
+        self.assertIn(str(self.folder / "site/index.html"), self.check()["next"])
         self.assertEqual(list(self.check("limited")["pending"]), ["limited"])
+
+    def test_creates_missing_campaign_folder_and_accepts_explicit_site_path(self):
+        nested = self.folder / "campaigns" / "demo"
+        start = json.loads(subprocess.check_output([sys.executable, SCRIPT, nested, "brief"]))
+        self.assertEqual(list(start["pending"]), ["brief", "selected", "contacts-checked"])
+        self.assertTrue((nested / "people-progress.json").is_file())
+        other_site = self.folder / "render-out" / "index.html"
+        other_site.parent.mkdir(parents=True)
+        other_site.write_text("<main>People</main>")
+        done = json.loads(subprocess.check_output(
+            [sys.executable, SCRIPT, nested, "contacts-checked", "--done", "delivery", "--site", other_site]))
+        self.assertEqual(list(done["pending"]["contacts-checked"]), ["decision"])
+        self.assertIn("list-ready", done["next"])
 
     def test_finishing_the_page_keeps_the_delivery_decision_open(self):
         self.check("brief")

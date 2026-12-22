@@ -74,20 +74,20 @@ Both follow How to work, Tools, Profiles, Contacts and Deliver below.
 
 ## Team search
 
-You coordinate. In this section only, `D` denotes a fresh sourcing folder. Keep campaign progress with the coordinator. A script handles team handoffs through files. Include the user's clarified criteria when writing `request.md`.
+You coordinate. Use a fresh sourcing folder `R` (separate from the campaign progress folder `D`). Keep campaign progress with the coordinator. A script handles team handoffs through files. Include the user's clarified criteria when writing `request.md`.
 
-1. Create the task folder and fetch the files the team uses (if this skill's folder is available locally, copy the same files from it instead):
+1. Create the sourcing folder and fetch the files the team uses (if this skill's folder is available locally, copy the same files from it instead):
 
    ```bash
-   D=/home/user/workspace/people-search/$(date -u +%Y%m%d-%H%M%S); mkdir -p "$D/references"
+   R=/home/user/workspace/people-search/$(date -u +%Y%m%d-%H%M%S); mkdir -p "$R/references"
    B=https://raw.githubusercontent.com/okou-ai/okou-skills/main/people-search
-   for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py scripts/check_emails.py scripts/work_emails.py; do curl -fsSL "$B/$f" -o "$D/${f#scripts/}"; done
+   for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py scripts/check_emails.py scripts/work_emails.py; do curl -fsSL "$B/$f" -o "$R/${f#scripts/}"; done
    ```
 
-   Save the user's request verbatim to `$D/request.md`. For scheduled searches use the saved criteria and this run's limits, then return the checked profiles to [One search run](references/continuous-search.md#one-search-run) instead of sending the full list. For repeat searches list previously delivered and excluded identities in `$D/exclude.md` before starting.
-2. Choose two complementary starting routes with the route guide below and write them to `$D/routes.md` as two lines: `Finder 1: <route>` and `Finder 2: <route>`. Make each route concrete for this request: name the platforms, kinds of organizations, records or publications, languages and regions to start from.
-3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. While the script runs, leave the task files, search and agents alone. After `DONE`, run [Contacts](#contacts) once on `$D/people-final.md` (including entries filled from finder records) and update only the contact lines and table cells.
-4. For interactive delivery, reply with the count, updated table and one or two lines on coverage. Attach the completed `$D/people-final.md`. If the user asked for a number, show that many rows and mention how many more the attachment holds. Keep the finders' decisions, order and evidence. Follow [Deliver](#deliver) for the requested format and next steps.
+   Save the user's request verbatim to `$R/request.md`. For scheduled searches use the saved criteria and this run's limits, then return the checked profiles to [One search run](references/continuous-search.md#one-search-run) instead of sending the full list. For repeat searches list previously delivered and excluded identities in `$R/exclude.md` before starting.
+2. Choose two complementary starting routes with the route guide below and write them to `$R/routes.md` as two lines: `Finder 1: <route>` and `Finder 2: <route>`. Make each route concrete for this request: name the platforms, kinds of organizations, records or publications, languages and regions to start from.
+3. Run `for i in $(seq 1 30); do python3 "$R/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$R/people-final.md`. While the script runs, leave the task files, search and agents alone. After `DONE`, run [Contacts](#contacts) once on `$R/people-final.md` (including entries filled from finder records) and update only the contact lines and table cells.
+4. For interactive delivery, reply with the count, updated table and one or two lines on coverage. Attach the completed `$R/people-final.md`. If the user asked for a number, show that many rows and mention how many more the attachment holds. Keep the finders' decisions, order and evidence. Follow [Deliver](#deliver) for the requested format and next steps.
 
 After the delivery, answer questions about the delivered people directly. For more people, choose how to run again; if using Team search, start a new folder with `exclude.md`.
 

@@ -14,7 +14,7 @@ Start from our blank template and fill it with the people already delivered. Do 
 
 Keep `rows.json` in the active private task folder so the export can report outstanding work. Keep progress data out of the export.
 
-Write a JSON array with one object per delivered person, in delivered order, keyed by the template's column headings. Take the values from the delivered results (in Team search, `$D/people-final.md`) and copy the text as is; for a long list, extract it with a short script rather than retyping it.
+Write a JSON array with one object per delivered person, in delivered order, keyed by the template's column headings. Take the values from the delivered results (in Team search, `$R/people-final.md`) and copy the text as is; for a long list, extract it with a short script rather than retyping it.
 
 | Column | Value |
 | --- | --- |

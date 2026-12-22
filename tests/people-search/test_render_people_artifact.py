@@ -70,6 +70,7 @@ class PeopleArtifactTest(unittest.TestCase):
     def test_rejects_inconsistent_progress_before_writing(self):
         for fields in ({"status": "Replied"}, {"stepsSent": [1, 1]},
                        {"email": "a@example.org", "status": "Ready"},
+                       {"status": "Enrolled"},
                        {"status": "OOO", "stepsSent": [1], "repliedAtStep": 1}):
             with self.subTest(fields=fields):
                 self.data["people"] = [{"name": "A", **fields}]
@@ -79,7 +80,8 @@ class PeopleArtifactTest(unittest.TestCase):
     def test_new_shortlist_checks_coverage_and_rejects_indirect_recipients(self):
         report = self.source.with_name("emails.json")
         first = {"id": "a", "outcome": "final", "email": "alex@example.org",
-                 "indirect": {"manager@example.org": "valid"}}
+                 "indirect": {"Manager@Example.org": "valid"},
+                 "direct": {"Bad@Example.org": "invalid"}}
         second = {"id": "b", "outcome": "missing_domain"}
         alex = {"id": "a", "name": "Alex", "emailStatus": "verified", "email": first["email"], "status": "Ready"}
         self.data["people"] = [alex, {"id": "b", "name": "Bo"}]
@@ -87,15 +89,21 @@ class PeopleArtifactTest(unittest.TestCase):
             report.write_text(json.dumps(results))
             self.assertNotEqual(self.render("--email-report", report).returncode, 0)
         report.write_text(json.dumps([first, second]))
-        for wrong in ("MANAGER@example.org", "somebody@example.org"):
+        for wrong in ("manager@example.org", "MANAGER@example.org", "bad@example.org", "somebody@example.org"):
             alex["email"] = wrong
             self.assertNotEqual(self.render("--email-report", report).returncode, 0)
+        alex["email"] = "bad@example.org"
+        alex["emailStatus"] = "unverified"
+        alex["status"] = "On hold"
+        self.assertNotEqual(self.render("--email-report", report).returncode, 0)
         self.assertFalse(self.output.exists())
         alex["email"] = first["email"]
+        alex["emailStatus"] = "verified"
+        alex["status"] = "Ready"
         result = self.render("--email-report", report)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["verified"], 1)
-        self.assertNotIn("manager@example.org", self.output.read_text())
+        self.assertNotIn("Manager@Example.org", self.output.read_text())
 
     def test_refresh_checks_only_the_added_people_and_keeps_them_on_hold(self):
         self.data["people"] = [{"id": "old", "name": "Original"}]
@@ -169,9 +177,21 @@ class PeopleArtifactTest(unittest.TestCase):
              "email": "A@example.org", "emailStatus": "verified"},
             {**person, "id": "d", "links": [{"url": "https://www.tiktok.com/@creator"}]},
             {**person, "id": "e", "links": [{"url": "https://tiktok.com/@Creator/?lang=en"}]},
+            {**person, "id": "f", "links": [{"url": "https://github.com/DevHandle/"}]},
+            {**person, "id": "g", "links": [{"url": "https://www.github.com/devhandle"}]},
+            {**person, "id": "h", "links": [{"url": "https://twitter.com/FounderX"}]},
+            {**person, "id": "i", "links": [{"url": "https://x.com/@founderx"}]},
+            {**person, "id": "j", "links": [{"url": "https://www.instagram.com/StudioName/"}]},
+            {**person, "id": "k", "links": [{"url": "https://instagram.com/studioname"}]},
+            {**person, "id": "l", "links": [{"url": "https://github.com/devhandle/repo"}]},
+            {**person, "id": "m", "links": [{"url": "https://github.com/orgs"}]},
+            {**person, "id": "n", "links": [{"url": "https://github.com/orgs"}]},
         ]
         report, html = self.refresh(self.current_page(), {"add": rows})
-        self.assertEqual((report["added"], report["skipped"]), (["a", "d"], ["b", "c", "e"]))
+        self.assertEqual(
+            (report["added"], report["skipped"]),
+            (["a", "d", "f", "h", "j", "l", "m", "n"], ["b", "c", "e", "g", "i", "k"]),
+        )
         self.assertIsNone(json.loads(DATA.search(html)[1])["sequence"])
 
     def test_refresh_rejects_scope_changes(self):

@@ -1652,15 +1652,18 @@
         thead.innerHTML = `<tr>
           <th>Name</th>
           ${tableColumns.map(c => `<th class="${c.right ? "align-right" : ""}">${esc(c.label)}</th>`).join("")}
-          <th data-col="match" class="sortable" id="sort-match">${matchLabel}</th>
+          ${hasMatchScores ? `<th data-col="match" class="sortable" id="sort-match">${matchLabel}</th>` : ""}
           ${tail}
         </tr>`;
         const colCount = thead.rows[0].cells.length;
 
-        document.getElementById("sort-match").onclick = () => {
-          sortDir = sortDir === "desc" ? "asc" : "desc";
-          renderPeople();
-        };
+        const sortMatchEl = document.getElementById("sort-match");
+        if (sortMatchEl) {
+          sortMatchEl.onclick = () => {
+            sortDir = sortDir === "desc" ? "asc" : "desc";
+            renderPeople();
+          };
+        }
 
         const tbody = document.getElementById("table-body");
         if (!rows.length) {
@@ -1682,7 +1685,7 @@
                 const value = esc(columnValue(p, c.key) || "—");
                 return `<td class="${c.right ? "align-right" : ""}"><div class="field-cell" title="${value}">${value}</div></td>`;
               }).join("")}
-              <td class="tabular" data-col="match">${p.match !== null ? `${p.match}%` : "—"}</td>
+              ${hasMatchScores ? `<td class="tabular" data-col="match">${p.match !== null ? `${p.match}%` : "—"}</td>` : ""}
             `;
 
             if (hasOutreach) {
@@ -1910,15 +1913,15 @@
       function fillTemplate(templateText, p) {
         if (!templateText) return "";
         const firstName = String(p.name || "").trim().split(/\s+/)[0] || "";
-        let out = templateText
-          .replace(/\{\{First name\}\}/g, firstName || "{{First name}}")
-          .replace(/\{\{Company\}\}/g, p.company || "{{Company}}");
+        let out = templateText;
         if (p.variables && typeof p.variables === "object") {
           Object.entries(p.variables).forEach(([k, v]) => {
-            if (v) out = out.split(`{{${k}}}`).join(String(v));
+            if (v !== null && v !== undefined && v !== "") out = out.split(`{{${k}}}`).join(String(v));
           });
         }
-        return out;
+        return out
+          .replace(/\{\{First name\}\}/g, firstName || "{{First name}}")
+          .replace(/\{\{Company\}\}/g, p.company || "{{Company}}");
       }
 
       let drawerTrigger = null;

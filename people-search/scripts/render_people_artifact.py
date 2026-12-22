@@ -8,6 +8,22 @@ from urllib.parse import urlsplit
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "people-artifact-empty.html"
 BLOCK = '<script id="okou-artifact-data" type="application/json">'
 SCHEMA = "okou.people-sequence-artifact/v1"
+VALID_STATUSES = {"On hold", "Ready", "In sequence", "Replied", "Positive", "OOO", "Bounced", "Paused"}
+GITHUB_RESERVED = {
+    "about", "apps", "blog", "collections", "contact", "enterprise", "events",
+    "explore", "features", "issues", "join", "login", "marketplace", "new",
+    "notifications", "orgs", "pricing", "pulls", "search", "security",
+    "settings", "signup", "site", "sponsors", "topics", "trending",
+}
+X_RESERVED = {
+    "compose", "explore", "hashtag", "home", "i", "intent", "login",
+    "messages", "notifications", "privacy", "search", "settings", "share",
+    "signup", "tos",
+}
+INSTAGRAM_RESERVED = {
+    "about", "accounts", "developer", "direct", "explore", "legal", "p",
+    "reel", "reels", "stories", "tags", "tv",
+}
 
 
 def require(condition, message):
@@ -63,7 +79,10 @@ def prepare(data):
         row["email"] = email = email.strip()
         verdict = row.setdefault("emailStatus", "unverified" if email else "missing")
         require(verdict in (("verified", "unverified") if email else ("missing",)), f"{where} has inconsistent email and emailStatus.")
-        require(row.get("status") != "Ready" or verdict == "verified", f"{where} needs a verified address for Ready.")
+        status = row.get("status")
+        require(status is None or (isinstance(status, str) and status in VALID_STATUSES),
+                f"{where} has an invalid status.")
+        require(status != "Ready" or verdict == "verified", f"{where} needs a verified address for Ready.")
 
         sent = row.get("stepsSent", [])
         require(isinstance(sent, list) and all(type(n) is int and 1 <= n <= (len(steps) if steps else 1) for n in sent)
@@ -90,7 +109,7 @@ def identity_keys(row):
         if not text(url):
             continue
         parts = urlsplit(url.strip())
-        host = (parts.hostname or "").removeprefix("www.")
+        host = (parts.hostname or "").lower().removeprefix("www.")
         path = parts.path.rstrip("/")
         if (host == "linkedin.com" or host.endswith(".linkedin.com")) and re.fullmatch(r"/in/[^/]+", path):
             yield ("linkedin.com", path.casefold())
@@ -98,6 +117,14 @@ def identity_keys(row):
             yield (host, path.casefold())
         elif host == "youtube.com" and re.fullmatch(r"/channel/[^/]+", path):
             yield (host, path)
+        elif host == "github.com" and re.fullmatch(r"/[^/]+", path) and path[1:].casefold() not in GITHUB_RESERVED:
+            yield ("github.com", path.casefold())
+        elif host in ("x.com", "twitter.com") and re.fullmatch(r"/@?[^/]+", path):
+            handle = path[1:].lstrip("@").casefold()
+            if handle and handle not in X_RESERVED:
+                yield ("x.com", f"/{handle}")
+        elif host == "instagram.com" and re.fullmatch(r"/[^/]+", path) and path[1:].casefold() not in INSTAGRAM_RESERVED:
+            yield ("instagram.com", path.casefold())
 
 
 def refresh(data, changes):
@@ -153,16 +180,22 @@ def check_contacts(people, reports):
         require(isinstance(row, dict) and isinstance(report, dict) and text(report.get("outcome"))
                 and text(row.get("id")) and row["id"] == report.get("id"),
                 "Email report IDs must match the selection in order.")
+        indirect_map = report.get("indirect", {})
+        direct_map = report.get("direct", {})
         require(isinstance(row.get("email", ""), str) and isinstance(report.get("email", ""), str)
-                and isinstance(report.get("indirect", {}), dict) and isinstance(report.get("direct", {}), dict),
+                and isinstance(indirect_map, dict) and isinstance(direct_map, dict)
+                and all(isinstance(k, str) for k in indirect_map)
+                and all(isinstance(k, str) for k in direct_map),
                 "Invalid email or lookup report.")
+        indirect = {k.strip().casefold() for k in indirect_map}
+        direct = {k.strip().casefold(): v for k, v in direct_map.items()}
         email = row.get("email", "").strip().casefold()
-        require(not email or email not in report.get("indirect", {}),
+        require(not email or email not in indirect,
                 f"{row['id']} has an indirect address. Put it in fields.")
-        require(report.get("direct", {}).get(email) not in ("invalid", "no_domain", "no_mail", "mismatch"),
+        require(direct.get(email) not in ("invalid", "no_domain", "no_mail", "mismatch"),
                 f"{row['id']} has an invalid or mismatched address.")
         if row.get("emailStatus") == "verified":
-            require(email and email == report.get("email", "").casefold(),
+            require(email and email == report.get("email", "").strip().casefold(),
                     f"{row['id']} needs a matching direct email result.")
 
 
