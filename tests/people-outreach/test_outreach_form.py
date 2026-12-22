@@ -37,7 +37,3 @@ class OutreachFormAndOptionsTest(unittest.TestCase):
                 self.assertTrue(isinstance(opt.get(key), str) and opt[key].strip())
         confirm_actions = [a for a in spec.get("actions", []) if a.get("type") == "confirm"]
         self.assertEqual(len(confirm_actions), 1)
-
-    def test_skill_documents_remote_bootstrap_base_url(self):
-        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("https://raw.githubusercontent.com/okou-ai/okou-skills/main/people-outreach/", skill)

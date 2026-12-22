@@ -29,7 +29,7 @@ Turn a vetted shortlist (from `people-search`, a People page, or a user-provided
 
 ## Track progress
 
-For interactive multi-turn outreach, create or reuse a private campaign folder `D` outside any published site and set `S` to this skill directory (if this skill folder is not available locally, fetch `references/strategy-and-drafting.md`, `references/followup-workflow.md`, `references/page-sequence-sync.md`, `scripts/next_step.py`, `scripts/check_trigger.py` and `scripts/update_sequence_page.py` from `https://raw.githubusercontent.com/okou-ai/okou-skills/main/people-outreach/` into `$S` with the same `references/` and `scripts/` layout). At the start of each outreach turn, run [scripts/next_step.py](scripts/next_step.py) with **one exact milestone** below (without `--done`) and act on its returned `pending` items **in this turn**, in dependency order:
+For interactive multi-turn outreach, create or reuse a private campaign folder `D` outside any published site and set `S` to this skill directory. At the start of each outreach turn, run [scripts/next_step.py](scripts/next_step.py) with **one exact milestone** below (without `--done`) and act on its returned `pending` items **in this turn**, in dependency order:
 
 ```bash
 python3 "$S/scripts/next_step.py" "$D" drafts-approved
