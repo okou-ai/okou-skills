@@ -13,7 +13,9 @@ Turn a vetted shortlist (from `people-search`, a People page, or a user-provided
 1. **Recommend & choose cadence (`list-ready`).** Recommend the strongest verified recipients with specific reasons, one concrete ask, and proposed follow-up days (or honor list-only / copy-only / opt-out limits). Ask for the timing decision once (in Web, use the single-field `emailTiming` form).
 2. **Choose first-email strategy (`timing-chosen`).** Once timing is settled, present 3–5 distinct first-email approaches (in Web, one inline `okou-options` block; otherwise plain text) and wait for the user's pick.
 3. **Preview copy & get explicit approval (`approach-chosen`).** Show the actual personalized subject and body for every agreed step and name the recipients. Ask explicitly to approve copy and create first drafts.
-4. **Create first drafts, sync page & activate monitoring (`drafts-approved` → `drafts-ready` → `checks-approved`).** Resolve the sender account, create or reuse first-step drafts only, save or reuse one private follow-up workflow (with checks off), update the existing People page if present, return the review link, and ask separately once to enable scheduled + scoped Gmail reply checks.
+4. **Create first drafts, sync page & activate monitoring (`drafts-approved` → `drafts-ready` → `checks-approved`).** Resolve the sender account, create or reuse one separate first-step draft per approved person (even when routed to a shared test inbox), save or reuse one private follow-up workflow (with checks off), update the existing People page if present, return the review link, and ask separately once to enable scheduled + scoped Gmail reply checks.
+
+- **No mailbox access before Step 4:** Steps 1–3 (`list-ready` → `timing-chosen` → `approach-chosen`) are planning and confirmation only. Do not inspect email connections or ask the user to choose a sender account until Step 4 (`drafts-approved`). If the user supplies a sender or test inbox early, save that routing for Step 4 and resume the current open step (cadence, strategy, or copy preview) without creating drafts.
 
 - **Triggered email checks:** On a scheduled or `gmail-new-message` run, skip interactive setup and execute only [One check](references/followup-workflow.md#one-check) once on enrolled recipients. Never create or enable another workflow from a triggered run.
 - **Stay on track:** A side request (such as exporting CSV/Sheets or answering a recurring-search question) changes only its own scope. Deliver or hand off the side request, then **resume the open outreach step in the same reply**. Never infer a new permission from a side request or from “continue”.
@@ -32,7 +34,7 @@ Turn a vetted shortlist (from `people-search`, a People page, or a user-provided
 For interactive multi-turn outreach, create or reuse a private campaign folder `D` outside any published site and set `S` to this skill directory. At the start of each outreach turn, run [scripts/next_step.py](scripts/next_step.py) with **one exact milestone** below (without `--done`) and act on its returned `pending` items **in this turn**, in dependency order:
 
 ```bash
-python3 "$S/scripts/next_step.py" "$D" drafts-approved
+python3 "$S/scripts/next_step.py" "$D" list-ready
 ```
 
 - Use the latest confirmed milestone (for example, `drafts-approved` pre-queues `drafts-ready` so workflow setup, page sync and review link happen in the same turn after verifying drafts). Pass only the listed keys, never contact data.
@@ -42,7 +44,7 @@ python3 "$S/scripts/next_step.py" "$D" drafts-approved
 | Evidence | Milestone and work due |
 | --- | --- |
 | Shortlist ready for outreach | `list-ready` → recommend specific verified recipients, why, a concrete ask and proposed follow-up days (frame an unstated goal conditionally). |
-| Explicit limits, opt-out, copy-only or indirect-only | `limited` → deliver only what was requested (copy preview, indirect forwarding text, or stop on opt-out). No direct enrollment or mailbox writes. |
+| Explicit limits, opt-out, copy-only or indirect-only | `limited` → only when the user explicitly restricts scope (list-only, research-only, copy-only, indirect-only, or opt-out); deliver only what was requested and stop. Never use `limited` for normal outreach planning or mailbox writes. |
 | Timing settled, approach still open | `timing-chosen` → show 3–5 distinct first-email strategies with previews (`okou-options` in Web) now. |
 | Approach selected or copy supplied | `approach-chosen` → preview personalized subject and body for every agreed step and request explicit copy + first-draft approval. |
 | Copy and first drafts confirmed | `drafts-approved` → resolve the sender account and prepare or reuse first drafts only. Never send. Continue to `drafts-ready` in the same turn. |
