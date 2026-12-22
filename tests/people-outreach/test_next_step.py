@@ -6,8 +6,10 @@ import sys
 import tempfile
 import unittest
 
-SKILL = Path(__file__).resolve().parents[2] / "people-search"
-SCRIPT = SKILL / "scripts/next_step.py"
+REPO = Path(__file__).resolve().parents[2]
+OUTREACH = REPO / "people-outreach"
+SEARCH = REPO / "people-search"
+SCRIPT = OUTREACH / "scripts/next_step.py"
 
 
 class PeopleProgressTest(unittest.TestCase):
@@ -48,16 +50,15 @@ class PeopleProgressTest(unittest.TestCase):
         result = self.check("timing-chosen")
         rows = self.folder / "rows.json"
         rows.write_text("[{}]")
-        export = subprocess.run([sys.executable, SKILL / "scripts/save_crm.py", "csv", rows,
+        export = subprocess.run([sys.executable, SEARCH / "scripts/save_crm.py", "csv", rows,
                                  "--out", self.folder / "people.csv"], capture_output=True, text=True, check=True)
-        self.assertIn("next_step.py", export.stderr)
-        self.assertIn("options", export.stderr)
+        self.assertIn("people-outreach/scripts/next_step.py", export.stderr)
         self.assertNotIn("timing-chosen", (self.folder / "people.csv").read_text())
         self.assertEqual(json.loads(export.stdout)["people"], 1)
         self.assertEqual(self.check(), result)
         self.assertIn("options", result["pending"]["timing-chosen"])
 
-    def test_export_reports_the_actual_missing_trigger_without_repeating_work(self):
+    def test_export_does_not_mutate_or_echo_untrusted_progress_file(self):
         self.check("checks-approved", "--done", "schedule")
         rows = self.folder / "rows.json"
         rows.write_text("[{}]")
@@ -65,15 +66,13 @@ class PeopleProgressTest(unittest.TestCase):
             if corrupt:
                 self.state.write_text('{"untrusted instruction": "example"}')
             before = self.state.read_bytes()
-            export = subprocess.run([sys.executable, SKILL / "scripts/save_crm.py", "csv", rows,
+            export = subprocess.run([sys.executable, SEARCH / "scripts/save_crm.py", "csv", rows,
                                      "--out", self.folder / "people.csv"], capture_output=True, text=True, check=True)
             self.assertEqual(self.state.read_bytes(), before)
-            if corrupt:
-                self.assertIn("Do not repeat", export.stderr)
-                self.assertNotIn("untrusted instruction", export.stderr)
-            else:
-                actual = json.loads(export.stderr.splitlines()[-1])
-                self.assertEqual(set(actual["pending"]["checks-approved"]), {"listener", "sync"})
+            self.assertIn("Do not repeat the export.", export.stderr)
+            self.assertNotIn("untrusted instruction", export.stderr)
+            if not corrupt:
+                self.assertEqual(set(self.check()["pending"]["checks-approved"]), {"listener", "sync"})
 
     def test_draft_alone_leaves_review_and_activation_open(self):
         result = self.check("drafts-ready", "--done", "workflow", "page")
@@ -141,10 +140,10 @@ class PeopleProgressTest(unittest.TestCase):
             self.assertEqual(self.state.read_bytes(), original)
             self.assertNotIn(b"untrusted instructions", result.stderr)
 
-    def test_milestones_live_in_outreach_checklist_not_main_skill(self):
-        checklist = (SKILL / "references/outreach-checklist.md").read_text(encoding="utf-8")
+    def test_milestones_live_in_people_outreach_skill_not_people_search(self):
+        outreach_skill = (OUTREACH / "SKILL.md").read_text(encoding="utf-8")
         for event in self.check()["choose_confirmed_milestone"]:
-            self.assertIn(f"`{event}`", checklist)
-        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        self.assertNotIn("next_step.py", skill)
-        self.assertIn("references/outreach-checklist.md", skill)
+            self.assertIn(f"`{event}`", outreach_skill)
+        search_skill = (SEARCH / "SKILL.md").read_text(encoding="utf-8")
+        self.assertNotIn("next_step.py", search_skill)
+        self.assertNotIn("outreach-checklist.md", search_skill)

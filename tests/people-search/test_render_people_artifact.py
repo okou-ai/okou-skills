@@ -34,10 +34,10 @@ class PeopleArtifactTest(unittest.TestCase):
     def test_handoff_stays_outside_the_page(self):
         self.data["people"] = [{"id": "a", "name": "A", "email": "a@example.org",
                                 "emailStatus": "verified", "status": "Ready"}]
-        self.assertIn("next_step.py", json.loads(self.render().stdout)["next"])
-        self.assertNotIn("next_step.py", self.output.read_text())
+        self.assertIn("people-outreach", json.loads(self.render().stdout)["next"])
+        self.assertNotIn("people-outreach", self.output.read_text())
         self.data["people"][0]["status"] = "On hold"
-        self.assertNotIn("follow-up days", json.loads(self.render().stdout)["next"])
+        self.assertIn("No direct email enrollment", json.loads(self.render().stdout)["next"])
 
     def test_empty_template_and_unverified_addresses(self):
         self.assertEqual(self.data["people"], [])

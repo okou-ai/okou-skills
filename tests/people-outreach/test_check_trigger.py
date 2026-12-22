@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[2] / "people-search/scripts/check_trigger.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "people-outreach/scripts/check_trigger.py"
 TIMER = "10000000-0000-0000-0000-000000000000"
 INBOUND = "20000000-0000-0000-0000-000000000000"
 HEADER = "ID    STATUS    AUTOMATION    NEXT RUN\n"
