@@ -24,6 +24,14 @@ General social-data search example: `{"platform":"xiaohongshu","operation":"sear
 - `contact_search` previews may mask names; `has_email` does not mean an email has been retrieved. Explicitly use a selected ID with `contact_enrich` when a full profile is needed; do not silently enrich every discovered result.
 - Extract professional contacts from the pages already read. Check published addresses before looking for another one. An address on a paper can belong to a previous employer.
 
+For a specific request, choose one paid lookup and read `result.body.output` on completion. These lookups run separately from the work email waterfall.
+
+- For a company inbox, use `company_email_search` with `domain`. The default `emailType` is `generic`. Use `personal` for employee work addresses or `any` for both. Up to 20 addresses can appear. Only `valid_emails` are verified. Never assign an inbox to a named person without evidence.
+- For a department lead, use `decision_maker_search` with `domain` and one to five `departments` in preference order, for example `["engineering","ceo"]`. Check the matched person and role before using `valid_email`.
+- To identify the person behind a public business address, use `email_reverse_lookup` with `email`. Check `person_status` and corroborate the returned profile.
+
+For published addresses, `check_emails.py` runs `email_verify` after DNS checks. Only a completed `accept_all` or `unknown` gets one `email_recheck` when available. A risky, failed or unfinished recheck keeps the original verdict. Never recheck a verified address.
+
 ## Work email waterfall
 
 Run this by default for selected, confirmed people still missing a verified email (skip anyone who already has a verified direct email, or a verified official agency/booking email unless the user asked for a direct address). Prepare a local `selected.json` with public full name, confirmed current employer domain, any published work addresses for that person from `checks.json`, and optional public `linkedinUrl` (`https://www.linkedin.com/in/...`) when already known from public sources. Use an empty list for a missing address. Resolve namesakes first. Skip ambiguous matches and unconfirmed domains.
@@ -33,11 +41,14 @@ Run this by default for selected, confirmed people still missing a verified emai
  {"name":"Sam Lee","domain":"example.com","emails":[]}]
 ```
 
-`python3 work_emails.py selected.json checks.json` deduplicates name and employer, reuses verified addresses and sends only public names, domains and optional public LinkedIn profile URLs. Each step can cost credits. Only a completed miss, catch-all, unknown, invalid or mismatched result advances to the next step. Stop for that person on a verified match, error, unavailable tool or pending job.
+`python3 work_emails.py selected.json checks.json` deduplicates name and employer, reuses verified addresses and sends only public names, domains and optional public LinkedIn profile URLs. Each step can cost credits. Only a completed miss, catch-all, unknown, invalid or mismatched result advances to the next step. Stop for that person on a verified match, blocked result, error or pending job. Older catalogs skip unsupported steps.
 
 1. Run `work_email_batch` for up to 100 people at a time.
-2. For each unresolved person, call `contact_enrich` with `fields: ["work-email"]`, `fallbackFrom: "work_email_batch"` (and `linkedinUrl` when known).
-3. For those still unresolved after step 2 who have a known public `linkedinUrl`, call `contact_enrich` once more with `fields: ["work-email"]`, `fallbackFrom: "contact_enrich"` and `linkedinUrl` when supported. People without `linkedinUrl` stop after step 2. Do not restart the sequence.
+2. When available, call `work_email_lookup` once for each unresolved person with name, domain and optional `linkedinUrl`.
+3. For remaining unresolved people, call `contact_enrich` with `fields: ["work-email"]`, `fallbackFrom: "work_email_batch"` and `linkedinUrl` when known.
+4. Only for people still unresolved with a known public `linkedinUrl`, call `contact_enrich` once more with `fields: ["work-email"]`, `fallbackFrom: "contact_enrich"` and `linkedinUrl` when supported. Do not restart the sequence.
+
+For a standalone lookup with only a public profile, `work_email_lookup` also accepts `linkedinUrl` alone. Confirm the current employer separately before attributing that address. Keep the confirmed domain in every waterfall lookup.
 
 Use `email` and `source` from the output after confirming the match. A missing email stays unresolved. Avoid a second paid verification of a verified lookup. The script waits up to ten minutes per batch and returns earlier on completion. If an operation is pending or a read fails, use `company_contact_get` with its saved `jobId` and `--refresh` only on the reader. Never repeat a paid submission after an uncertain response. Report missing tools or errors and use a public alternative channel.
 

@@ -9,6 +9,7 @@ Optional published addresses stay local and must have been checked by
 check_emails.py. Pass its JSON output as checks.json.
 """
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 import json
 import re
 import sys
@@ -17,7 +18,7 @@ from urllib.parse import urlparse
 
 from check_emails import EMAIL, READER, WAIT, call, okou, running
 
-BATCH, FALLBACK = "work_email_batch", "contact_enrich"
+BATCH, LOOKUP, FALLBACK = "work_email_batch", "work_email_lookup", "contact_enrich"
 BATCH_WAIT = 600  # Even the initial batch can take over six minutes.
 DOMAIN = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
 LINKEDIN_PATH = re.compile(r"^/in/[^/]+/?$")
@@ -102,7 +103,7 @@ def lookup(tool, payload, size):
         job = answer["jobId"]
         if time.monotonic() >= deadline:
             return [{"status": "pending", "jobId": job}] * size
-        time.sleep(3 if tool == FALLBACK else 15)
+        time.sleep(15 if tool == BATCH else 3)
         answer = call(READER, {"jobId": job}, "--refresh")
         if not isinstance(answer, dict) or answer.get("jobId") != job:
             return [{"status": "read_failed", "jobId": job}] * size
@@ -129,7 +130,7 @@ def lookup(tool, payload, size):
 
 def apply(person, stage, row, statuses):
     status = row.get("status")
-    if not isinstance(status, str) or status not in UNRESOLVED | {"valid", "pending", "read_failed"}:
+    if not isinstance(status, str) or status not in UNRESOLVED | {"valid", "blocked", "pending", "read_failed"}:
         status = "error"
     if status == "valid":
         address = row.get("email")
@@ -163,15 +164,9 @@ def resolve(rows, checks):
         for person in todo: person["batch"] = "unavailable"
         return people
 
-    enrich_description = None
-    enrich_checked = False
-
-    def describe_enrich():
-        nonlocal enrich_description, enrich_checked
-        if not enrich_checked:
-            enrich_description = okou("data", "describe", FALLBACK)
-            enrich_checked = True
-        return enrich_description
+    @lru_cache(maxsize=None)
+    def describe(tool):
+        return okou("data", "describe", tool)
 
     def batch_identity(p):
         return {"name": p["name"], "domain": p["domain"]}
@@ -188,14 +183,12 @@ def resolve(rows, checks):
         for p, row in zip(group, results):
             apply(p, "batch", row, statuses)
 
-    def run_followup(group, stage, fallback_from, allow_linkedin):
+    def run_followup(group, stage, tool, allow_linkedin=True, fallback_from=None):
         def call_one(p):
-            payload = {
-                **enrich_identity(p, allow_linkedin),
-                "fields": ["work-email"],
-                "fallbackFrom": fallback_from,
-            }
-            apply(p, stage, lookup(FALLBACK, payload, 1)[0], statuses)
+            payload = enrich_identity(p, allow_linkedin)
+            if fallback_from:
+                payload.update(fields=["work-email"], fallbackFrom=fallback_from)
+            apply(p, stage, lookup(tool, payload, 1)[0], statuses)
 
         with ThreadPoolExecutor(4) as pool:
             list(pool.map(call_one, group))
@@ -205,19 +198,24 @@ def resolve(rows, checks):
         run_batch(batch)
         remaining = [p for p in batch if p["batch"] in UNRESOLVED]
         if not remaining: continue
-        description = describe_enrich()
+        # Older catalogs go directly from the batch to contact_enrich.
+        if describe(LOOKUP) is not None:
+            run_followup(remaining, "lookup", LOOKUP)
+            remaining = [p for p in remaining if p["lookup"] in UNRESOLVED]
+            if not remaining: continue
+        description = describe(FALLBACK)
         if description is None:
             for person in remaining: person["fallback"] = "unavailable"
             continue
         allow_linkedin = supports_linkedin_url(description)
-        run_followup(remaining, "fallback", BATCH, allow_linkedin)
+        run_followup(remaining, "fallback", FALLBACK, allow_linkedin, fallback_from=BATCH)
         unresolved = [p for p in remaining if p["fallback"] in UNRESOLVED]
         final_candidates = [p for p in unresolved if "linkedinUrl" in p]
         if not final_candidates: continue
         if not supports_final_followup(description) or not allow_linkedin:
             for person in final_candidates: person["final"] = "unavailable"
             continue
-        run_followup(final_candidates, "final", FALLBACK, True)
+        run_followup(final_candidates, "final", FALLBACK, fallback_from=FALLBACK)
     return people
 
 

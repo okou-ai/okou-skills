@@ -296,6 +296,7 @@ class MailboxCheckTest(unittest.TestCase):
     def fake_okou(self, *args):
         """`okou data describe` succeeds for an enabled tool; `okou data call` saves the response body to a file."""
         if args[:2] == ("data", "describe"):
+            if args[2:] == ("email_recheck",): return None  # older catalog
             self.assertEqual(args[2:], ("email_verify",))
             return json.dumps({"name": "email_verify"}) if self.available else None
         self.assertEqual(args[:2], ("data", "call"))
@@ -319,6 +320,59 @@ class MailboxCheckTest(unittest.TestCase):
     def run_check(self, text=TEXT):
         checked = check_emails.check([text])
         return check_emails.mailboxes(checked), check_emails.scrub(text, checked)
+
+    def test_only_completed_inconclusive_checks_get_one_second_opinion(self):
+        attempts = []
+        statuses = ["valid", "invalid", "accept_all", "unknown", "webmail", "disposable",
+                    "accept_all", "unknown", "unknown", "accept_all", None, "unknown", "unknown"]
+        checked = {f"p{i}@live.example": ("live.example", "ok") for i in range(len(statuses))}
+        checked["P2@live.example"] = ("live.example", "ok")
+
+        def call(tool, payload, *flags):
+            if tool == "company_contact_get":
+                self.assertEqual(flags, ("--refresh",))
+                job = payload["jobId"]
+                if job == "check-3":
+                    return result(job, {"email_status": "invalid"})
+                if job == "check-12":
+                    return result("wrong", {"email_status": "valid"})
+                return None
+            self.assertFalse(flags)
+            address = payload["email"]
+            i = int(address[1:address.index("@")])
+            if tool == "email_verify":
+                return envelope(address, statuses[i])
+            self.assertEqual(tool, "email_recheck")
+            self.assertEqual(payload, {"email": address, "previousStatus": statuses[i]})
+            attempts.append(i)
+            if i == 2: return result("check-2", {"input": {"email": address}, "email_status": "valid"})
+            if i in (3, 12): return {"jobId": f"check-{i}", "status": "submitted"}
+            if i == 6: return result("check-6", {"email_status": "risky"})
+            if i == 7: return result("check-7", {"email_status": "valid", "input": {"email": "other@live.example"}})
+            if i == 8: return result("check-8", {"email_status": "invalid"}, 502)
+            if i == 9: return None
+            if i == 11: return result("check-11", {"email_status": "valid"})
+            self.fail("Unexpected secondary check")
+
+        def result(job, output, http_status=200):
+            answer = envelope(job, "valid")
+            answer["result"]["body"].update(output=output, providerResponse={"httpStatus": http_status})
+            return answer
+
+        with mock.patch.object(check_emails, "call", call), mock.patch.object(check_emails, "okou", return_value="{}"):
+            summary = check_emails.mailboxes(checked)
+        self.assertCountEqual(attempts, [2, 3, 6, 7, 8, 9, 11, 12])
+        self.assertIn("8 rechecked", summary)
+        self.assertEqual(list(check_emails.report(checked, summary, False)["statuses"].values()).count("valid"), 4)
+        self.assertEqual([v for _, v in checked.values()], [
+            "valid", "no_mailbox", "valid", "no_mailbox", "webmail", "disposable",
+            "accept_all", "unknown", "unknown", "accept_all", "unchecked", "valid", "unknown", "valid",
+        ])
+
+    def test_conclusive_addresses_skip_secondary_tool_discovery(self):
+        with mock.patch.object(check_emails, "okou", wraps=self.fake_okou) as cli:
+            self.run_check("team@live.example, left@live.example")
+        self.assertNotIn(mock.call("data", "describe", "email_recheck"), cli.call_args_list)
 
     def test_removes_a_mailbox_reported_invalid(self):
         summary, fixed = self.run_check()

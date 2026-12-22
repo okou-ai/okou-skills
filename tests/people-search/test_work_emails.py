@@ -60,6 +60,53 @@ class WaterfallTest(unittest.TestCase):
         file.write_text(json.dumps(data))
         return json.dumps({"file": str(file)})
 
+    def test_individual_lookup_only_advances_completed_unresolved_rows(self):
+        self.available.add(work.LOOKUP)
+        profile = "https://www.linkedin.com/in/person-2"
+
+        def answer(tool, payload):
+            if tool == work.BATCH:
+                return done([{"index": 0, "status": "valid", "email": "p0@company.example"}] +
+                            [{"index": i, "status": "miss"} for i in range(1, 8)])
+            i = int(payload["name"].split()[1])
+            if tool == work.LOOKUP:
+                self.assertEqual(payload, person(i, **({"linkedinUrl": profile} if i == 2 else {})))
+                if i == 1: return done([{"index": 0, "status": "valid", "email": "p1@company.example"}])
+                if i == 2: return done([{"index": 0, "status": "miss"}])
+                if i == 3: return done([{"index": 0, "status": "blocked"}])
+                if i == 4: return None
+                if i == 5: return done([{"index": 0, "status": "valid", "email": "p5@old.example"}])
+                if i == 6: return done([{"index": 0, "status": "valid", "email": "bad@company.example"}])
+                if i == 7: return done([{"index": 0, "status": "error"}])
+                self.fail("Unnecessary lookup")
+            self.assertEqual(tool, work.FALLBACK)
+            self.assertEqual(payload["fields"], ["work-email"])
+            if i == 2 and payload["fallbackFrom"] == work.BATCH:
+                return done([{"index": 0, "status": "miss"}])
+            self.assertEqual(payload["fallbackFrom"], work.FALLBACK if i == 2 else work.BATCH)
+            return done([{"index": 0, "status": "valid", "email": f"p{i}@company.example"}])
+
+        self.answer = answer
+        rows = [person(i) for i in range(8)] + [person(2, linkedinUrl=profile)]
+        out = work.resolve(rows, {"bad@company.example": "invalid"})
+        self.assertEqual([p.get("source") for p in out], ["batch", "lookup", "final", None, None, "fallback", "fallback", None])
+        self.assertEqual([p.get("lookup") for p in out], [None, "valid", "miss", "blocked", "error", "mismatch", "invalid", "error"])
+        self.assertCountEqual([p["name"] for t, p in self.calls if t == work.LOOKUP], [f"Person {i}" for i in range(1, 8)])
+        self.assertCountEqual([p["name"] for t, p in self.calls if t == work.FALLBACK], ["Person 2", "Person 2", "Person 5", "Person 6"])
+
+    def test_pending_or_lost_lookup_never_buys_the_next_stage(self):
+        self.available.add(work.LOOKUP)
+        for failure in ("pending", "read_failed"):
+            def answer(tool, payload):
+                if tool == work.BATCH: return done([{"index": 0, "status": "unknown"}])
+                if tool == work.READER and failure == "read_failed": return None
+                return {"status": "submitted", "jobId": "saved"}
+            self.calls.clear()
+            self.answer = answer
+            row = work.resolve([person(1)], {})[0]
+            self.assertEqual((row["lookup"], row["jobId"]), (failure, "saved"))
+            self.assertEqual([t for t, _ in self.calls if t != work.READER], [work.BATCH, work.LOOKUP])
+
     def test_reuse_dedup_linkedin_and_stop_per_person(self):
         li3 = "https://www.linkedin.com/in/person-3"
         li4 = "https://www.linkedin.com/in/person-4"
