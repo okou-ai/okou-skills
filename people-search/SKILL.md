@@ -12,25 +12,38 @@ For an existing list, go straight to the requested task. Use [continuous search]
 
 On a triggered run, execute only the saved task once. A [search run](references/continuous-search.md#one-search-run) finds new matches without accessing mail. An [email check](references/outreach-workflow.md#one-check) skips sourcing and works only on enrolled recipients. Skip interactive delivery, setup and creating new workflows on both paths.
 
-## Clarify only when key info is missing
+## Align on target persona before searching
 
-Read the request and relevant earlier messages first. **Start searching immediately without asking** if the user already gave enough direction to find the right people, asked to run right away, or gave specific names / an existing list to verify or enrich.
+Read the request and relevant earlier messages first. **Start searching immediately without pausing** when:
+- the user gave specific names or an existing list to verify or enrich;
+- the request already locks the concrete hard criteria (who, segment/niche, region, role and key exclusions);
+- the user explicitly asks to start right away without confirmation; or
+- this is a triggered/scheduled run.
 
-Use the relevant playbook for discovery even when the brief is complete. Only pause to clarify when missing information would materially change who to look for.
+Use the matching scenario playbook for discovery even when skipping ahead.
 
 | Use case | Scenario playbook | What it guides |
 | --- | --- | --- |
-| Customer prospecting / B2B leads | [b2b-prospecting.md](scenarios/b2b-prospecting.md) | Missing-info checks, role fallback, dated buying signals |
-| Finding creators / KOLs | [creator-sourcing.md](scenarios/creator-sourcing.md) | Missing-info checks, breakout scoring, creators featuring a competitor |
-| Hiring / talent sourcing | [talent-sourcing.md](scenarios/talent-sourcing.md) | Candidate sourcing vs JD recruiter/HM lookup, work-first checks, fairness rules |
-| Finding investors / founders | [investor-sourcing.md](scenarios/investor-sourcing.md) | Investor vs early-founder checks, active deployment verification |
-| Local businesses / SMB leads | [local-leads.md](scenarios/local-leads.md) | Local targeting checks, website/review gap verification, owner attribution |
+| Customer prospecting / B2B leads | [b2b-prospecting.md](scenarios/b2b-prospecting.md) | Persona/ICP proposal, role fallback, dated buying signals |
+| Finding creators / KOLs | [creator-sourcing.md](scenarios/creator-sourcing.md) | Creator persona proposal, breakout scoring, creators featuring a competitor |
+| Hiring / talent sourcing | [talent-sourcing.md](scenarios/talent-sourcing.md) | Candidate persona vs JD recruiter/HM lookup, work-first checks, fairness rules |
+| Finding investors / founders | [investor-sourcing.md](scenarios/investor-sourcing.md) | Investor/founder persona proposal, active deployment verification |
+| Local businesses / SMB leads | [local-leads.md](scenarios/local-leads.md) | Local SMB persona proposal, website/review gap verification, owner attribution |
 
-If needed, do a brief background lookup first to understand a term or niche before deciding whether anything is actually missing.
+If the user invokes this skill with no topic, product or goal yet, ask one brief question (or a 1–2 field form) for what they are looking for or their product/company URL, then build the Persona proposal below before searching.
 
-- **In Web Chat (when `okou chat form` is enabled)**: Send a short, **dynamic** form (2–4 fields max) via `okou chat form --message ... --title ... --schema ... --json` (see `okou chat form --help`) covering **only** the missing details that matter for this request. Use a flat JSON Schema (`string`, `enum`, `array` of `enum`, `boolean`, `number`, `integer`) with `title` labels and sensible `default` values tailored dynamically to the user's specific industry and goal — never copy a fixed template, and follow each playbook's "Do NOT ask" guardrails. Return `actionUrl` verbatim on its own line (separated by blank lines) and end the turn. The user's submitted answers arrive directly in the next chat message.
-- **Fallback (when `okou chat form` is unavailable/disabled or on non-web channels)**: Ask one concise clarifying question in a normal chat reply and end the turn.
-- Keep unspecified details open rather than adding extra restrictions the user did not ask for.
+Otherwise—when the user gives a product/company URL, a business goal, or a broad category (e.g., "potential customers for my product" or "US SMB marketing leads")—**propose a researched Target Persona first, then confirm the key levers before launching a full search**:
+
+1. **Do lightweight background research first.** Read any URL or brief the user shared and run at most 1–2 quick `web_search` lookups to understand the offering, niche and typical target segment. Do **not** start Team search, bulk candidate sourcing or paid email lookups during this step.
+2. **Present a concrete Target Persona in chat** (in the user's language, tailored with the playbook above):
+   - One-sentence core persona and why they fit, buy or collaborate;
+   - Priority target segments (e.g., P0 / P1) and explicit exclusions (who to avoid);
+   - Proposed filter criteria (geography/market, company or creator scale/stage, core traits, high-intent signals, target roles and key search terms);
+   - Optionally 2–3 representative benchmark examples when calibrating an unfamiliar niche.
+3. **Confirm only the 2–4 key levers in the same reply.**
+   - **In Web Chat (when `okou chat form` is enabled)**: Follow the Persona with a short, **dynamic** confirmation form (2–4 fields max) via `okou chat form --message ... --title ... --schema ... --json` (see `okou chat form --help`) covering **only** the key dimensions the user must confirm or tweak (such as company size, geography, industry/segment, or target roles). Use a flat JSON Schema (`string`, `enum`, `array` of `enum`, `boolean`, `number`, `integer`) with `title` labels and recommended `default` values pre-filled from the Persona above so the user can accept in one click or adjust specific fields—never copy a fixed template, and follow each playbook's "Do NOT ask" guardrails. Return `actionUrl` verbatim on its own line (separated by blank lines) and end the turn.
+   - **Fallback (when `okou chat form` is unavailable/disabled or on non-web channels)**: Ask the user to confirm or tweak those 2–4 key levers in one concise question at the end of the Persona reply and end the turn.
+4. **Lock and carry forward.** Once the user confirms or adjusts, apply their confirmed Persona to the search (including `request.md` in Team search) and carry it into the People artifact's `persona` section. Keep unspecified optional details open rather than adding extra restrictions the user did not ask for.
 
 ## Choose how to run
 

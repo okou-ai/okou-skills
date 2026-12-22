@@ -3,12 +3,18 @@
 ## When to use
 Use this playbook when finding angel investors, VC partners, syndicate leads, or early-stage founders launching in a specific sector.
 
-## 1. Clarify Only When Key Info Is Missing (`okou chat form`)
-Skip the form and start searching immediately if the user already gave enough direction (e.g., sector + stage + region for investors, or sector/theme for early-stage founders).
+## 1. Propose Investor / Founder Persona & Confirm Key Levers (`okou chat form`)
+Skip this step and start searching immediately if the user already locked concrete criteria (e.g., sector + stage + region for investors, or sector/theme for early-stage founders) or asked to run right away.
 
-Only send a short form (2–4 fields max, with sensible `default` values where helpful) when missing details would pull the wrong kind of investors or founders. **Design the fields and options dynamically for the user's goal — do not copy a fixed template.**
+When the user shares a company/product URL, fundraising context or broad discovery brief:
+1. **Research lightly first**: understand the startup's category, positioning and comparable recent deals or launches.
+2. **Present a concrete Investor or Founder Persona in chat**:
+   - Core thesis/sector fit and why they match the user's goal;
+   - Priority investor/founder tiers (P0 / P1) and exclusions (e.g., conflicting portfolio funds, inactive partners or late-stage growth funds);
+   - Proposed criteria: sector/thesis focus, stage, geography/market, active deployment window and decision-maker roles (GP/Partner/Angel).
+3. **Attach a short confirmation form (2–4 fields max)** with recommended `default` values pre-filled from the Persona above. **Design the fields and options dynamically for the user's goal — do not copy a fixed template.**
 
-Typical gaps worth checking when missing:
+Key levers to confirm when not already locked:
 - **When finding investors**: sector/thesis focus, funding stage, geography/market, investor type or check size (angel, syndicate, micro-VC, institutional fund) if it narrows the list, and whether recent active deployment matters.
 - **When sourcing early-stage founders**: focus area/sector, geography/market (if any), and any launch or traction angle they care about.
 

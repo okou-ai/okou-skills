@@ -3,13 +3,19 @@
 ## When to use
 Use this playbook when sourcing engineering, product, design, research, or executive candidates for a role — or when mapping recruiters and hiring managers from a job description.
 
-## 1. Clarify Only When Key Info Is Missing (`okou chat form`)
-Skip the form and start searching immediately if the user already provided a job description, clear role + skills + location, or a specific job posting to find the recruiter or hiring manager.
+## 1. Propose Candidate Persona & Confirm Key Levers (`okou chat form`)
+Skip this step and start searching immediately if the user already provided a full job description, concrete role + skills + location criteria, a specific job posting to find the recruiter or hiring manager, or asked to run right away.
 
-Only send a short form (2–4 fields max, with sensible `default` values where helpful) when missing details would pull the wrong level, function, or geography. **Design the fields and options dynamically for the specific role — do not copy a fixed template.**
+When the user gives a broad hiring goal or company/team context without locked screening criteria:
+1. **Research lightly first**: understand the team, technical domain and comparable peer organizations before proposing a profile.
+2. **Present a concrete Candidate Persona in chat**:
+   - Core role scope and verifiable work/artifacts that prove fit (repos, papers, shipped systems, portfolios);
+   - Priority target backgrounds/peer companies (P0 / P1) and exclusions;
+   - Proposed criteria: domain/technical skills, level/scope, location/remote/timezone and search terms.
+3. **Attach a short confirmation form (2–4 fields max)** with recommended `default` values pre-filled from the Candidate Persona above. **Design the fields and options dynamically for the specific role — do not copy a fixed template.**
 
-Typical gaps worth checking when missing:
-- **For candidate sourcing**: target role/function and scope (or seniority when applicable), key domain or technical skills, location/remote/timezone requirements, and any preferred background (e.g., open-source/papers, peer companies, industry experience).
+Key levers to confirm when not already locked:
+- **For candidate sourcing**: target role/function and scope (or seniority when applicable), key domain or technical skills, location/remote/timezone requirements and any preferred background (e.g., open-source/papers, peer companies, industry experience).
 - **For finding recruiters / hiring managers from a job**: ask only for the company + role (or job link) if missing, and whether they want the recruiter, the hiring manager, or both.
 
 **Do NOT ask:**

@@ -3,12 +3,17 @@
 ## When to use
 Use this playbook when finding local service businesses, clinics, restaurants, agencies, or SMB owners in specific cities or regions.
 
-## 1. Clarify Only When Key Info Is Missing (`okou chat form`)
-Skip the form and start searching immediately if the user already specified the business category and city/area (along with any filter they care about, such as missing websites).
+## 1. Propose Local Target Persona & Confirm Key Levers (`okou chat form`)
+Skip this step and start searching immediately if the user already specified the business category, city/area and any qualifying filter they care about (such as missing websites), or asked to run right away.
 
-Only send a short form (2–4 fields max, with sensible `default` values where helpful) when key targeting details are missing. **Design the fields and options dynamically for the trade and what the user offers — do not copy a fixed template.**
+When the user describes a local service offer or a broad SMB lead brief:
+1. **Research lightly first**: understand what the user is offering and which local business gaps make a business worth approaching.
+2. **Present a concrete Local SMB Persona in chat**:
+   - Core business profile and why the user's offer is relevant;
+   - Target trades/sub-categories, independent vs chain exclusions, geography/neighborhoods, verifiable opportunity gap (e.g., missing website, low rating, no online booking) and contact goal (business desk vs owner/GM).
+3. **Attach a short confirmation form (2–4 fields max)** with recommended `default` values pre-filled from the Persona above. **Design the fields and options dynamically for the trade and what the user offers — do not copy a fixed template.**
 
-Typical gaps worth checking when missing:
+Key levers to confirm when not already locked:
 - **Business category / trade**: when the request is too broad (e.g., "local businesses").
 - **Target city, neighborhood, or region**: especially when a city name is ambiguous without state or country.
 - **Qualifying angle / what the user offers**: only if unclear what makes a business worth contacting (e.g., missing/outdated website, low rating, no online booking, independent vs chain).

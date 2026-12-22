@@ -3,16 +3,23 @@
 ## When to use
 Use this playbook when the user is looking for B2B customers, sales prospects, partnership decision-makers, or accounts showing active buying intent.
 
-## 1. Clarify Only When Key Info Is Missing (`okou chat form`)
-Skip the form and start searching immediately if the user already gave enough direction to identify the right companies and roles.
+## 1. Propose Buyer Persona & Confirm Key Levers (`okou chat form`)
+Skip this step and start searching immediately if the user already locked concrete target companies or full hard criteria (segment, size, geography, roles and exclusions), or asked to run right away.
 
-Only send a short form (2–4 fields max, with sensible `default` values where helpful) when missing details would send the search in the wrong direction. **Design the fields and options dynamically for the user's specific industry and offer — do not copy a fixed template.**
+When the user gives a product/company URL, offering description or broad prospecting brief:
+1. **Research lightly first**: inspect the user's site/brief (plus 1–2 quick `web_search` lookups if needed) to understand what they sell, who buys it and where their angle fits best. Do not launch bulk sourcing or paid email lookups yet.
+2. **Present a concrete Buyer Persona (ICP) in chat**:
+   - One-sentence core buyer profile and value angle;
+   - Priority customer segments (P0 / P1) and clear exclusions (e.g., pure distributors, competitors, or oversized incumbents already touched);
+   - Proposed screening table: geography, company size/stage, core traits, high-intent buying signals, target buyer roles and English/local search keywords;
+   - Optionally 2–3 representative benchmark companies to calibrate direction.
+3. **Attach a short confirmation form (2–4 fields max)** with recommended `default` values pre-filled from the Buyer Persona above so the user can approve in one click or adjust key levers. **Design the fields and options dynamically for the user's specific industry and offer — do not copy a fixed template.**
 
-Typical gaps worth checking when missing:
-- **What they are offering**: ask only if they ask for "potential customers" without saying what they sell or who buys it.
-- **Target company profile**: whatever best narrows this segment — e.g. industry/vertical, company headcount, revenue/store scale, platform/business model, or funding stage. Choose ranges that fit the segment instead of fixed buckets.
+Key levers to confirm when not already locked:
+- **What they are offering**: ask only if they asked for "potential customers" without sharing any product, URL or value proposition.
+- **Target company profile**: whatever best narrows this segment — e.g., industry/vertical, company headcount, revenue/store scale, platform/business model or funding stage. Choose ranges that fit the segment instead of fixed buckets.
 - **Target roles**: roles that actually buy or own this problem in that industry (e.g., Head of Merchandising for retail, VP Engineering for devtools, Practice Owner for clinics).
-- **Geography / language**: country, region, or market when relevant.
+- **Geography / market**: country, region or language market.
 
 **Do NOT ask:**
 - Do not ask about company profile, size, or region when the user already named specific target companies.

@@ -6,7 +6,7 @@ Keep the delivered scope and order, including people without email. Report uncon
 
 ## Choose what helps the user decide
 
-Use the user's language. Give `title` a short purpose without a count. Put shared criteria and metric definitions in `persona`. Pick 1–3 short, comparable `tableColumns` that distinguish candidates. Their first two available values appear on cards. Adapt these examples to the request.
+Use the user's language. Give `title` a short purpose without a count. Put the confirmed target persona, shared criteria and metric definitions in `persona`. Pick 1–3 short, comparable `tableColumns` that distinguish candidates. Their first two available values appear on cards. Adapt these examples to the request.
 
 | Decision | Possible columns | Detail or proof |
 | --- | --- | --- |
