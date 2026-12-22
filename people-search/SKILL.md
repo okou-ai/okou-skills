@@ -1,16 +1,37 @@
 ---
 name: people-search
 description: >-
-  Find and verify people, enrich lists with evidence and public professional contacts, or keep finding new matches on a schedule. Continue from a People shortlist through outreach recommendations, email strategy, drafts and reply tracking, including short replies accepting or revising a proposal.
+  Find and verify people who meet the user's requirements, enrich lists with public evidence and verified work emails, deliver a private People page, export to Google Sheets or CSV, or keep finding new matches on a schedule.
 ---
 
 # People Search
 
 Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence, useful profile details, and public contacts. Delivering an email is best-effort: by default, try to find a verified professional email for each selected person via the [work email waterfall](references/tool-evidence.md#work-email-waterfall), and keep qualified people even when no email is found.
 
-For an existing list, go straight to the requested task. Use [continuous search](references/continuous-search.md) to keep finding people, [outreach drafting](scenarios/outreach-drafting.md) for choices and copy, [follow-up workflow](references/outreach-workflow.md) for email checks, [People artifact](references/people-artifact.md) for page updates, and the [outreach checklist](references/outreach-checklist.md) when continuing through multi-turn outreach, draft review or monitoring.
+## Main flow
 
-On a triggered run, execute only the saved task once. A [search run](references/continuous-search.md#one-search-run) finds new matches without accessing mail. An [email check](references/outreach-workflow.md#one-check) skips sourcing and works only on enrolled recipients. Skip interactive delivery, setup and creating new workflows on both paths.
+*Coordinator only — Finders and Profilers in Team search jump straight to [How to work](#how-to-work), [Tools](#tools), [Profiles](#profiles) and [Contacts](#contacts).*
+
+1. **Align on Target Persona (plain chat, no form).** Skip straight to step 2 if the user gave specific names or an existing list, locked all hard criteria, asked to start immediately, or triggered a scheduled search run.
+2. **Search, verify and enrich.** Run Single agent or Team search (`$R`), then run [Contacts](#contacts) once (`check_emails.py` + `work_emails.py`).
+3. **Deliver.** Present the summary table, full Markdown profiles, coverage notes, and a private read-only [People page](references/people-artifact.md) (`sequence: null`), then close naturally with one warm, conversational question asking whether the user wants to plan email strategy and follow-up cadence or keep finding new matches on a schedule.
+
+- **Stay on track:** Answer brief side questions directly, then immediately pull back to the active step in the same reply (confirm the Persona or deliver the shortlist). Do not stall on generic menus, and never draft emails, access mailboxes, or create outreach workflows inside this skill.
+- **Scheduled search runs:** On a triggered run, execute only [One search run](references/continuous-search.md#one-search-run) once without accessing mail, asking setup questions, or creating another workflow.
+
+### Quick references
+
+| Need | Reference |
+| --- | --- |
+| Customer prospecting / B2B leads | [scenarios/b2b-prospecting.md](scenarios/b2b-prospecting.md) |
+| Finding creators / KOLs | [scenarios/creator-sourcing.md](scenarios/creator-sourcing.md) |
+| Hiring / talent sourcing | [scenarios/talent-sourcing.md](scenarios/talent-sourcing.md) |
+| Finding investors / founders | [scenarios/investor-sourcing.md](scenarios/investor-sourcing.md) |
+| Local businesses / SMB leads | [scenarios/local-leads.md](scenarios/local-leads.md) |
+| Platform tools, pagination & email waterfall | [references/tool-evidence.md](references/tool-evidence.md) |
+| Create or refresh the private People page | [references/people-artifact.md](references/people-artifact.md) |
+| Export to Google Sheets or CSV | [references/save-results.md](references/save-results.md) |
+| Schedule recurring continuous search | [references/continuous-search.md](references/continuous-search.md) |
 
 ## Align on target persona before searching
 
@@ -20,22 +41,14 @@ Read the request and relevant earlier messages first. **Start searching immediat
 - the user explicitly asks to start right away without confirmation; or
 - this is a triggered/scheduled run.
 
-Use the matching scenario playbook for discovery even when skipping ahead.
-
-| Use case | Scenario playbook | What it guides |
-| --- | --- | --- |
-| Customer prospecting / B2B leads | [b2b-prospecting.md](scenarios/b2b-prospecting.md) | Persona/ICP proposal, role fallback, dated buying signals |
-| Finding creators / KOLs | [creator-sourcing.md](scenarios/creator-sourcing.md) | Creator persona proposal, breakout scoring, creators featuring a competitor |
-| Hiring / talent sourcing | [talent-sourcing.md](scenarios/talent-sourcing.md) | Candidate persona vs JD recruiter/HM lookup, work-first checks, fairness rules |
-| Finding investors / founders | [investor-sourcing.md](scenarios/investor-sourcing.md) | Investor/founder persona proposal, active deployment verification |
-| Local businesses / SMB leads | [local-leads.md](scenarios/local-leads.md) | Local SMB persona proposal, website/review gap verification, owner attribution |
+Use the matching scenario playbook in [Quick references](#quick-references) even when skipping ahead.
 
 If the user invokes this skill with no topic, product or goal yet, ask one brief question in chat for what they are looking for or their product/company URL, then build the Persona proposal below before searching.
 
 Otherwise—when the user gives a product/company URL, a business goal, or a broad category (e.g., "potential customers for my product" or "US SMB marketing leads")—**propose a researched Target Persona first, then confirm the key levers directly in chat before launching a full search**:
 
 1. **Do lightweight background research first.** Read any URL or brief the user shared and run at most 1–2 quick `web_search` lookups to understand the offering, niche and typical target segment. Do **not** start Team search, bulk candidate sourcing or paid email lookups during this step.
-2. **Present a concrete Target Persona in chat** (in the user's language, tailored with the playbook above):
+2. **Present a concrete Target Persona in chat** (in the user's language, tailored with the matching playbook):
    - One-sentence core persona and why they fit, buy or collaborate;
    - Priority target segments (e.g., P0 / P1) and explicit exclusions (who to avoid);
    - Proposed filter criteria (geography/market, company or creator scale/stage, core traits, high-intent signals, target roles and key search terms);
@@ -54,7 +67,7 @@ Both follow How to work, Tools, Profiles, Contacts and Deliver below.
 
 ## Team search
 
-You coordinate. Use a fresh sourcing folder `R` (separate from the campaign progress folder `D`). Keep campaign progress with the coordinator. A script handles team handoffs through files. Include the user's clarified criteria when writing `request.md`.
+You coordinate. Use a fresh sourcing folder `R`. A script handles team handoffs through files. Include the user's clarified criteria when writing `request.md`.
 
 1. Create the sourcing folder and fetch the files the team uses (if this skill's folder is available locally, copy the same files from it instead):
 
@@ -122,6 +135,6 @@ Delivering an email is best-effort: by default, try to find a verified professio
 - Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, preferences met and evidence, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both.
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
 - When working on your own, follow Contacts on `people.md` before delivering. Use this skill’s `scripts/` folder or download the scripts as in Team search step 1. Then check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
-- Once the shortlist is settled, include a private, read-only [People artifact](references/people-artifact.md) with the list, before any outreach options. Use the same people and evidence. Skip it for a quick individual lookup or when the user specifies a different format only. If rendering is unavailable, deliver the results anyway.
-- Alongside the delivered shortlist, follow [outreach drafting](scenarios/outreach-drafting.md#what-to-do-with-the-list) to propose next steps (or honor list-only, research-only or opt-out limits). Skip generic menus. If no one qualifies, explain the gap and suggest a specific search adjustment. Once the user moves into multi-turn outreach, draft review or follow-up monitoring, track handoffs with the [outreach checklist](references/outreach-checklist.md).
-- Keep [saving to Google Sheets or CSV](references/save-results.md) and [continuous search](references/continuous-search.md#offer-once) independent. Mention them briefly when useful. Only start either on request.
+- Once the shortlist is settled, include a private, read-only [People artifact](references/people-artifact.md) (`sequence: null`) with the list. Use the same people and evidence. Skip it for a quick individual lookup or when the user specifies a different format only. If rendering is unavailable, deliver the results anyway.
+- If no one qualifies, explain the gap and suggest a specific search adjustment.
+- Otherwise—unless the user asked for list-only or research-only—close naturally with one warm, conversational question in the user's language (for example, asking whether they would like to plan email strategy and follow-up cadence for the verified contacts, or keep finding new matches on a schedule / export to a sheet). When outreach was already explicitly requested in the same turn, proceed directly with `people-outreach`; start [saving to Google Sheets or CSV](references/save-results.md) or [continuous search](references/continuous-search.md#offer-once) once requested.

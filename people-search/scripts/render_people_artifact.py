@@ -176,16 +176,15 @@ def handoff(data, refresh):
     if refresh:
         return "Verify changes and return to the current search. Do not enroll additions."
     if data.get("sequence"):
-        return ("Verify the original page. For interactive work, reconcile review access and any approved monitoring "
-                "with next_step.py. Drafts do not prove sends or authorize checks.")
+        return ("Verify the original page. Manage outreach updates, review links and monitoring "
+                "through people-outreach. Drafts do not prove sends or authorize checks.")
     if not data["people"]:
         return "Report the gap and a specific search adjustment."
     if any(p["emailStatus"] == "verified" and p.get("status", "Ready") == "Ready" for p in data["people"]):
-        return ("Interactive shortlist: after page verification, include recipients, reasons, an ask and specific "
-                "follow-up days now (unless limited). If timing is settled, show first-email previews. Track multi-turn "
-                "outreach handoffs with next_step.py once outreach begins.")
-    return ("Interactive shortlist: check scope and holds. For indirect contacts only, name the intermediary "
-            "and include a specific forwarding request now unless limited. No direct enrollment.")
+        return ("Interactive shortlist: verify the page, deliver the exact URL with coverage notes, and close with "
+                "one warm conversational question offering email strategy/cadence (people-outreach) or ongoing search.")
+    return ("Interactive shortlist: verify the page and note holds or indirect channels. "
+            "No direct email enrollment.")
 
 
 def main():

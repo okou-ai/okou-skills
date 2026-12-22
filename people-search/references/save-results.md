@@ -34,4 +34,4 @@ Add the unconfirmed leads after them with `Record type` set to `Unverified` and 
 
 Do not share the sheet, contact anyone or set up syncing. When the user later asks to add people or record progress, update the same sheet or file.
 
-After the export, [resume any pending outreach step](outreach-checklist.md#check-pending-outreach-work) in the same reply. A request to save the list changes no outreach permissions.
+A request to save the list changes no outreach permissions. If an outreach decision was already open in the conversation, resume it via `people-outreach` in the same reply alongside the exported file or link.

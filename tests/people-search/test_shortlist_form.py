@@ -1,4 +1,4 @@
-"""Check the documented Web decisions. See outreach-flow.md for turn-by-turn checks."""
+"""Check the documented Web decisions in people-search."""
 import json
 from pathlib import Path
 import re
@@ -21,12 +21,13 @@ class ShortlistFormTest(unittest.TestCase):
         self.assertNotIn("default", field)
         return field["enum"]
 
-    def test_host_can_accept_change_or_decline_the_invitation_plan(self):
-        choices = self.decision("scenarios/outreach-drafting.md", "emailTiming")
-        self.assertEqual(choices[0], "Recommended plan (one follow-up on Day 5)")
-        self.assertCountEqual(choices[1:], ["First email only", "Customize timing", "Skip outreach"])
-
     def test_recurring_search_has_its_own_decision(self):
         choices = self.decision("references/continuous-search.md", "searchCadence")
         self.assertIn("Just this search", choices)
         self.assertIn("Custom frequency and time", choices)
+
+    def test_pre_search_alignment_uses_plain_chat_without_form_or_outreach_checklist(self):
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("no `okou chat form`", skill)
+        self.assertNotIn("next_step.py", skill)
+        self.assertNotIn("outreach-checklist.md", skill)

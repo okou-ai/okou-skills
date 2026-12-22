@@ -5,11 +5,13 @@ on:
     paths:
       - "**/SKILL.md"
       - "people-search/**"
+      - "people-outreach/**"
       - "office/**"
       - "extract-template/**"
       - "slides-motion/**"
       - "tests/slides-motion/**"
       - "tests/people-search/**"
+      - "tests/people-outreach/**"
       - ".github/workflows/validate-skills.yml"
   push:
     branches:
@@ -17,11 +19,13 @@ on:
     paths:
       - "**/SKILL.md"
       - "people-search/**"
+      - "people-outreach/**"
       - "office/**"
       - "extract-template/**"
       - "slides-motion/**"
       - "tests/slides-motion/**"
       - "tests/people-search/**"
+      - "tests/people-outreach/**"
       - ".github/workflows/validate-skills.yml"
 
 jobs:
@@ -147,6 +151,8 @@ jobs:
 
       - name: People search regression tests
         run: python3 -m unittest discover -s tests/people-search -v
+      - name: People outreach regression tests
+        run: python3 -m unittest discover -s tests/people-outreach -v
       - name: Slides motion tests
         run: |
           python3 -m unittest discover -s tests/slides-motion -v

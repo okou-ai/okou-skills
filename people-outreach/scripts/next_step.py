@@ -7,7 +7,7 @@ from tempfile import NamedTemporaryFile
 
 # One observed outreach milestone -> evidence to check before handing off or replying.
 TASKS = {
-    "list-ready": {"list": "Deliver the shortlist (and private page when applicable) and recommend specific people with reasons.",
+    "list-ready": {"list": "Recommend specific verified people from the shortlist with concrete reasons.",
                    "plan": "Include a concrete ask and proposed follow-up days. Offer accept, change or skip."},
     "limited": {"result": "Deliver just the requested result (list-only, research-only, copy-only, indirect-only or opt-out). Honor limits."},
     "timing-chosen": {"options": "When the angle is known, use approach-chosen. Otherwise show distinct first-email strategies with samples now."},
@@ -16,16 +16,16 @@ TASKS = {
     "drafts-approved": {"sender": "Resolve the sender. If multiple accounts and none selected, ask and wait.",
                         "drafts": "Check scope and existing drafts. Prepare or reuse authorized first drafts. Never send. Complete drafts-ready in this same turn."},
     "drafts-ready": {"workflow": "After draft verification, save or reuse one private workflow for agreed follow-ups or tracking before review. Keep new checks off.",
-                     "page": "After draft verification, update and verify the same People page if applicable.",
+                     "page": "After draft verification, update and verify the existing People page if applicable.",
                      "activation": "Ask separately for outstanding monitoring approval if applicable. Never withhold review while waiting.",
                      "link": "Use okou mail link or the advertised batch review command for an actual review URL from existing drafts. Include it now even if monitoring is off."},
     "tracking-requested": {"workflow": "Save or reuse a tracking-only workflow. No drafts.",
                            "activation": "Propose specific checks and request activation approval."},
     "checks-approved": {"schedule": "Recheck approval. Reuse or enable only the authorized schedule and verify it.",
                         "listener": "Verify scoped Gmail replies independently on the same workflow. Add only if authorized, applicable and missing.",
-                        "sync": "Reconcile actual sends and replies now. Update and verify the original page. Report both states."},
+                        "sync": "Reconcile actual sends and replies now. Update and verify the original page if bound. Report both states."},
     "refresh-requested": {"mail": "Reconcile actual sends, replies and bounces. Apply stops first. No new automation.",
-                          "page": "Sync and verify the original page now. Replace stale draft status for confirmed sends and replies."},
+                          "page": "Sync and verify the original page now if bound. Replace stale draft status for confirmed sends and replies."},
     "uncertain": {"readback": "Hold the uncertain write. Make a read-only call first. If unresolved, report the blocker. "
                                "After verification, run uncertain --done readback. Reuse every confirmed result. "
                                "For example, with an active timer and both checks approved, run checks-approved "
