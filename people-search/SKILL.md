@@ -1,28 +1,47 @@
 ---
 name: people-search
 description: >-
-  Find people who meet the user's requirements across the requested scope, or enrich an existing list. Use complementary sources to expand coverage, support each match with evidence, and develop task-relevant profiles and public professional contacts for comparison and outreach.
+  Find and verify people, enrich lists with evidence and public professional contacts, or keep finding new matches on a schedule. Continue from a People shortlist through outreach recommendations, email strategy, drafts and reply tracking, including short replies accepting or revising a proposal.
 ---
 
 # People Search
 
 Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence, useful profile details, and public contacts. Delivering an email is best-effort: by default, try to find a verified professional email for each selected person via the [work email waterfall](references/tool-evidence.md#work-email-waterfall), and keep qualified people even when no email is found.
 
-## Clarify before searching
+For an existing list, go straight to the requested task. Use [continuous search](references/continuous-search.md) to keep finding people, [outreach drafting](scenarios/outreach-drafting.md) for choices and copy, [follow-up workflow](references/outreach-workflow.md) for email checks, [People artifact](references/people-artifact.md) for page updates, and the [outreach checklist](references/outreach-checklist.md) when continuing through multi-turn outreach, draft review or monitoring.
 
-Before choosing how to run, read the request and relevant earlier messages for the user's goal, hard requirements and preferences. For discovery, use the relevant fields below to spot important gaps. For named lookups or work on an existing list, focus on the people and scope the user specified.
+On a triggered run, execute only the saved task once. A [search run](references/continuous-search.md#one-search-run) finds new matches without accessing mail. An [email check](references/outreach-workflow.md#one-check) skips sourcing and works only on enrolled recipients. Skip interactive delivery, setup and creating new workflows on both paths.
 
-| Use case | Fields to consider |
-| --- | --- |
-| Hiring | Role and seniority, required skills, relevant experience, on-site location or remote requirements |
-| Customer prospecting | Target industry, company size and region, contact role, relevant business signals |
-| Finding creators | Platform, content niche, audience region, follower count or engagement |
-| Finding experts or interviewees | Specialty, hands-on project experience, professional background, working language |
-| Finding investors or partners | Sector, investment stage or partnership type, region, relevant deals or projects |
+## Align on target persona before searching
 
-Ask only if a missing detail matters to the user's goal, is unresolved in context, and different answers would substantially change who qualifies or where to look. If needed, do a brief background lookup to understand a term or the scope.
+Read the request and relevant earlier messages first. **Start searching immediately without pausing** when:
+- the user gave specific names or an existing list to verify or enrich;
+- the request already locks the concrete hard criteria (who, segment/niche, region, role and key exclusions);
+- the user explicitly asks to start right away without confirmation; or
+- this is a triggered/scheduled run.
 
-For the most consequential gap, ask one question in a normal chat reply and end the turn before searching for candidates or starting finders. On the user's next reply, apply the answer and proceed. Proceed directly if the request is clear enough or the user asks to use the available criteria. Keep unspecified or unrestricted fields open. Use hard requirements to qualify people and preferences to rank them.
+Use the matching scenario playbook for discovery even when skipping ahead.
+
+| Use case | Scenario playbook | What it guides |
+| --- | --- | --- |
+| Customer prospecting / B2B leads | [b2b-prospecting.md](scenarios/b2b-prospecting.md) | Persona/ICP proposal, role fallback, dated buying signals |
+| Finding creators / KOLs | [creator-sourcing.md](scenarios/creator-sourcing.md) | Creator persona proposal, breakout scoring, creators featuring a competitor |
+| Hiring / talent sourcing | [talent-sourcing.md](scenarios/talent-sourcing.md) | Candidate persona vs JD recruiter/HM lookup, work-first checks, fairness rules |
+| Finding investors / founders | [investor-sourcing.md](scenarios/investor-sourcing.md) | Investor/founder persona proposal, active deployment verification |
+| Local businesses / SMB leads | [local-leads.md](scenarios/local-leads.md) | Local SMB persona proposal, website/review gap verification, owner attribution |
+
+If the user invokes this skill with no topic, product or goal yet, ask one brief question in chat for what they are looking for or their product/company URL, then build the Persona proposal below before searching.
+
+Otherwise—when the user gives a product/company URL, a business goal, or a broad category (e.g., "potential customers for my product" or "US SMB marketing leads")—**propose a researched Target Persona first, then confirm the key levers directly in chat before launching a full search**:
+
+1. **Do lightweight background research first.** Read any URL or brief the user shared and run at most 1–2 quick `web_search` lookups to understand the offering, niche and typical target segment. Do **not** start Team search, bulk candidate sourcing or paid email lookups during this step.
+2. **Present a concrete Target Persona in chat** (in the user's language, tailored with the playbook above):
+   - One-sentence core persona and why they fit, buy or collaborate;
+   - Priority target segments (e.g., P0 / P1) and explicit exclusions (who to avoid);
+   - Proposed filter criteria (geography/market, company or creator scale/stage, core traits, high-intent signals, target roles and key search terms);
+   - Optionally 2–3 representative benchmark examples when calibrating an unfamiliar niche.
+3. **Ask to confirm the 2–4 key levers directly in chat (no `okou chat form`).** Right below the Persona in the same reply, ask if the Persona looks right and list the 2–4 highest-impact constraints that will narrow the search (such as company size, industry/segment, geography, or 1–2 business-specific questions) with your recommended defaults stated inline, so the user can reply "OK", adjust any detail, add context, or iterate naturally in chat. Follow each playbook's "Do NOT ask" guardrails, then end the turn.
+4. **Lock and carry forward.** Once the user confirms or refines the Persona, apply it to the search (including `request.md` in Team search) and carry it into the People artifact's `persona` section. Keep unspecified optional details open rather than adding extra restrictions the user did not ask for.
 
 ## Choose how to run
 
@@ -35,20 +54,20 @@ Both follow How to work, Tools, Profiles, Contacts and Deliver below.
 
 ## Team search
 
-You coordinate. A script makes every handoff through files in a task folder, so no agent asks or confirms anything with another. Include the user's clarified criteria when writing `request.md`.
+You coordinate. Use a fresh sourcing folder `R` (separate from the campaign progress folder `D`). Keep campaign progress with the coordinator. A script handles team handoffs through files. Include the user's clarified criteria when writing `request.md`.
 
-1. Create the task folder and fetch the files the team uses (if this skill's folder is available locally, copy the same files from it instead):
+1. Create the sourcing folder and fetch the files the team uses (if this skill's folder is available locally, copy the same files from it instead):
 
    ```bash
-   D=/home/user/workspace/people-search/$(date -u +%Y%m%d-%H%M%S); mkdir -p "$D/references"
+   R=/home/user/workspace/people-search/$(date -u +%Y%m%d-%H%M%S); mkdir -p "$R/references"
    B=https://raw.githubusercontent.com/okou-ai/okou-skills/main/people-search
-   for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py scripts/check_emails.py scripts/work_emails.py; do curl -fsSL "$B/$f" -o "$D/${f#scripts/}"; done
+   for f in SKILL.md references/tool-evidence.md scripts/tick.py scripts/compact.py scripts/check_emails.py scripts/work_emails.py; do curl -fsSL "$B/$f" -o "$R/${f#scripts/}"; done
    ```
 
-   Save the user's request verbatim to `$D/request.md`. When the user asks for more people after a delivery, list the people already delivered in `$D/exclude.md`.
-2. Choose two complementary starting routes with the route guide below and write them to `$D/routes.md` as two lines: `Finder 1: <route>` and `Finder 2: <route>`. Make each route concrete for this request: name the platforms, kinds of organizations, records or publications, languages and regions to start from.
-3. Run `for i in $(seq 1 30); do python3 "$D/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$D/people-final.md`. While the script runs, leave the task files, search and agents alone. After `DONE`, run [Contacts](#contacts) once on `$D/people-final.md` (including entries filled from finder records) and update only the contact lines and table cells.
-4. Reply with the count and updated table, add one or two lines on coverage, and attach `$D/people-final.md`; it holds the numbered entries in the same order. If the user asked for a number, reply with that many rows from the top of the table and say how many more the attachment holds. The finders settled who qualifies: do not re-check, drop, reorder or rewrite anyone. End with the offer to manage the list from [Deliver](#deliver).
+   Save the user's request verbatim to `$R/request.md`. For scheduled searches use the saved criteria and this run's limits, then return the checked profiles to [One search run](references/continuous-search.md#one-search-run) instead of sending the full list. For repeat searches list previously delivered and excluded identities in `$R/exclude.md` before starting.
+2. Choose two complementary starting routes with the route guide below and write them to `$R/routes.md` as two lines: `Finder 1: <route>` and `Finder 2: <route>`. Make each route concrete for this request: name the platforms, kinds of organizations, records or publications, languages and regions to start from.
+3. Run `for i in $(seq 1 30); do python3 "$R/tick.py" && break; sleep 20; done` and repeat it until the script prints `DONE`. The script starts the finders, gives every 6–8 newly found people to a profiler as soon as a slot is free (at most 3 agents run at a time), asks any agent that runs longer than 20 minutes to write what it has and stops it 5 minutes later, wraps up after 80 minutes in total, and writes `$R/people-final.md`. While the script runs, leave the task files, search and agents alone. After `DONE`, run [Contacts](#contacts) once on `$R/people-final.md` (including entries filled from finder records) and update only the contact lines and table cells.
+4. For interactive delivery, reply with the count, updated table and one or two lines on coverage. Attach the completed `$R/people-final.md`. If the user asked for a number, show that many rows and mention how many more the attachment holds. Keep the finders' decisions, order and evidence. Follow [Deliver](#deliver) for the requested format and next steps.
 
 After the delivery, answer questions about the delivered people directly. For more people, choose how to run again; if using Team search, start a new folder with `exclude.md`.
 
@@ -68,7 +87,7 @@ Pick two routes that are likely to reach different people, and adapt them to the
 2. **Search and skim.** Work through each direction with the matching tool below. Skim titles, links and snippets first, and open full pages only for promising results.
 3. **Confirm and record.** Count a person only when public evidence shows each hard requirement is met, including requirements about their organization, such as which processes its systems cover; the person's own profile counts when it describes those systems or processes in their current role. A title, keyword or project announcement alone is not enough. Keep the link, a short quote, and the profile facts from the same page. Write each confirmed person to `people.md` as soon as you have them, and anyone with a requirement still unconfirmed as a lead with what is missing.
 4. **Keep going.** Use what you learn, such as co-authors, teammates and related organizations, to open new directions. Paid search tools bill per returned record or per page, so request about 10 records first where a limit is exposed and page further only while the results stay relevant. Continue until every direction is covered or new searches mostly return people already in `people.md`, within the user's count, time and cost limits.
-5. **Deliver from `people.md`.** Keep every confirmed person unless the user set a count.
+5. **Hand off to [Contacts](#contacts).** Keep every confirmed person in `people.md` unless the user set a count, then continue to [Deliver](#deliver).
 
 ## Tools
 
@@ -103,4 +122,6 @@ Delivering an email is best-effort: by default, try to find a verified professio
 - Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, preferences met and evidence, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both.
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
 - When working on your own, follow Contacts on `people.md` before delivering. Use this skill’s `scripts/` folder or download the scripts as in Team search step 1. Then check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
-- After delivering a list of people, offer once to manage it as a Google Sheet in the user's Google Drive or as a CSV file. Only when the user replies that they want this, follow [Save results](references/save-results.md).
+- Once the shortlist is settled, include a private, read-only [People artifact](references/people-artifact.md) with the list, before any outreach options. Use the same people and evidence. Skip it for a quick individual lookup or when the user specifies a different format only. If rendering is unavailable, deliver the results anyway.
+- Alongside the delivered shortlist, follow [outreach drafting](scenarios/outreach-drafting.md#what-to-do-with-the-list) to propose next steps (or honor list-only, research-only or opt-out limits). Skip generic menus. If no one qualifies, explain the gap and suggest a specific search adjustment. Once the user moves into multi-turn outreach, draft review or follow-up monitoring, track handoffs with the [outreach checklist](references/outreach-checklist.md).
+- Keep [saving to Google Sheets or CSV](references/save-results.md) and [continuous search](references/continuous-search.md#offer-once) independent. Mention them briefly when useful. Only start either on request.
