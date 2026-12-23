@@ -52,21 +52,41 @@
     a { color: inherit; text-decoration: none; }
     .tabular { font-variant-numeric: tabular-nums; }
 
-    .shell {
-      max-width: 1160px;
-      margin: 0 auto;
-      padding: 26px 28px 64px;
+    .shell { display: grid; grid-template-columns: 208px minmax(0, 1fr); min-height: 100vh; }
+    .shell.compact { grid-template-columns: minmax(0, 1fr); }
+    .compact:not(.rail-open) .rail, #rail-backdrop, #close-rail { display: none; }
+    .rail {
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+      background: #f8f7f5; border-right: 1px solid var(--border); padding: 0 12px 24px;
     }
-
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--border);
+    .brand { height: 68px; padding: 0 10px; display: flex; gap: 9px; align-items: center; font-weight: 550; color: var(--ink-secondary); }
+    .okou-wordmark { width: 76px; }
+    .rail h2 { font-size: 12px; font-weight: 500; color: var(--ink-muted); margin: 8px 12px; }
+    #slices { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
+    #slices h2 { border-top: 1px solid var(--border); padding-top: 15px; margin-top: 12px; }
+    .rail button, .tabs button, .bare, .star, th button {
+      font-size: 13.5px; display: inline-flex; gap: 8px; align-items: center; cursor: pointer;
+      background: transparent; border: none; padding: 0; color: var(--ink-secondary);
     }
+    .rail nav button { width: 100%; border-radius: 8px; padding: 8px 12px; gap: 11px; margin: 1px 0; }
+    .rail button small { margin-left: auto; color: #716f6b; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .rail button .dot { margin-inline: 5px; width: 8px; height: 8px; }
+    .rail button:hover, .bare:hover { background: #f0eeea; }
+    .rail button[aria-current=page], .rail button[aria-pressed=true] { background: #eae7e2; color: var(--ink); font-weight: 600; }
+    .ico { stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; width: 17px; height: 17px; }
+    .workspace { width: 100%; max-width: 1580px; padding: 26px 32px 48px; margin: 0 auto; min-width: 0; }
+    .topbar { display: flex; gap: 14px; align-items: center; padding-bottom: 14px; }
+    .topbar .title-block { flex: 1; overflow-wrap: anywhere; }
+    .topbar .icon-btn { white-space: nowrap; }
+    .bare { justify-content: center; width: 30px; height: 30px; border-radius: 6px; }
+    #toggle-rail { margin-left: -6px; }
+    .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .tabs button { border-bottom: 2px solid transparent; padding: 9px 1px 11px; white-space: nowrap; }
+    .tabs button:hover { color: var(--ink); }
+    .tabs button[aria-selected=true] { border-color: #f5a523; color: var(--ink); font-weight: 600; }
+    #view-sequence { max-width: 850px; margin: 26px auto; }
+    .subtitle:empty { display: none; }
+    .filters-inline { display: none; }
 
     .title-block { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -90,37 +110,6 @@
     }
 
     .subtitle { font-size: 13.5px; color: var(--ink-secondary); }
-    .topbar-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-    .segmented {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px;
-      background: var(--surface-subtle);
-      border-radius: 10px;
-      gap: 2px;
-    }
-
-    .segmented button {
-      border: 0;
-      background: transparent;
-      color: var(--ink-secondary);
-      font-size: 13px;
-      font-weight: 500;
-      padding: 6px 13px;
-      border-radius: 7px;
-      cursor: pointer;
-      transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
-    }
-
-    .segmented button:hover { color: var(--ink); }
-    .segmented button[aria-selected="true"] {
-      background: var(--bg);
-      color: var(--ink);
-      font-weight: 600;
-      box-shadow: var(--shadow-sm);
-    }
-
     .icon-btn {
       display: inline-flex;
       align-items: center;
@@ -227,9 +216,9 @@
     .evidence-cell {
       font-size: 12.5px;
       color: var(--ink-secondary);
-      max-width: 340px;
+      max-width: 420px;
       display: -webkit-box;
-      -webkit-line-clamp: 2;
+      -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
       line-height: 1.45;
@@ -409,19 +398,18 @@
     .pill-blue { background: var(--blue-soft); color: var(--blue); }
     .pill-danger { background: var(--danger-soft); color: var(--danger); }
     .pill-purple { background: var(--purple-soft); color: var(--purple); }
+    .pill-teal { background: #e7f7f4; color: #08766c; }
     .pill-neutral { background: var(--surface-subtle); color: var(--ink-secondary); }
 
-    /* Table & Pipeline toolbars */
     .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-top: 20px;
-      margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      margin: 16px 0; font-size: 13px; color: var(--ink-secondary);
     }
-    .toolbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1; min-width: 240px; }
+    #table-count-label { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .compact .filters-inline { display: block; }
+    .toolbar .search-input { background: #f7f6f4; border-color: transparent; color: var(--ink); }
+    .toolbar .search-input:focus, .toolbar select:focus { background-color: white; border-color: #aea99f; }
+    .toolbar select { max-width: 100%; text-overflow: ellipsis; }
 
     .search-box { position: relative; flex: 0 1 280px; min-width: 190px; }
     .search-box svg {
@@ -459,69 +447,65 @@
       background-position: right 10px center;
     }
 
-    .table-wrap {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      overflow-x: auto;
-      background: var(--bg);
-    }
-
-    table { width: 100%; border-collapse: collapse; min-width: 820px; }
-    thead th {
-      text-align: left;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--ink-muted);
-      padding: 12px 15px;
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
-      user-select: none;
-    }
-    thead th.sortable { cursor: pointer; }
-    thead th.sortable:hover { color: var(--ink); }
-
-    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.12s ease; cursor: pointer; }
-    tbody tr:last-child { border-bottom: 0; }
+    .table-wrap { overflow: auto; border-block: 1px solid var(--border); max-height: calc(100vh - 228px); }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: var(--table-width,780px); }
+    th, td { text-align: left; padding: 12px 10px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+    th { position: sticky; top: 0; z-index: 1; padding-block: 10px; background: white; font-weight: 500; }
+    th, th button { color: #777570; font-size: 12.5px; }
+    th button { font-weight: inherit; gap: 4px; text-align: inherit; }
+    th button:hover, th[aria-sort] button { color: var(--ink); }
+    th:first-child, td:first-child { padding-left: 0; width: 216px; min-width: 198px; }
+    th:first-child { padding-left: 34px; }
+    th, tr:not(:last-child) td { border-bottom: 1px solid var(--border); }
+    tbody tr { cursor: pointer; }
     tbody tr:hover { background: var(--surface-hover); }
-    tbody td { padding: 12px 15px; vertical-align: middle; font-size: 13.5px; }
-
-    .status-cell {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 13px;
-      color: var(--ink);
-      white-space: nowrap;
+    .identity { display: flex; min-width: 0; align-items: center; gap: 9px; }
+    .identity .person-meta { flex: 1; }
+    .identity .person-role { color: #777570; margin-top: 2px; }
+    .star { color: #b8b6b1; width: 26px; height: 30px; justify-content: center; border-radius: 6px; flex: none; }
+    .star:hover { color: #bd7500; background: #fff5de; }
+    .star[aria-pressed=true] .ico { color: #df931b; fill: #ffc255; }
+    .avatar {
+      display: inline-flex; justify-content: center; align-items: center; flex: none;
+      width: 33px; height: 33px; border-radius: 50%; font-weight: 600; font-size: 12px;
+      background: hsl(var(--hue) 60% 93%); color: hsl(var(--hue) 42% 35%);
     }
-
-    .step-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      color: var(--ink-secondary);
-      background: var(--surface-subtle);
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
+    .pipeline-card .star, .drawer-head .star { order: 1; }
+    .drawer-head > .person-meta { flex: 1; }
+    .drawer-head .person-name, .drawer-head .person-role, .pipeline-card .person-role {
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
-
-    .muted-cell { color: var(--ink-secondary); font-size: 13px; }
-    .empty-state { padding: 44px 20px; text-align: center; color: var(--ink-muted); font-size: 13.5px; }
-
+    .pipeline-card .avatar { width: 28px; height: 28px; }
+    .pipeline-card .identity { gap: 6px; }
+    .pipeline-card .person-role { font-size: 11.5px; }
+    .pipeline-grid:has(.pipeline-col:only-child) { grid-auto-columns: minmax(0, 1fr); }
+    .pipeline-grid:has(.pipeline-col:only-child) .pipeline-col {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
+      min-height: auto; align-content: start;
+    }
+    .pipeline-grid:has(.pipeline-col:only-child) .pipeline-col-head { grid-column: 1 / -1; }
+    .pipeline-grid:has(.pipeline-col:only-child) .pipeline-card { justify-content: space-between; }
+    .status-cell { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .muted-cell, .subtext { color: var(--ink-secondary); }
+    .subtext { font-size: 12px; margin-top: 3px; }
+    .due { color: var(--amber-ink); font-weight: 550; }
     .comparison { table-layout: fixed; }
-    .comparison :is(th, td) { padding-inline: 9px; overflow-wrap: anywhere; }
-    .comparison th { white-space: normal; }
-    .comparison th:first-child { width: 19%; padding-left: 14px; }
-    .comparison td:first-child { padding-left: 14px; }
-    .comparison [data-col="match"] { width: 9%; text-align: center; }
-    .comparison [data-col="status"] { width: 12%; }
-    .comparison [data-col="sequence"] { width: 12%; }
-    .comparison [data-col="email"] { width: 20%; }
-    .comparison [data-col="evidence"] { width: 22%; }
-    .comparison .status-cell { white-space: normal; }
-    .comparison .step-badge { white-space: normal; }
+    [data-col="match"] { width: 8%; text-align: center; }
+    th[data-col="status"] { width: 118px; }
+    th[data-col="sequence"] { width: 13%; }
+    th[data-col="email"] { width: 19%; }
+    th[data-col="evidence"] { width: 27%; }
+    .step-badge { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .table-wrap .person-meta { max-width: 210px; }
+    .table-wrap .person-role {
+      white-space: pre-line;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-height: 1.35;
+    }
+    .status-cell .dot { background: currentColor; }
     .align-right { text-align: right; font-variant-numeric: tabular-nums; }
     .field-cell {
       display: -webkit-box;
@@ -534,7 +518,7 @@
     .pipeline-grid {
       display: grid;
       grid-auto-flow: column;
-      grid-auto-columns: minmax(210px, 1fr);
+      grid-auto-columns: minmax(236px, 1fr);
       gap: 12px;
       overflow-x: auto;
       padding-bottom: 8px;
@@ -584,19 +568,6 @@
       color: var(--ink-muted);
       padding-top: 6px;
       border-top: 1px solid var(--surface-subtle);
-    }
-    .pipeline-empty {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      color: var(--ink-muted);
-      border: 1px dashed var(--border);
-      border-radius: var(--radius-md);
-      min-height: 76px;
-      text-align: center;
-      padding: 8px;
     }
 
     /* Analytics tab */
@@ -790,11 +761,12 @@
       .overview-grid, .analytics-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 600px) {
-      .shell { padding: 18px 14px 44px; }
-      .stats-strip, .stats-strip.stats-strip-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .stats-strip, .stats-strip.stats-strip-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     .pipeline-card-foot { flex-wrap: wrap; }
     .pipeline-card-foot span:first-child { white-space: nowrap; }
+    .pipeline-card { overflow-wrap: anywhere; min-width: 0; }
+    .pipeline-col, .pipeline-card .person-meta { min-width: 0; }
     .pipeline-card-foot span:last-child { color: var(--ink-secondary); }
     .stat-value-row { flex-wrap: wrap; row-gap: 0; }
     .stat-sub { white-space: normal; }
@@ -811,99 +783,167 @@
       .kv-list { grid-template-columns: 84px minmax(0, 1fr); }
       .stat-card { padding: 11px; }
       .stat-sub { font-size: 11px; }
-      .topbar-controls { width: 100%; justify-content: space-between; gap: 6px; }
-      .topbar-controls .segmented button { font-size: 12px; padding: 7px 9px; }
-      #btn-export-csv { font-size: 12px; padding: 0 8px; }
-      .search-box { flex: 1 0 100%; }
       .step-badge, .tl-row .pill { white-space: normal; }
       .tl-row .pill { max-width: 42%; }
+    }
+    .overview-grid.no-persona { grid-template-columns: minmax(0, 1fr); }
+    .no-persona > div:first-child { display: none; }
+    .icon-btn:disabled { opacity: .5; cursor: default; }
+    .drawer:not(.open) { box-shadow: none; }
+    .stat-label { white-space: normal; }
+    .stat-sub, .stat-label { color: #706e69; }
+    .reply-top .pill { white-space: normal; }
+    .panel, .kv-list > div, .reply-item, .side-card, #view-sequence { overflow-wrap: anywhere; }
+    @media (max-width: 1140px) {
+      .workspace { padding: 20px; }
+      .stats-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 980px) {
+      .shell { display: block; }
+      .shell:not(.rail-open) .rail { display: none; }
+      .rail-open .rail {
+        position: fixed; inset: 0 auto 0 0; height: 100dvh; width: min(258px, 86vw);
+        z-index: 42; overscroll-behavior: contain;
+      }
+      .rail-open #rail-backdrop { display: block; position: fixed; inset: 0; z-index: 41; background: rgba(26, 25, 24, .22); }
+      html:has(.rail-open) { overflow: hidden; }
+      #close-rail { display: inline-flex; margin-left: auto; }
+      .rail nav button { min-height: 42px; }
+      .filters-inline { display: block; }
+    }
+    @media (max-width: 740px) {
+      .workspace { padding: 16px 14px 40px; }
+      .page-title { font-size: 19px; }
+      .topbar { align-items: flex-start; gap: 6px; }
+      .topbar .icon-btn { padding: 0 8px; }
+      .tabs { gap: 16px; }
+      .tabs button { gap: 5px; }
+      .tabs button .ico { display: none; }
+      .toolbar { margin: 14px 0; gap: 8px; }
+      .toolbar .search-box { flex: 1 0 100%; }
+      .toolbar select { max-width: 48%; font-size: 12px; padding-left: 8px; }
+      #table-count-label { margin-left: 0; font-size: 12px; }
+      .table-wrap { max-height: none; overflow: visible; }
+      table, tbody { display: block; min-width: 0; }
+      thead { display: none; }
+      tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; padding: 14px 0; }
+      tbody tr:not(:last-child) { border-bottom: 1px solid var(--border); }
+      tbody tr:not(:last-child) td, tbody td { padding: 0; border: 0; }
+      tbody td:first-child { order: -2; flex: 1 1 55%; min-width: 0; }
+      tbody tr:not(:has(td[data-col="status"])) td:first-child { flex-basis: 100%; }
+      tbody td[data-col="progress"] { width: 100%; }
+      tbody td[data-col="status"] { order: -1; }
+      td[data-col="info"], td[data-col="evidence"] { width: 100%; }
+      td[data-col="match"] { width: auto; }
+      td[data-label]::before { content: attr(data-label); color: #716f69; font-size: 12px; margin-right: 5px; }
+      td .field-cell, td .subtext { display: inline; }
+      td .subtext { margin-left: 6px; }
+      .evidence-cell { max-width: none; }
+      .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pill { white-space: normal; overflow-wrap: anywhere; }
+      .pipeline-grid { grid-auto-columns: minmax(230px, 78%); }
     }
   </style>
 </head>
 <body>
   <div class="shell">
-    <header class="topbar">
-      <div class="title-block">
-        <div class="title-row">
-          <h1 class="page-title" id="artifact-title"></h1>
-          <span class="state-badge" id="artifact-status"></span>
-        </div>
-        <div class="subtitle" id="artifact-subtitle"></div>
-      </div>
-
-      <div class="topbar-controls">
-        <div class="segmented" role="tablist" aria-label="Artifact views">
-          <button type="button" role="tab" data-view="overview" aria-selected="true">Overview</button>
-          <button type="button" role="tab" data-view="people" aria-selected="false">People</button>
-          <button type="button" role="tab" data-view="analytics" id="tab-analytics" aria-selected="false">Analytics</button>
-        </div>
-        <button type="button" class="icon-btn" id="btn-export-csv">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Export CSV
+    <div id="rail-backdrop" aria-hidden="true"></div>
+    <aside class="rail" id="rail">
+      <div class="brand"><svg class="okou-wordmark" aria-label="Okou" viewBox="0 0 2400 574" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M2034.17 14.4823C2043.29 14.4823 2050.66 21.9126 2050.66 30.9674V175.513C2050.66 212.805 2081.73 242.944 2119.34 241.562C2155.11 240.18 2182.9 209.624 2182.9 173.851V30.9674H2182.87C2182.87 21.8438 2190.26 14.483 2199.32 14.4823H2383.51C2392.64 14.4831 2400 21.913 2400 30.9674V290.746C2400 447.869 2271.45 575.473 2113.98 573.987C1958.06 572.466 1833.52 443.064 1833.52 287.151V30.9674C1833.53 21.8435 1840.92 14.4824 1849.98 14.4823H2034.17ZM2327.17 249.579C2318.81 358.28 2227.66 444.239 2116.81 444.239C2005.97 444.238 1914.86 358.315 1906.42 249.579V290.779C1906.42 406.772 2000.82 501.165 2116.81 501.165C2232.81 501.165 2327.17 406.772 2327.17 290.779V249.579ZM2255.07 189.439C2248.05 259.567 2188.71 314.454 2116.81 314.454C2044.92 314.453 1985.57 259.498 1978.56 189.439V233.128C1978.56 309.339 2040.56 371.38 2116.81 371.38C2193.06 371.38 2255.07 309.374 2255.07 233.128V189.439Z" fill-rule="evenodd" clip-rule="evenodd" fill="#252121"/>
+<path d="M288.222 0C358.176 0.000375814 416.107 51.2681 426.559 118.282C505.258 132.218 565.069 200.907 565.069 283.599C565.069 366.29 505.258 434.977 426.559 448.913C416.107 515.927 358.176 567.197 288.222 567.198H276.847C206.893 567.198 148.962 515.927 138.51 448.913C59.811 434.977 0.000223045 366.291 0 283.599C0 200.907 59.8108 132.217 138.51 118.282C148.962 51.268 206.893 0 276.847 0H288.222ZM338.159 162.139C286.103 138.333 218.982 173.41 188.275 240.493C157.533 307.575 174.852 381.283 226.907 405.125C278.963 428.932 346.083 393.854 376.791 326.771C407.532 259.689 390.215 185.98 338.159 162.139Z" fill-rule="evenodd" clip-rule="evenodd" fill="#252121"/>
+<path d="M1479.72 0C1615.25 0.000297939 1725.09 84.6788 1725.1 189.058H1725.03C1725.03 220.061 1715.31 249.233 1698.17 275.052C1694.71 280.271 1694.71 286.907 1698.17 292.126C1715.31 317.91 1725.03 347.151 1725.03 378.12C1725.03 482.534 1615.18 567.178 1479.72 567.178C1344.27 567.178 1234.42 482.535 1234.42 378.12C1234.42 347.117 1244.13 317.945 1261.31 292.126C1264.73 286.907 1264.73 280.271 1261.31 275.052C1244.13 249.268 1234.42 220.027 1234.42 189.058C1234.42 84.644 1344.2 0 1479.72 0ZM1479.72 157.469C1410.94 157.469 1355.19 213.22 1355.19 282C1355.19 350.78 1410.94 406.532 1479.72 406.532C1548.51 406.531 1604.26 350.78 1604.26 282C1604.26 213.22 1548.51 157.469 1479.72 157.469Z" fill-rule="evenodd" clip-rule="evenodd" fill="#252121"/>
+<path d="M1117.11 16.0017C1127.89 16.0017 1136.6 24.7467 1136.6 35.4958V112.088C1136.6 118.759 1134.39 125.222 1130.28 130.51L1020.92 270.801C1013.83 279.857 1013.69 292.541 1020.54 301.769L1130 449.009C1134.25 454.711 1136.53 461.623 1136.53 468.708V531.785C1136.53 542.568 1127.79 551.245 1117.07 551.246H1024.86C1017.36 551.246 1010.27 547.719 1005.81 541.636L867.449 355.55C850.409 332.635 813.98 344.662 813.98 373.211V531.682C813.98 542.466 805.2 551.176 794.485 551.176H674.616C663.832 551.176 655.158 542.431 655.158 531.682V35.4958C655.158 24.7121 663.901 16.0348 674.616 16.0348H794.518C805.302 16.0348 813.98 24.7813 813.98 35.4958V169.531C813.98 202.435 855.594 216.708 875.814 190.786L1004.95 25.1612C1009.44 19.3549 1016.39 16.0017 1023.68 16.0017H1117.11Z" fill="#252121"/>
+</svg> People
+        <button type="button" id="close-rail" class="bare">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
-    </header>
-
-    <!-- View 1: Overview -->
-    <section id="view-overview">
-      <div class="stats-strip" id="stats-strip"></div>
-      <div class="funnel-bar" id="funnel-bar"></div>
-
-      <div class="overview-grid">
-        <div>
-          <div class="section" id="persona-section"></div>
-          <div class="section" id="sequence-section"></div>
-        </div>
-        <div class="side-stack">
-          <div class="side-card" id="hot-replies-card"></div>
-          <div class="side-card" id="shortlist-card"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- View 2: People (Table + Pipeline) -->
-    <section id="view-people" class="hidden">
-      <div class="toolbar" id="people-toolbar">
-        <div class="toolbar-left">
-          <div class="search-box">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="search" class="search-input" id="search-input" aria-label="Search people" placeholder="Search people, details, links…" />
+      <nav aria-labelledby="workspace-label">
+        <h2 id="workspace-label"></h2>
+        <button type="button" data-view="overview" aria-controls="view-overview"></button>
+        <button type="button" data-view="analytics" id="tab-analytics" aria-controls="view-analytics"></button>
+        <button type="button" data-view="sequence" id="tab-sequence" aria-controls="view-sequence"></button>
+      </nav>
+      <nav id="slices"></nav>
+    </aside>
+    <main class="workspace">
+      <header class="topbar">
+        <button type="button" class="bare" id="toggle-rail" aria-controls="rail" aria-expanded="true"></button>
+        <div class="title-block">
+          <div class="title-row">
+            <h1 class="page-title" id="artifact-title"></h1>
+            <span class="state-badge" id="artifact-status"></span>
           </div>
-          <select class="filter-select" id="status-filter" aria-label="Filter by status"></select>
-          <span style="font-size: 12.5px; color: var(--ink-muted);" id="table-count-label"></span>
+          <div class="subtitle" id="artifact-subtitle"></div>
         </div>
-        <div class="segmented" role="tablist" aria-label="People layout">
-          <button type="button" role="tab" data-people-mode="table" aria-selected="true">Table</button>
-          <button type="button" role="tab" data-people-mode="pipeline" aria-selected="false">Pipeline</button>
+        <button type="button" class="icon-btn" id="btn-export-csv">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          <span id="export-label"></span>
+        </button>
+      </header>
+
+      <!-- View 1: Overview -->
+      <section id="view-overview">
+        <div class="stats-strip" id="stats-strip"></div>
+        <div class="funnel-bar" id="funnel-bar"></div>
+
+        <div class="overview-grid">
+          <div>
+            <div class="section" id="persona-section"></div>
+            <div id="hot-replies-card"></div>
+          </div>
+          <div class="side-stack">
+            <div class="side-card" id="shortlist-card"></div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div id="people-empty-state" class="empty-card hidden" style="margin-top:20px;padding:44px 24px;"></div>
+      <!-- View 2: People (Table + Pipeline) -->
+      <section id="view-people" class="hidden">
+        <div class="tabs" id="tabs" role="tablist">
+          <button type="button" role="tab" data-people-mode="table" aria-controls="people-table-wrap"></button>
+          <button type="button" role="tab" data-people-mode="pipeline" aria-controls="people-pipeline-wrap"></button>
+        </div>
+        <div class="toolbar" id="people-toolbar">
+          <div class="search-box">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+            <input type="search" class="search-input" id="search-input" />
+          </div>
+          <select class="filter-select filters-inline" id="status-filter"></select>
+          <select class="filter-select" id="email-filter"></select>
+          <span id="table-count-label" role="status"></span>
+          <button type="button" class="section-link hidden" id="clear-filters"></button>
+        </div>
+        <div id="people-empty-state" class="empty-card hidden" style="margin-top:20px;padding:44px 24px;"></div>
 
-      <div id="people-table-wrap" class="table-wrap">
-        <table>
-          <thead id="table-head"></thead>
-          <tbody id="table-body"></tbody>
-        </table>
-      </div>
+        <div id="people-table-wrap" class="table-wrap">
+          <table>
+            <thead id="table-head"></thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
 
-      <div id="people-pipeline-wrap" class="hidden">
-        <div class="pipeline-grid" id="pipeline-grid"></div>
-      </div>
-    </section>
+        <div id="people-pipeline-wrap" class="hidden">
+          <div class="pipeline-grid" id="pipeline-grid"></div>
+        </div>
+      </section>
 
-    <!-- View 3: Analytics (auto-shown once >= 1 email has been sent) -->
-    <section id="view-analytics" class="hidden">
-      <div class="stats-strip" id="analytics-stats-strip"></div>
-      <div class="analytics-grid">
-        <div class="panel" id="step-funnel-panel"></div>
-        <div class="panel" id="bounce-panel"></div>
-      </div>
-      <div class="analytics-grid">
-        <div class="panel" id="human-replies-panel"></div>
-        <div class="panel" id="ooo-panel"></div>
-      </div>
-    </section>
+      <section id="view-sequence" class="hidden"></section>
+
+      <!-- View 3: Analytics (auto-shown once >= 1 email has been sent) -->
+      <section id="view-analytics" class="hidden">
+        <div class="stats-strip" id="analytics-stats-strip"></div>
+        <div class="analytics-grid">
+          <div class="panel" id="step-funnel-panel"></div>
+          <div class="panel" id="bounce-panel"></div>
+        </div>
+        <div class="analytics-grid">
+          <div class="panel" id="human-replies-panel"></div>
+          <div class="panel" id="ooo-panel"></div>
+        </div>
+      </section>
+    </main>
   </div>
 
   <!-- Contact Detail Drawer (read-only) -->
@@ -918,7 +958,7 @@
     <div class="drawer-body" id="drawer-body"></div>
   </aside>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" role="status" id="toast"></div>
 
   <!-- Inject real artifact JSON into this script block (escape "</" as "<\/"). -->
   <script id="okou-artifact-data" type="application/json">
@@ -937,10 +977,25 @@
 
   <script>
     (function () {
-      const DEFAULT_STATUSES = ["On hold", "Ready", "In sequence", "Replied", "Positive", "OOO", "Bounced", "Paused"];
-      const DEFAULT_PIPELINE_STATUSES = ["On hold", "Ready", "In sequence", "Replied", "Positive"];
+      const DEFAULT_STATUSES = ["Positive", "Replied", "In sequence", "Ready", "On hold", "OOO", "Bounced", "Paused"];
+      const DEFAULT_PIPELINE_STATUSES = ["Ready", "In sequence", "Replied", "Positive", "On hold"];
 
       const raw = JSON.parse(document.getElementById("okou-artifact-data").textContent || "{}");
+
+      const byId = id => document.getElementById(id);
+      const emailNames = { verified: "Verified", unverified: "Unverified", missing: "Missing" };
+      const shapes = {
+        rail: "M3 4h18v16H3zM9 4v16",
+        table: "M3 4h18v16H3zM3 9h18M3 14h18M9 9v11",
+        pipeline: "M3 4h18v16H3zM9 4v16M15 4v16",
+        overview: "M3 4h7v7H3zM14 4h7v4h-7zM3 15h7v5H3zM14 12h7v8h-7z",
+        analytics: "M4 19V9M11 19V4M18 19v-6M2 20h20",
+        sequence: "M2 5h20v14H2zM2 6l10 7 10-7",
+        ALL: "M15 20v-2a6 6 0 0 0-6-6H8a6 6 0 0 0-6 6v2M12.5 6.5a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 3a4 4 0 0 1 0 7.5M17 13a6 6 0 0 1 5 6v1",
+        STAR: "M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z",
+        DUE: "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5"
+      };
+      const icon = key => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${shapes[key]}"/></svg>`;
 
       const columns = new Map();
       for (const col of Array.isArray(raw.tableColumns) ? raw.tableColumns : []) {
@@ -954,10 +1009,10 @@
 
       // Inline brand marks from Simple Icons 13.21.0 (CC0). No remote image requests.
       const icons = {
-        "小红书": "<path fill=\"#FF2442\" d=\"M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z\"/>",
-        "抖音": "<g transform=\"translate(1.2 1.2) scale(.90)\"><path fill=\"#25F4EE\" transform=\"translate(-1 -1)\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"/><path fill=\"#FE2C55\" transform=\"translate(1 1)\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"/><path fill=\"#111\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"/></g>",
+        "Xiaohongshu": "<path fill=\"#FF2442\" d=\"M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z\"/>",
+        "Douyin": "<g transform=\"translate(1.2 1.2) scale(.90)\"><path fill=\"#25F4EE\" transform=\"translate(-1 -1)\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"/><path fill=\"#FE2C55\" transform=\"translate(1 1)\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"/><path fill=\"#111\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"/></g>",
         "Bilibili": "<path fill=\"#00A1D6\" d=\"M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373Z\"/>",
-        "微信": "<path fill=\"#07C160\" d=\"M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 4.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178 1.17 1.17 0 0 1-1.162-1.178c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-1.797-.052-3.746.512-5.28 1.786-1.72 1.428-2.687 3.72-1.78 6.22.942 2.453 3.666 4.229 6.884 4.229.826 0 1.622-.12 2.361-.336a.722.722 0 0 1 .598.082l1.584.926a.272.272 0 0 0 .14.047c.134 0 .24-.111.24-.247 0-.06-.023-.12-.038-.177l-.327-1.233a.582.582 0 0 1-.023-.156.49.49 0 0 1 .201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.837-6.656-6.088V8.89c-.135-.01-.27-.027-.407-.03zm-2.53 3.274c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.97-.982zm4.844 0c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.969-.982z\"/>",
+        "WeChat": "<path fill=\"#07C160\" d=\"M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 4.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178 1.17 1.17 0 0 1-1.162-1.178c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-1.797-.052-3.746.512-5.28 1.786-1.72 1.428-2.687 3.72-1.78 6.22.942 2.453 3.666 4.229 6.884 4.229.826 0 1.622-.12 2.361-.336a.722.722 0 0 1 .598.082l1.584.926a.272.272 0 0 0 .14.047c.134 0 .24-.111.24-.247 0-.06-.023-.12-.038-.177l-.327-1.233a.582.582 0 0 1-.023-.156.49.49 0 0 1 .201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.837-6.656-6.088V8.89c-.135-.01-.27-.027-.407-.03zm-2.53 3.274c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.97-.982zm4.844 0c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.969-.982z\"/>",
         "Reddit": "<path fill=\"#FF4500\" d=\"M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z\"/>",
         "Threads": "<path fill=\"#000000\" d=\"M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z\"/>",
         "Discord": "<path fill=\"#5865F2\" d=\"M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z\"/>",
@@ -978,10 +1033,10 @@
         "Website": '<g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.4" ry="9.5"/><path d="M2.5 12h19"/></g>'
       };
       const platformHosts = new Map([
-        ["xiaohongshu.com", "小红书"],
-        ["douyin.com", "抖音"],
+        ["xiaohongshu.com", "Xiaohongshu"],
+        ["douyin.com", "Douyin"],
         ["bilibili.com", "Bilibili"],
-        ["mp.weixin.qq.com", "微信"],
+        ["mp.weixin.qq.com", "WeChat"],
         ["reddit.com", "Reddit"],
         ["threads.com", "Threads"],
         ["discord.com", "Discord"],
@@ -990,10 +1045,10 @@
         ["substack.com", "Substack"],
         ["crunchbase.com", "Crunchbase"],
         ["producthunt.com", "Product Hunt"],
-        ["xhslink.com", "小红书"],
+        ["xhslink.com", "Xiaohongshu"],
         ["b23.tv", "Bilibili"],
-        ["wechat.com", "微信"],
-        ["weixin.qq.com", "微信"],
+        ["wechat.com", "WeChat"],
+        ["weixin.qq.com", "WeChat"],
         ["redd.it", "Reddit"],
         ["threads.net", "Threads"],
         ["discord.gg", "Discord"],
@@ -1013,6 +1068,8 @@
         return "";
       }
 
+      const platformAliases = new Map([["小红书", "Xiaohongshu"], ["抖音", "Douyin"], ["微信", "WeChat"]]);
+
       function contactLinks(p) {
         const links = [];
         const seen = new Set();
@@ -1029,7 +1086,8 @@
             : url.href;
           if (seen.has(identity)) continue;
           seen.add(identity);
-          const label = typeof entry.label === "string" ? entry.label.trim() : "";
+          const originalLabel = typeof entry.label === "string" ? entry.label.trim() : "";
+          const label = platformAliases.get(originalLabel) || originalLabel;
           const website = /^(website|homepage|官网|个人主页)$/i.test(label);
           const icon = platform || (website ? "Website" : "");
           // A label alone must not turn an unrelated URL into a trusted platform icon.
@@ -1162,13 +1220,105 @@
       const hasOutreach = people.some((p) => p.stepsSent.length > 0);
       const hasMatchScores = people.some((p) => p.match !== null);
 
-      let activeView = "overview";
+      let activeView = hasPeople ? "people" : "overview";
       let peopleMode = "table";
       let activeSeqStep = hasSequence ? sequence.steps[0].step : 1;
       let searchQuery = "";
       let statusFilter = "ALL";
+      let emailFilter = "ALL";
+      let sortKey = hasMatchScores ? "match" : "";
       let sortDir = "desc";
       let selectedId = null;
+
+      // One hosted artifact per origin. Keep only stable IDs, separate from the published data.
+      const starKey = "okou.people.stars.v1:" + location.pathname;
+      let stars = new Set();
+      try {
+        const saved = JSON.parse(localStorage.getItem(starKey) || "[]");
+        if (Array.isArray(saved)) stars = new Set(saved);
+      } catch { /* Browser storage may be unavailable. */ }
+
+      function starHtml(p) {
+        const on = stars.has(p.id);
+        const hint = on ? "Unstar" : "Star in this browser";
+        return `<button type="button" class="star" data-star="${esc(p.id)}" aria-pressed="${on}" title="${hint}" aria-label="${hint} · ${esc(p.name)}">${icon("STAR")}</button>`;
+      }
+
+      function identity(p, subtitle) {
+        const parts = p.name.trim().split(/\s+/);
+        const initials = (parts.length > 1 ? Array.from(parts[0])[0] + Array.from(parts.at(-1))[0] : Array.from(parts[0])[0] || "").toUpperCase();
+        const hue = (p.name.codePointAt(0) * 137 + 90) % 360;
+        const name = esc(p.name);
+        return `<div class="identity">${starHtml(p)}
+          <span class="avatar" aria-hidden="true" style="--hue:${hue}">${esc(initials)}</span>
+          <div class="person-meta">
+            <div class="person-name" title="${name}">${name}</div>
+            <div class="person-role" title="${esc(subtitle)}">${esc(subtitle)}</div>
+          </div>
+        </div>`;
+      }
+
+      function toggleStar(id) {
+        const add = !stars.has(id);
+        if (add) stars.add(id);
+        else stars.delete(id);
+        try {
+          localStorage.setItem(starKey, JSON.stringify([...stars]));
+          toast(add ? "Starred in this browser" : "Star removed");
+        } catch {
+          toast("Storage unavailable. Changes last until reload.");
+        }
+        for (const btn of document.querySelectorAll("[data-star]")) {
+          if (btn.dataset.star !== id) continue;
+          const hint = add ? "Unstar" : "Star in this browser";
+          btn.setAttribute("aria-pressed", String(add));
+          btn.title = hint;
+          btn.setAttribute("aria-label", hint + " · " + people.find(p => p.id === id).name);
+        }
+        renderNavigation();
+        if (!add && activeView === "people" && statusFilter === "STAR") {
+          renderPeople();
+          if (drawer.classList.contains("open")) drawerTrigger = byId("search-input");
+          else byId("search-input").focus({preventScroll: true});
+        }
+      }
+
+      // nextDueAt is a time to check eligibility. Only explicit, timezone-aware times count.
+      function checkTime(p) {
+        if (typeof p.nextDueAt !== "string" || !["In sequence", "OOO"].includes(p.status) || !p.stepsSent.length ||
+            !/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/.test(p.nextDueAt)) return NaN;
+        return Date.parse(p.nextDueAt);
+      }
+      const due = p => checkTime(p) <= Date.now();
+      const dateOptions = { month: "short", day: "numeric" };
+      let reviewDate;
+      try {
+        reviewDate = new Intl.DateTimeFormat(document.documentElement.lang, { ...dateOptions, timeZone: sequence?.timeZone });
+      } catch {
+        reviewDate = new Intl.DateTimeFormat(document.documentElement.lang, dateOptions);
+      }
+      const groups = [
+        { key: "ALL", label: "All people", matches: () => true },
+        { key: "STAR", label: "Starred", matches: p => stars.has(p.id) },
+        ...(people.some(p => Number.isFinite(checkTime(p))) ? [{ key: "DUE", label: "Due for review", matches: due }] : []),
+        ...[...new Set([...data.statuses, ...people.map(p => p.status)])]
+          .filter(st => people.some(p => p.status === st))
+          .map(st => ({ key: st, label: st, matches: p => p.status === st, status: true }))
+      ];
+
+      function renderNavigation() {
+        const nav = byId("slices");
+        const counts = groups.map(g => people.filter(g.matches).length);
+        nav.innerHTML = groups.map((g, i) => {
+          const heading = g.status && !groups[i - 1].status ? `<h2>Outreach status</h2>` : "";
+          const sign = g.status ? `<span class="${dotClass(g.key)}"></span>` : icon(g.key);
+          return `${heading}<button type="button" data-slice="${esc(g.key)}" aria-pressed="${activeView === "people" && g.key === statusFilter}">
+            ${sign}${esc(g.label)}<small>${counts[i]}</small></button>`;
+        }).join("");
+        byId("status-filter").innerHTML = groups.map((g, i) =>
+          `<option value="${esc(g.key)}">${esc(g.label)} (${counts[i]})</option>`).join("");
+        byId("status-filter").value = statusFilter;
+      }
 
       function dotClass(status) {
         const s = String(status || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-");
@@ -1176,9 +1326,9 @@
       }
 
       function emailStatusPill(emailStatus) {
-        if (emailStatus === "verified") return `<span class="pill pill-ok">Verified</span>`;
-        if (emailStatus === "unverified") return `<span class="pill pill-warn">Unverified</span>`;
-        return `<span class="pill pill-neutral">Missing</span>`;
+        if (emailStatus === "verified") return `<span class="pill pill-ok">${emailNames.verified}</span>`;
+        if (emailStatus === "unverified") return `<span class="pill pill-warn">${emailNames.unverified}</span>`;
+        return `<span class="pill pill-neutral">${emailNames.missing}</span>`;
       }
 
       function statusColor(status) {
@@ -1289,8 +1439,8 @@
       function preOutreachStatsHtml(m) {
         const thirdCard = hasMatchScores
           ? `<div class="stat-label"><span class="dot dot-ready"></span>High match (≥80%)</div>
-             <div class="stat-value-row"><span class="stat-value">${m.highMatch}</span><span class="stat-sub">${m.highMatchRate} of list</span></div>`
-          : `<div class="stat-label"><span class="dot dot-ready"></span>Ready to reach</div>
+             <div class="stat-value-row"><span class="stat-value">${m.highMatch}</span><span class="stat-sub">${m.highMatchRate} of scored contacts</span></div>`
+          : `<div class="stat-label"><span class="dot dot-ready"></span>Ready to contact</div>
              <div class="stat-value-row"><span class="stat-value">${m.ready}</span><span class="stat-sub">${hasPeople ? `${m.readyRate} of list` : "—"}</span></div>`;
 
         const seqCard = hasSequence
@@ -1302,11 +1452,11 @@
         return `
           <div class="stat-card">
             <div class="stat-label">Shortlist</div>
-            <div class="stat-value-row"><span class="stat-value">${m.total}</span><span class="stat-sub">${hasPeople ? (hasMatchScores ? `avg ${m.avgMatch} match` : `${m.total} contacts`) : "0 contacts"}</span></div>
+            <div class="stat-value-row"><span class="stat-value">${m.total}</span><span class="stat-sub">${hasMatchScores ? `avg ${m.avgMatch} match` : m.total === 1 ? "contact" : "contacts"}</span></div>
           </div>
           <div class="stat-card">
             <div class="stat-label"><span class="dot dot-positive"></span>Verified emails</div>
-            <div class="stat-value-row"><span class="stat-value">${m.verified}</span><span class="stat-sub">${hasPeople ? `${m.verifiedRate} ready to email` : "—"}</span></div>
+            <div class="stat-value-row"><span class="stat-value">${m.verified}</span><span class="stat-sub">${hasPeople ? `${m.verifiedRate} of list` : "—"}</span></div>
           </div>
           <div class="stat-card">
             ${thirdCard}
@@ -1319,9 +1469,7 @@
 
       function renderHeader() {
         document.title = data.title;
-        document.getElementById("artifact-title").textContent = hasPeople
-          ? `${data.title} · ${people.length}`
-          : data.title;
+        document.getElementById("artifact-title").textContent = data.title;
 
         const statusText =
           data.status ||
@@ -1329,14 +1477,9 @@
         const badgeDot = hasOutreach ? "dot-positive" : hasPeople ? "dot-ready" : "dot-on-hold";
         document.getElementById("artifact-status").innerHTML = `<span class="dot ${badgeDot}"></span>${esc(statusText)}`;
 
-        const subtitleText =
-          data.subtitle ||
-          joinParts([
-            `${people.length} ${people.length === 1 ? "person" : "people"}`,
-            hasSequence ? `${sequence.steps.length}-step sequence${hasOutreach ? "" : " (0 sent)"}` : "No sequence configured"
-          ]);
-        document.getElementById("artifact-subtitle").textContent = subtitleText;
-
+        document.getElementById("artifact-subtitle").textContent = data.subtitle;
+        document.getElementById("tab-sequence").classList.toggle("hidden", !hasSequence);
+        renderNavigation();
         document.getElementById("tab-analytics").classList.toggle("hidden", !hasOutreach);
         document.getElementById("btn-export-csv").classList.toggle("hidden", !hasPeople);
       }
@@ -1359,15 +1502,15 @@
             .map((st) => {
               const cnt = people.filter((p) => p.status === st).length;
               const w = m.total > 0 ? (cnt / m.total) * 100 : 0;
-              return w > 0 ? `<div class="funnel-seg" title="${esc(st)}: ${cnt}" style="width:${w}%;background:${statusColor(st)}"></div>` : "";
+              return w > 0 ? `<div class="funnel-seg" title="${esc(st)} · ${cnt}" style="width:${w}%;background:${statusColor(st)}"></div>` : "";
             })
             .join("");
         } else {
           funnelEl.classList.remove("hidden");
           const segs = [
-            { label: "Verified email", cnt: m.verified, color: "#16a34a" },
-            { label: "Unverified email", cnt: m.unverified, color: "#f0ab38" },
-            { label: "Missing email", cnt: m.missing, color: "#cfccc5" }
+            { label: emailNames.verified, cnt: m.verified, color: "#16a34a" },
+            { label: emailNames.unverified, cnt: m.unverified, color: "#f0ab38" },
+            { label: emailNames.missing, cnt: m.missing, color: "#cfccc5" }
           ];
           funnelEl.innerHTML = segs
             .map((s) => {
@@ -1378,6 +1521,7 @@
         }
 
         // Persona section (hidden if empty)
+        document.querySelector(".overview-grid").classList.toggle("no-persona", !data.persona.length && !hasOutreach);
         const personaEl = document.getElementById("persona-section");
         if (!data.persona.length) {
           personaEl.classList.add("hidden");
@@ -1394,93 +1538,6 @@
                 .join("")}
             </div>
           `;
-        }
-
-        // Sequence section
-        const seqEl = document.getElementById("sequence-section");
-        if (!hasSequence) {
-          seqEl.innerHTML = `
-            <div class="section-header">
-              <h2 class="section-title">Email sequence</h2>
-              <span class="pill pill-neutral">Not configured</span>
-            </div>
-            <div class="empty-card">
-              <div class="empty-card-title">No outreach sequence configured yet</div>
-              <div class="empty-card-desc">
-                ${hasPeople
-                  ? "Decide in chat whether to follow up if you get no reply, then choose how to write your first email."
-                  : "Once you have contacts, you can choose a follow-up plan and then preview your first email in chat."}
-              </div>
-            </div>
-          `;
-        } else {
-          const stepObj = sequence.steps.find((s) => s.step === activeSeqStep) || sequence.steps[0];
-          const stepBodyHtml = stepObj.body
-            .split("\n\n")
-            .filter((para) => para.trim())
-            .map((para) => `<p>${hl(para).replace(/\n/g, "<br/>")}</p>`)
-            .join("");
-
-          const kvRows = [
-            sequence.approach ? `<div class="kv-key">Approach</div><div class="kv-val">${esc(sequence.approach)}</div>` : "",
-            sequence.cadenceSummary ? `<div class="kv-key">Cadence</div><div class="kv-val">${esc(sequence.cadenceSummary)}</div>` : "",
-            sequence.stopRules ? `<div class="kv-key">Stop rules</div><div class="kv-val">${esc(sequence.stopRules)}</div>` : "",
-            sequence.fromName || sequence.fromEmail
-              ? `<div class="kv-key">From</div><div class="kv-val">${esc(sequence.fromName || "")}${sequence.fromEmail ? `<span style="color:var(--ink-secondary);margin-left:${sequence.fromName ? "6px" : "0"};">${esc(sequence.fromEmail)}</span>` : ""}</div>`
-              : ""
-          ].filter(Boolean).join("");
-
-          seqEl.innerHTML = `
-            <div class="section-header">
-              <h2 class="section-title">Email sequence</h2>
-              ${hasOutreach
-                ? `<button type="button" class="section-link" id="btn-open-analytics">Step analytics ↗</button>`
-                : `<span class="pill pill-warn">Draft ready · 0 sent</span>`}
-            </div>
-            ${kvRows ? `<div class="kv-list">${kvRows}</div>` : ""}
-            <div class="seq-tabs">
-              ${sequence.steps
-                .map((st) => {
-                  const sentCount = people.filter((p) => p.stepsSent.includes(st.step)).length;
-                  const replyCount = people.filter((p) => p.repliedAtStep === st.step).length;
-                  const rightMeta = hasOutreach
-                    ? `<span class="tabular" style="font-weight:500;color:var(--ink-muted);white-space:nowrap;">${sentCount} sent</span>`
-                    : "";
-                  const subMeta = hasOutreach
-                    ? `${esc(st.name)} · ${replyCount} human ${replyCount === 1 ? "reply" : "replies"}`
-                    : joinParts([esc(st.name), esc(st.threading === "New thread" ? "New thread" : "Same thread")]);
-                  return `
-                    <button type="button" class="seq-tab ${st.step === stepObj.step ? "active" : ""}" data-seq-step="${st.step}">
-                      <div class="seq-tab-top">
-                        <span>${joinParts([`Step ${st.step}`, esc(st.dayLabel)])}</span>
-                        ${rightMeta}
-                      </div>
-                      <div class="seq-tab-sub">${subMeta}</div>
-                    </button>
-                  `;
-                })
-                .join("")}
-            </div>
-            <div class="template-preview">
-              <div class="template-meta-bar">
-                <span><strong>Step ${stepObj.step}:</strong> ${esc(stepObj.name)}</span>
-                ${stepObj.dayLabel ? `<span>·</span><span>${esc(stepObj.dayLabel)}</span>` : ""}
-                ${stepObj.threading ? `<span>·</span><span>${esc(stepObj.threading)}</span>` : ""}
-              </div>
-              ${stepObj.subject ? `<p><strong>${hl(stepObj.subject)}</strong></p>` : ""}
-              ${stepBodyHtml}
-              ${sequence.templateNote ? `<div class="template-note">${esc(sequence.templateNote)}</div>` : ""}
-            </div>
-          `;
-
-          document.querySelectorAll("[data-seq-step]").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              activeSeqStep = Number(btn.getAttribute("data-seq-step"));
-              renderOverview();
-            });
-          });
-          const openAnalyticsBtn = document.getElementById("btn-open-analytics");
-          if (openAnalyticsBtn) openAnalyticsBtn.onclick = () => switchView("analytics");
         }
 
         // Right column: Human replies (only shown when outreach has started)
@@ -1529,7 +1586,7 @@
             </div>
           `;
         } else {
-          const limit = hasOutreach ? 5 : 8;
+          const limit = 8;
           const top = [...people]
             .sort((a, b) => (b.match ?? -1) - (a.match ?? -1))
             .slice(0, limit);
@@ -1562,218 +1619,211 @@
                 .join("")}
             </div>
           `;
-          document.getElementById("btn-see-all").onclick = () => switchView("people");
+          byId("btn-see-all").onclick = clearFilters;
         }
 
         document.querySelectorAll("#view-overview [data-open-id]").forEach(bindContact);
       }
 
-      function filteredPeople(q, applyStatusFilter) {
-        const needle = (q || "").trim().toLowerCase();
-        return people
-          .filter((p) => {
-            if (applyStatusFilter && statusFilter !== "ALL" && p.status !== statusFilter) return false;
-            if (!needle) return true;
-            return [p.name, p.role, p.company, p.location, p.email, p.status, p.nextStep, p.evidence, p.notes,
-              ...Object.entries(p.fields).flatMap(([key, value]) => [key, fieldLabel(key), value]),
-              ...p.links.flatMap(link => [link.title, link.label, link.url])]
-              .join(" ")
-              .toLowerCase()
-              .includes(needle);
-          })
-          .sort((a, b) => {
-            const av = a.match ?? -1;
-            const bv = b.match ?? -1;
-            return sortDir === "desc" ? bv - av : av - bv;
-          });
-      }
+      const stepName = n => `Step ${n}`;
 
-      function renderPeople() {
-        const toolbarEl = document.getElementById("people-toolbar");
-        const emptyEl = document.getElementById("people-empty-state");
-        const tableWrap = document.getElementById("people-table-wrap");
-        const pipeWrap = document.getElementById("people-pipeline-wrap");
-
-        if (!hasPeople) {
-          toolbarEl.classList.add("hidden");
-          tableWrap.classList.add("hidden");
-          pipeWrap.classList.add("hidden");
-          emptyEl.classList.remove("hidden");
-          emptyEl.innerHTML = `
-            <div class="empty-card-title">No contacts in this shortlist yet</div>
-            <div class="empty-card-desc">Adjust your target criteria (location, company size, or role keywords) in chat and run people search again to populate this table and pipeline.</div>
-          `;
-          return;
-        }
-
-        toolbarEl.classList.remove("hidden");
-        emptyEl.classList.add("hidden");
-
-        const relevantStatuses = hasOutreach
-          ? data.statuses
-          : Array.from(new Set(["Ready", "On hold", ...people.map((p) => p.status)]));
-        if (statusFilter !== "ALL" && !relevantStatuses.includes(statusFilter)) {
-          statusFilter = "ALL";
-        }
-
-        const sel = document.getElementById("status-filter");
-        sel.innerHTML =
-          `<option value="ALL">All statuses (${people.length})</option>` +
-          relevantStatuses
-            .map((st) => `<option value="${esc(st)}">${esc(st)} (${people.filter((p) => p.status === st).length})</option>`)
-            .join("");
-        sel.value = statusFilter;
-
-        tableWrap.classList.toggle("hidden", peopleMode !== "table");
-        pipeWrap.classList.toggle("hidden", peopleMode !== "pipeline");
-        document.querySelectorAll("[data-people-mode]").forEach((btn) => {
-          btn.setAttribute("aria-selected", btn.getAttribute("data-people-mode") === peopleMode ? "true" : "false");
-        });
-
-        if (peopleMode === "table") {
-          renderTable();
-        } else {
-          renderPipeline();
-        }
-      }
-
-      function renderTable() {
-        const rows = filteredPeople(searchQuery, true);
-        document.getElementById("table-count-label").textContent = `${rows.length} of ${people.length}`;
-
-        const matchLabel = sortDir === "desc" ? "Match ↓" : "Match ↑";
-        const thead = document.getElementById("table-head");
-        const tail = hasOutreach
-          ? '<th data-col="sequence">Sequence</th><th data-col="status">Status</th><th>Last activity</th><th>Next step</th>'
-          : hasSequence
-          ? '<th data-col="email">Email</th><th data-col="status">Status</th><th>Next step</th>'
-          : '<th data-col="email">Email</th><th data-col="evidence">Match evidence</th>';
-        thead.closest("table").classList.toggle("comparison", comparisonColumns.length > 0);
-        thead.innerHTML = `<tr>
-          <th>Name</th>
-          ${tableColumns.map(c => `<th class="${c.right ? "align-right" : ""}">${esc(c.label)}</th>`).join("")}
-          ${hasMatchScores ? `<th data-col="match" class="sortable" id="sort-match">${matchLabel}</th>` : ""}
-          ${tail}
-        </tr>`;
-        const colCount = thead.rows[0].cells.length;
-
-        const sortMatchEl = document.getElementById("sort-match");
-        if (sortMatchEl) {
-          sortMatchEl.onclick = () => {
-            sortDir = sortDir === "desc" ? "asc" : "desc";
-            renderPeople();
-          };
-        }
-
-        const tbody = document.getElementById("table-body");
-        if (!rows.length) {
-          tbody.innerHTML = `<tr><td colspan="${colCount}" class="empty-state">No contacts match your filter.</td></tr>`;
-          return;
-        }
-
-        const totalSteps = hasSequence ? sequence.steps.length : 0;
-        tbody.innerHTML = rows
-          .map((p) => {
-            const nameCell = `
-              <td>
-                <div class="person-meta">
-                  <div class="person-name">${esc(p.name)}</div>
-                  <div class="person-role">${esc(p.role)}</div>
-                </div>
-              </td>
-              ${tableColumns.map(c => {
-                const value = esc(columnValue(p, c.key) || "—");
-                return `<td class="${c.right ? "align-right" : ""}"><div class="field-cell" title="${value}">${value}</div></td>`;
-              }).join("")}
-              ${hasMatchScores ? `<td class="tabular" data-col="match">${p.match !== null ? `${p.match}%` : "—"}</td>` : ""}
-            `;
-
-            if (hasOutreach) {
-              const stepText = p.currentStep > 0 ? `Step ${p.currentStep}/${totalSteps || p.currentStep}` : "Not started";
-              return `
-                <tr data-row-id="${esc(p.id)}">
-                  ${nameCell}
-                  <td>
-                    <span class="step-badge">${stepText}</span>
-                    <div style="font-size:11.5px;color:var(--ink-muted);margin-top:2px;">${esc(p.nextSend)}</div>
-                  </td>
-                  <td>
-                    <span class="status-cell">
-                      <span class="${dotClass(p.status)}"></span>
-                      <span>${esc(p.status)}</span>
-                    </span>
-                  </td>
-                  <td class="muted-cell">${esc(p.lastActivity || "—")}</td>
-                  <td>${esc(p.nextStep || "—")}</td>
-                </tr>
-              `;
-            }
-
-            const emailCell = `
-              <td>
-                ${emailStatusPill(p.emailStatus)}
-                <div style="font-size:11.5px;color:var(--ink-muted);margin-top:2px;">${p.email ? esc(p.email) : "No email on file"}</div>
-              </td>
-            `;
-
-            if (hasSequence) {
-              return `
-                <tr data-row-id="${esc(p.id)}">
-                  ${nameCell}
-                  ${emailCell}
-                  <td>
-                    <span class="status-cell">
-                      <span class="${dotClass(p.status)}"></span>
-                      <span>${esc(p.status)}</span>
-                    </span>
-                  </td>
-                  <td>${esc(p.nextStep || "—")}</td>
-                </tr>
-              `;
-            }
-
-            return `
-              <tr data-row-id="${esc(p.id)}">
-                ${nameCell}
-                ${emailCell}
-                <td><div class="evidence-cell">${esc(p.evidence || "—")}</div></td>
-              </tr>
-            `;
-          })
+      function renderSequence() {
+        const seqEl = document.getElementById("view-sequence");
+        const stepObj = sequence.steps.find((s) => s.step === activeSeqStep) || sequence.steps[0];
+        const stepBodyHtml = stepObj.body
+          .split("\n\n")
+          .filter((para) => para.trim())
+          .map((para) => `<p>${hl(para).replace(/\n/g, "<br/>")}</p>`)
           .join("");
 
-        tbody.querySelectorAll("tr[data-row-id]").forEach(bindContact);
+        const kvRows = [
+          sequence.approach ? `<div class="kv-key">Strategy</div><div class="kv-val">${esc(sequence.approach)}</div>` : "",
+          sequence.cadenceSummary ? `<div class="kv-key">Cadence</div><div class="kv-val">${esc(sequence.cadenceSummary)}</div>` : "",
+          sequence.stopRules ? `<div class="kv-key">Stop rules</div><div class="kv-val">${esc(sequence.stopRules)}</div>` : "",
+          sequence.fromName || sequence.fromEmail
+            ? `<div class="kv-key">From</div><div class="kv-val">${esc(sequence.fromName || "")}${sequence.fromEmail ? `<span style="color:var(--ink-secondary);margin-left:${sequence.fromName ? "6px" : "0"};">${esc(sequence.fromEmail)}</span>` : ""}</div>`
+            : ""
+        ].filter(Boolean).join("");
+
+        seqEl.innerHTML = `
+          <div class="section-header">
+            <h2 class="section-title">Email templates</h2>
+            ${hasOutreach
+              ? `<button type="button" class="section-link" id="btn-open-analytics">Step analytics ↗</button>`
+              : `<span class="pill pill-warn">Draft ready · 0 sent</span>`}
+          </div>
+          ${kvRows ? `<div class="kv-list">${kvRows}</div>` : ""}
+          <div class="seq-tabs">
+            ${sequence.steps
+              .map((st) => {
+                const sentCount = people.filter((p) => p.stepsSent.includes(st.step)).length;
+                const replyCount = people.filter((p) => p.repliedAtStep === st.step).length;
+                const rightMeta = hasOutreach
+                  ? `<span class="tabular" style="font-weight:500;color:var(--ink-muted);white-space:nowrap;">${sentCount} sent</span>`
+                  : "";
+                const subMeta = hasOutreach
+                  ? `${esc(st.name)} · ${replyCount} human ${replyCount === 1 ? "reply" : "replies"}`
+                  : joinParts([esc(st.name), esc(st.threading)]);
+                return `
+                  <button type="button" class="seq-tab ${st.step === stepObj.step ? "active" : ""}" data-seq-step="${st.step}">
+                    <div class="seq-tab-top">
+                      <span>${joinParts([stepName(st.step), esc(st.dayLabel)])}</span>
+                      ${rightMeta}
+                    </div>
+                    <div class="seq-tab-sub">${subMeta}</div>
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+          <div class="template-preview">
+            <div class="template-meta-bar">
+              <span><strong>${stepName(stepObj.step)} ·</strong> ${esc(stepObj.name)}</span>
+              ${stepObj.dayLabel ? `<span>·</span><span>${esc(stepObj.dayLabel)}</span>` : ""}
+              ${stepObj.threading ? `<span>·</span><span>${esc(stepObj.threading)}</span>` : ""}
+            </div>
+            ${stepObj.subject ? `<p><strong>${hl(stepObj.subject)}</strong></p>` : ""}
+            ${stepBodyHtml}
+            ${sequence.templateNote ? `<div class="template-note">${esc(sequence.templateNote)}</div>` : ""}
+          </div>
+        `;
+
+        document.querySelectorAll("[data-seq-step]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            activeSeqStep = Number(btn.getAttribute("data-seq-step"));
+            renderSequence();
+          });
+        });
+        const openAnalyticsBtn = document.getElementById("btn-open-analytics");
+        if (openAnalyticsBtn) openAnalyticsBtn.onclick = () => switchView("analytics");
       }
 
-      function renderPipeline() {
-        const rows = filteredPeople(searchQuery, true);
+      const collator = new Intl.Collator(document.documentElement.lang, { numeric: true, sensitivity: "base" });
+      function visiblePeople() {
+        const terms = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const group = groups.find(g => g.key === statusFilter);
+        const rows = people.filter(p => {
+          if (!group.matches(p) || (emailFilter !== "ALL" && emailFilter !== p.emailStatus)) return false;
+          if (!terms.length) return true;
+          const text = [p.name, p.role, p.company, p.location, p.email, p.status,
+            p.nextStep, p.lastActivity, p.evidence, p.notes, p.replySummary, p.bounceReason, p.oooNote,
+            ...Object.entries(p.fields).flatMap(([key, value]) => [key, fieldLabel(key), value]),
+            ...p.links.flatMap(link => [link.title, link.label, link.url])]
+            .join(" ").toLowerCase();
+          return terms.every(term => text.includes(term));
+        });
+        if (statusFilter === "DUE") return rows.sort((a, b) => checkTime(a) - checkTime(b));
+        if (!sortKey) return rows;
+        const get = p => sortKey === "name" ? p.name : sortKey === "match" ? p.match : columnValue(p, sortKey.slice(6));
+        return rows.sort((a, b) => {
+          const x = get(a) ?? "", y = get(b) ?? "";
+          if (x === "" || y === "") return Number(x === "") - Number(y === "");
+          return collator.compare(x, y) * (sortDir === "desc" ? -1 : 1);
+        });
+      }
+
+      let displayedRows = [];
+      function renderPeople() {
+        const rows = visiblePeople();
+        displayedRows = rows;
+        const filters = Boolean(searchQuery.trim() || emailFilter !== "ALL" || statusFilter !== "ALL");
+        byId("export-label").textContent = filters ? `Export CSV (${rows.length})` : "Export CSV";
+        byId("btn-export-csv").disabled = !rows.length;
+        byId("table-count-label").textContent = `${rows.length} of ${people.length}`;
+        byId("clear-filters").classList.toggle("hidden", !filters);
+        byId("people-toolbar").classList.toggle("hidden", !hasPeople);
+        byId("people-table-wrap").classList.toggle("hidden", !rows.length || peopleMode !== "table");
+        byId("people-pipeline-wrap").classList.toggle("hidden", !rows.length || peopleMode !== "pipeline");
+        const empty = byId("people-empty-state");
+        empty.classList.toggle("hidden", !!rows.length);
+        if (!rows.length) {
+          empty.textContent = !hasPeople ? "No contacts yet."
+            : statusFilter === "STAR" && !people.some(p => stars.has(p.id))
+            ? "Use the star beside a name to save it in this browser."
+            : statusFilter === "DUE" && !people.some(due) ? "No reviews due yet."
+            : "No matches. Try a different search or clear the filters.";
+          return;
+        }
+        if (peopleMode === "table") renderTable(rows);
+        else renderPipeline(rows);
+      }
+
+      function sortHeading(key, label, attrs = "") {
+        if (statusFilter === "DUE") return `<th ${attrs}>${esc(label)}</th>`;
+        const active = sortKey === key;
+        const order = sortDir === "asc" ? "ascending" : "descending";
+        const arrow = active ? (sortDir === "asc" ? "↑" : "↓") : "↕";
+        return `<th ${attrs} ${active ? `aria-sort="${order}"` : ""}><button type="button" data-sort="${esc(key)}">${esc(label)} <span aria-hidden="true">${arrow}</span></button></th>`;
+      }
+
+      function statusPill(p) {
+        const color = { "In sequence": "blue", Positive: "ok", Bounced: "danger", Ready: "warn", OOO: "purple", Replied: "teal" }[p.status] || "neutral";
+        return `<span class="pill status-cell pill-${color}"><span class="dot"></span>${esc(p.status)}</span>`;
+      }
+
+      function renderTable(rows) {
+        const thead = byId("table-head");
+        const tail = hasOutreach
+          ? `<th data-col="sequence">Sequence</th><th data-col="status">Status</th><th>Last activity</th><th>Next step</th>`
+          : hasSequence
+          ? `<th data-col="email">Email</th><th data-col="status">Status</th><th>Next step</th>`
+          : `<th data-col="email">Email</th><th data-col="evidence">Match evidence</th>`;
+        const table = thead.closest("table");
+        table.classList.toggle("comparison", comparisonColumns.length > 0);
+        table.style.setProperty("--table-width",
+          Math.max(780, 216 + tableColumns.length * 104 + (hasMatchScores ? 84 : 0) + (hasOutreach ? 492 : 392)) + "px");
+        thead.innerHTML = `<tr>
+          ${sortHeading("name", "Name")}
+          ${tableColumns.map(c => sortHeading("field:" + c.key, c.label, c.right ? 'class="align-right"' : "")).join("")}
+          ${hasMatchScores ? sortHeading("match", "Match", 'data-col="match"') : ""}
+          ${tail}
+        </tr>`;
+        byId("table-body").innerHTML = rows.map(p => {
+          const subtitle = tableColumns.some(c => c.key === "company") ? p.role : [p.role, p.company].filter(Boolean).join("\n");
+          const nameCell = `<td>${identity(p, subtitle)}</td>
+            ${tableColumns.map(c => {
+              const value = esc(columnValue(p, c.key) || "—");
+              return `<td data-label="${esc(c.label)}" class="${c.right ? "align-right" : ""}"><div class="field-cell" title="${value}">${value}</div></td>`;
+            }).join("")}
+            ${hasMatchScores ? `<td class="tabular" data-col="match" data-label="Match">${p.match !== null ? p.match + "%" : "—"}</td>` : ""}`;
+          let progress;
+          if (hasOutreach) {
+            const step = p.currentStep ? `Step ${p.currentStep}/${sequence?.steps.length || p.currentStep}` : "Not started";
+            const time = due(p)
+              ? "Due " + reviewDate.format(checkTime(p))
+              : !p.currentStep && p.email && p.nextSend === "Not sent" ? "" : p.nextSend;
+            progress = `<td data-col="progress"><span class="step-badge">${step}</span>
+              ${time ? `<div class="subtext ${due(p) ? "due" : ""}">${esc(time)}</div>` : ""}</td>
+              <td data-col="status">${statusPill(p)}</td>
+              <td class="muted-cell" data-col="info" data-label="Last activity">${esc(p.lastActivity || "—")}</td>`;
+          } else {
+            progress = `<td>${emailStatusPill(p.emailStatus)}<div class="subtext">${esc(p.email)}</div></td>
+              ${hasSequence ? `<td data-col="status">${statusPill(p)}</td>` : ""}`;
+          }
+          const action = hasOutreach || hasSequence
+            ? `<td data-col="info" data-label="Next step">${esc(p.nextStep || "—")}</td>`
+            : `<td data-col="evidence"><div class="evidence-cell">${esc(p.evidence || "—")}</div></td>`;
+          return `<tr data-row-id="${esc(p.id)}">${nameCell}${progress}${action}</tr>`;
+        }).join("");
+        byId("table-body").querySelectorAll("tr[data-row-id]").forEach(bindContact);
+      }
+
+      function renderPipeline(rows) {
         const totalSteps = hasSequence ? sequence.steps.length : 0;
-        document.getElementById("table-count-label").textContent = `${rows.length} of ${people.length}`;
         const grid = document.getElementById("pipeline-grid");
 
-        const emptyHintFor = (st) => {
-          if (hasOutreach) return "No contacts";
-          if (st === "In sequence") return hasSequence ? "Populates after Step 1 send" : "Configure sequence first";
-          if (st === "Replied" || st === "Positive") return "Waiting for outreach replies";
-          return "No contacts";
-        };
-
-        grid.innerHTML = data.pipelineStatuses
+        grid.innerHTML = data.pipelineStatuses.filter(st => rows.some(p => p.status === st))
           .map((st) => {
             const colPeople = rows.filter((p) => p.status === st);
-            const cardsHtml = colPeople.length
-              ? colPeople
+            const cardsHtml = colPeople
                   .map((p) => {
                     const matchBit = p.match !== null ? `${p.match}%` : "";
                     const leftFoot = hasOutreach
                       ? joinParts([p.currentStep > 0 ? `Step ${p.currentStep}/${totalSteps || p.currentStep}` : "Unenrolled", matchBit])
-                      : joinParts([p.emailStatus === "verified" ? "Verified" : p.emailStatus === "unverified" ? "Unverified" : "No email", matchBit]);
+                      : joinParts([emailNames[p.emailStatus], matchBit]);
                     return `
                     <div class="pipeline-card" data-card-id="${esc(p.id)}">
-                      <div class="person-meta">
-                        <div class="person-name">${esc(p.name)}</div>
-                        <div class="person-role">${esc(cardSubtitle(p))}</div>
-                      </div>
+                      ${identity(p, cardSubtitle(p))}
                       <div class="pipeline-card-foot">
                         <span>${esc(leftFoot)}</span>
                         <span>${esc(p.nextStep || "")}</span>
@@ -1781,8 +1831,7 @@
                     </div>
                   `;
                   })
-                  .join("")
-              : `<div class="pipeline-empty">${emptyHintFor(st)}</div>`;
+                  .join("");
 
             return `
             <div class="pipeline-col">
@@ -1798,14 +1847,6 @@
           .join("");
 
         grid.querySelectorAll(".pipeline-card").forEach(bindContact);
-        const firstCard = grid.querySelector(".pipeline-card");
-        if (firstCard && (searchQuery.trim() || statusFilter !== "ALL")) {
-          const column = firstCard.closest(".pipeline-col");
-          const x = column.getBoundingClientRect().left - grid.getBoundingClientRect().left;
-          if (x < 0 || x + column.offsetWidth > grid.clientWidth) grid.scrollLeft += x;
-        } else {
-          grid.scrollLeft = 0;
-        }
       }
 
       function renderAnalytics() {
@@ -1827,11 +1868,12 @@
             .map((st) => {
               const sent = people.filter((p) => p.stepsSent.includes(st.step)).length;
               const replies = people.filter((p) => p.repliedAtStep === st.step).length;
-              const rateLabel = sent ? `${Math.round((replies / sent) * 100)}% of ${sent} sent` : "0 sent";
+              const rate = sent ? Math.round(replies / sent * 100) + "%" : "—";
+              const rateLabel = sent ? `${rate} of ${sent} sent` : "0 sent";
               const w = Math.round((sent / maxSent) * 100);
               return `
                 <div class="bar-row">
-                  <div><strong>Step ${st.step}</strong> ${st.dayLabel ? `<span style="color:var(--ink-muted)">(${esc(st.dayLabel)})</span>` : ""}</div>
+                  <div><strong>${stepName(st.step)}</strong> ${st.dayLabel ? `<span style="color:var(--ink-muted)">(${esc(st.dayLabel)})</span>` : ""}</div>
                   <div class="bar-track"><div class="bar-fill" style="width:${w}%"></div></div>
                   <div class="tabular" style="text-align:right;font-size:12.5px;">
                     <strong>${replies} ${replies === 1 ? "reply" : "replies"}</strong>
@@ -1931,9 +1973,12 @@
         el.tabIndex = 0;
         el.setAttribute("aria-haspopup", "dialog");
         if (el.tagName !== "TR") el.setAttribute("role", "button");
-        el.onclick = () => openDrawer(id, el);
+        el.onclick = (event) => {
+          if (event.target.closest("[data-star]")) toggleStar(id);
+          else openDrawer(id, el);
+        };
         el.onkeydown = (event) => {
-          if (event.key === "Enter" || event.key === " ") {
+          if (event.target === el && (event.key === "Enter" || event.key === " ")) {
             event.preventDefault();
             el.click();
           }
@@ -1968,10 +2013,11 @@
         if (!p) return;
 
         document.getElementById("drawer-person-head").innerHTML = `
-          <div class="person-name">${esc(p.name)}</div>
-          <div class="person-role">${esc(joinParts([p.role, p.company, p.match !== null ? `${p.match}% match` : ""]))}</div>
+          ${identity(p, joinParts([p.role, p.company, p.match !== null ? `${p.match}%` : ""]))}
         `;
 
+        const starButton = document.querySelector("#drawer-person-head [data-star]");
+        starButton.onclick = () => toggleStar(p.id);
         const emailBadge = emailStatusPill(p.emailStatus);
         let timelineSection = "";
         let previewSection = "";
@@ -2002,7 +2048,7 @@
               return `
                 <div class="tl-row ${isSent ? "done" : ""} ${!isSent && stopped ? "stopped" : ""}">
                   <div>
-                    <strong>Step ${st.step} · ${esc(st.name)}</strong>
+                    <strong>${stepName(st.step)} · ${esc(st.name)}</strong>
                     ${st.dayLabel ? `<span style="color:var(--ink-muted)">(${esc(st.dayLabel)})</span>` : ""}
                   </div>
                   ${badge}
@@ -2024,7 +2070,7 @@
           if (p.status !== "On hold" && (previewSubject || previewBody)) {
             previewSection = `
               <div>
-                <div class="drawer-label">Step 1 personalized preview</div>
+                <div class="drawer-label">First email preview</div>
                 <div class="template-preview" style="margin-top:0;">
                   ${previewSubject ? `<p><strong>${hl(previewSubject)}</strong></p>` : ""}
                   ${previewBody.split("\n\n").filter((x) => x.trim()).map((para) => `<p>${hl(para).replace(/\n/g, "<br/>")}</p>`).join("")}
@@ -2050,19 +2096,21 @@
             <div>
               <div class="drawer-label">Status</div>
               <div class="drawer-box" style="padding:9px 12px;">
-                <span class="status-cell"><span class="${dotClass(p.status)}"></span><span>${esc(p.status)}</span></span>
+                ${statusPill(p)}
               </div>
             </div>
             ${secondSummaryCol}
           </div>
 
+          ${Number.isFinite(checkTime(p)) ? `<div><div class="drawer-label">Review time</div>
+            <div class="drawer-box">${esc(p.nextDueAt.replace("T", " "))}</div></div>` : ""}
           ${timelineSection}
 
           <div>
             <div class="drawer-label">Contact</div>
             <div class="drawer-box">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                <span style="font-weight:500;">${p.email ? esc(p.email) : '<span style="color:var(--ink-muted)">No email on file</span>'}</span>
+                <span style="font-weight:500;">${p.email ? esc(p.email) : "No email on file"}</span>
                 <div style="display:flex;align-items:center;gap:6px;">
                   ${emailBadge}
                   ${p.email ? `<button type="button" class="icon-btn" id="btn-copy-email" style="height:25px;padding:0 8px;font-size:12px;">Copy</button>` : ""}
@@ -2096,22 +2144,25 @@
         }
         const copyBtn = document.getElementById("btn-copy-email");
         if (copyBtn) {
-          copyBtn.onclick = () => {
-            navigator.clipboard?.writeText(p.email).catch(() => {});
-            toast("Copied " + p.email);
+          copyBtn.onclick = async () => {
+            try {
+              await navigator.clipboard.writeText(p.email);
+              toast("Email copied");
+            } catch { toast("Please select and copy the address."); }
           };
         }
       }
 
       function exportCsv() {
-        if (!people.length) return;
+        const rows = activeView === "people" ? displayedRows : people;
+        if (!rows.length) return;
         const headers = [
           "Name", "Role", "Company", "Location", "Match %", "Status",
           "Current Step", "Next Send", "Email", "Email Status",
           "Last Activity", "Next Step", "LinkedIn", "Website", "Evidence", "Reply / Bounce", "Notes"
         ];
-        const fieldKeys = [...new Set(people.flatMap(p => Object.keys(p.fields)))];
-        const linkNames = [...new Set(people.flatMap(p => p.links.map(link => link.title)))]
+        const fieldKeys = [...new Set(rows.flatMap(p => Object.keys(p.fields)))];
+        const linkNames = [...new Set(rows.flatMap(p => p.links.map(link => link.title)))]
           .filter(name => name !== "LinkedIn" && name !== "Website");
         const appendHeader = (name) => {
           let label = name;
@@ -2128,7 +2179,7 @@
         };
         const lines = [
           headers.map(cell).join(","),
-          ...people.map((p) =>
+          ...rows.map((p) =>
             [
               p.name, p.role, p.company, p.location, p.match ?? "", p.status,
               p.currentStep, p.nextSend, p.email, p.emailStatus,
@@ -2150,62 +2201,159 @@
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        toast("Exported CSV (" + people.length + " rows)");
+        toast(`Exported ${rows.length} ${rows.length === 1 ? "row" : "rows"}`);
       }
 
-      function switchView(view) {
-        if (view === "analytics" && !hasOutreach) view = "overview";
-        activeView = view;
-        document.querySelectorAll('[data-view]').forEach((btn) => {
-          btn.setAttribute("aria-selected", btn.getAttribute("data-view") === view ? "true" : "false");
-        });
-        ["overview", "people", "analytics"].forEach((v) => {
-          document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
-        });
-        renderAll();
-      }
+      const tabLabels = {
+        table: "List", pipeline: "Board", overview: "Overview",
+        analytics: "Analytics", sequence: "Email templates"
+      };
+      const tabs = document.querySelectorAll("#tabs button");
+      const views = document.querySelectorAll("#rail [data-view]");
+      const shell = document.querySelector(".shell");
+      const narrow = matchMedia("(max-width: 980px)");
+      const railToggle = byId("toggle-rail");
+      const rail = byId("rail");
 
-      function switchPeopleMode(mode) {
-        peopleMode = mode;
-        renderPeople();
-      }
-
-      function renderAll() {
-        renderHeader();
-        if (activeView === "overview") renderOverview();
-        if (activeView === "people") renderPeople();
-        if (activeView === "analytics") renderAnalytics();
-      }
-
-      document.querySelectorAll('[data-view]').forEach((btn) => {
-        btn.addEventListener("click", () => switchView(btn.getAttribute("data-view")));
-      });
-      document.querySelectorAll('[data-people-mode]').forEach((btn) => {
-        btn.addEventListener("click", () => switchPeopleMode(btn.getAttribute("data-people-mode")));
-      });
-      document.getElementById("btn-export-csv").onclick = exportCsv;
-      document.getElementById("search-input").oninput = (e) => { searchQuery = e.target.value; renderPeople(); };
-      document.getElementById("status-filter").onchange = (e) => { statusFilter = e.target.value; renderPeople(); };
-      document.getElementById("drawer-close").onclick = closeDrawer;
-      document.getElementById("drawer-backdrop").onclick = closeDrawer;
-      document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
-
-      function applyHashView() {
-        const hashView = location.hash.replace("#", "");
-        if (hashView === "table") {
-          peopleMode = "table";
-          switchView("people");
-        } else if (hashView === "pipeline") {
-          peopleMode = "pipeline";
-          switchView("people");
-        } else if (["overview", "people", "analytics"].includes(hashView)) {
-          switchView(hashView);
-        } else {
-          renderAll();
+      function setRail(open) {
+        const overlay = narrow.matches && open;
+        shell.classList.toggle("rail-open", overlay);
+        if (!narrow.matches) shell.classList.toggle("compact", !open);
+        railToggle.setAttribute("aria-expanded", String(open));
+        document.querySelector(".workspace").inert = overlay;
+        if (overlay) {
+          rail.querySelector('[aria-current="page"], [aria-pressed="true"]')?.focus();
+        } else if (!open && rail.contains(document.activeElement)) {
+          railToggle.focus({preventScroll: true});
         }
       }
 
+      function closeOverlay() {
+        if (!shell.classList.contains("rail-open")) return;
+        setRail(false);
+        railToggle.focus({preventScroll: true});
+      }
+
+      function syncRail() {
+        setRail(!narrow.matches && !shell.classList.contains("compact"));
+      }
+
+      function switchView(view) {
+        if (view === "analytics" && !hasOutreach || view === "sequence" && !hasSequence) view = "overview";
+        activeView = view;
+        closeOverlay();
+        views.forEach(btn => btn.setAttribute("aria-current", btn.dataset.view === view ? "page" : "false"));
+        tabs.forEach(btn => btn.setAttribute("aria-selected", String(btn.dataset.peopleMode === peopleMode)));
+        ["people", "overview", "analytics", "sequence"].forEach(v => byId("view-" + v).classList.toggle("hidden", v !== view));
+        byId("btn-export-csv").disabled = false;
+        byId("export-label").textContent = "Export CSV";
+        renderHeader();
+        if (view === "people") renderPeople();
+        if (view === "overview") renderOverview();
+        if (view === "analytics") renderAnalytics();
+        if (view === "sequence") renderSequence();
+      }
+
+      function clearFilters() {
+        searchQuery = byId("search-input").value = "";
+        emailFilter = byId("email-filter").value = "ALL";
+        statusFilter = "ALL";
+        switchView("people");
+      }
+      function selectGroup(key) {
+        statusFilter = key;
+        switchView("people");
+        byId("people-table-wrap").scrollTop = 0;
+        byId("people-pipeline-wrap").firstElementChild.scrollLeft = 0;
+      }
+      byId("workspace-label").textContent = "Workspace";
+      byId("slices").setAttribute("aria-label", "People");
+      byId("tabs").setAttribute("aria-label", "People layout");
+      [...views, ...tabs].forEach(btn => {
+        const key = btn.dataset.peopleMode || btn.dataset.view;
+        btn.innerHTML = icon(key) + tabLabels[key];
+        btn.onclick = () => {
+          if (btn.dataset.peopleMode) peopleMode = key;
+          switchView(btn.dataset.view || "people");
+        };
+      });
+      railToggle.innerHTML = icon("rail");
+      railToggle.title = "Toggle sidebar";
+      railToggle.setAttribute("aria-label", railToggle.title);
+      railToggle.onclick = () => setRail(railToggle.getAttribute("aria-expanded") !== "true");
+      byId("close-rail").setAttribute("aria-label", "Close sidebar");
+      byId("close-rail").onclick = closeOverlay;
+      byId("rail-backdrop").onclick = closeOverlay;
+      narrow.addEventListener("change", syncRail);
+      syncRail();
+      byId("slices").onclick = e => {
+        const button = e.target.closest("[data-slice]");
+        if (button) {
+          selectGroup(button.dataset.slice);
+          if (!narrow.matches) byId("slices").querySelector("[aria-pressed=true]").focus({preventScroll: true});
+        }
+      };
+      byId("table-head").onclick = e => {
+        const button = e.target.closest("[data-sort]");
+        if (!button) return;
+        const key = button.dataset.sort;
+        sortDir = sortKey === key && sortDir === "asc" ? "desc" : "asc";
+        sortKey = key;
+        renderPeople();
+        byId("people-table-wrap").scrollTop = 0;
+        byId("table-head").querySelector("[aria-sort] button")?.focus({ preventScroll: true });
+      };
+      byId("btn-export-csv").onclick = exportCsv;
+      byId("clear-filters").textContent = "Clear filters";
+      byId("clear-filters").onclick = clearFilters;
+      byId("search-input").placeholder = "Search names, companies, skills…";
+      byId("search-input").setAttribute("aria-label", "Search people");
+      byId("search-input").oninput = e => { searchQuery = e.target.value; renderPeople(); };
+      byId("status-filter").setAttribute("aria-label", "Group");
+      byId("status-filter").onchange = e => selectGroup(e.target.value);
+      byId("email-filter").setAttribute("aria-label", "Email status");
+      byId("email-filter").innerHTML = `<option value="ALL">All email statuses</option>` +
+        Object.entries(emailNames).map(([key, label]) => `<option value="${key}">${label}</option>`).join("");
+      byId("email-filter").onchange = e => { emailFilter = e.target.value; renderPeople(); };
+      byId("drawer-close").onclick = closeDrawer;
+      byId("drawer-backdrop").onclick = closeDrawer;
+      document.addEventListener("keydown", e => {
+        if (shell.classList.contains("rail-open")) {
+          if (e.key === "Escape") closeOverlay();
+          return;
+        }
+        if (e.key === "Escape") closeDrawer();
+        if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !selectedId && activeView === "people"
+          && !e.target.matches("input,select,textarea")) {
+          e.preventDefault();
+          byId("search-input").focus();
+        }
+      });
+
+      function applyHashView() {
+        const key = location.hash.slice(1);
+        if (key === "table" || key === "pipeline") {
+          peopleMode = key;
+          switchView("people");
+        } else if (["overview", "people", "analytics", "sequence"].includes(key)) {
+          switchView(key);
+        } else switchView(activeView);
+      }
+
       window.addEventListener("hashchange", applyHashView);
+      // Keep the sidebar and the list in sync if a review becomes due while the page is open.
+      if (groups.some(group => group.key === "DUE")) {
+        let dueCount = people.filter(due).length;
+        setInterval(() => {
+          const count = people.filter(due).length;
+          if (selectedId !== null || count === dueCount) return;
+          dueCount = count;
+          renderNavigation();
+          if (activeView === "people") renderPeople();
+        }, 60000);
+      }
+      drawer.setAttribute("aria-label", "Contact details");
+      byId("drawer-close").setAttribute("aria-label", "Close");
       applyHashView();
     })();
   </script>
