@@ -55,6 +55,14 @@ Two Mandarin tutorials and a subscriber count are documented. There is no view h
 }
 ```
 
+## Saved stars
+
+Read `people[].starred` from the latest private page’s `#okou-artifact-data` JSON. Missing means false. Only the user chooses stars. They grant no permission to contact anyone or change an outreach batch.
+
+Clicking a star edits the open HTML and caches the change in that browser. If the user expects changes that are absent from the saved page, direct them to **Copy star changes** under **Starred** and have them paste the result into chat. This copies only the page origin, revision and changed IDs with true or false values. It works even when the last star is cleared.
+
+For a save request, match the page to the intended shortlist, then clone its latest version as in [Render and deliver](#render-and-deliver). Keep the supplied revision and exact ID changes in `$D/changes.json`, for example `{"pageRevision":0,"stars":{"p001":true,"p002":false}}`. For a direct request naming contacts, resolve them against the current page and use its revision (default 0). Run the refresh command below. If the revision is stale or any ID is unknown, reconcile with the latest list before proceeding. Skip unchanged results. Publish to the original private URL, verify the saved flags from a new clone and report the starred count.
+
 ## Refresh the list
 
 For [continuous search](continuous-search.md#one-search-run), use the latest private clone from [Render and deliver](#render-and-deliver). Prepare only the changes in `$D/changes.json`. Omit either empty section. Never put exclusions, a search brief or provider data in this file.
