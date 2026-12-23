@@ -120,6 +120,12 @@ class PeopleProgressTest(unittest.TestCase):
         self.assertNotIn("finish", self.check())
         self.assertEqual(list(self.check("drafts-approved")["pending"]), ["uncertain"])
 
+    def test_resuming_outreach_after_limited_clears_stale_limit(self):
+        self.assertEqual(list(self.check("limited")["pending"]), ["limited"])
+        resumed = self.check("list-ready")
+        self.assertEqual(list(resumed["pending"]), ["list-ready"])
+        self.assertNotIn("limited", resumed["pending"])
+
     def test_empty_done_is_a_read_only_prompt_for_actual_keys(self):
         self.check("timing-chosen")
         before = self.state.read_bytes()

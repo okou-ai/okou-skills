@@ -53,6 +53,7 @@ def open_milestone(work, event):
                 work.setdefault(step, list(TASKS[step]))
     # Suppress superseded outreach decisions, never infer a send, a trigger or a page update.
     if event in CHOICES or event == "drafts-ready":
+        work.pop("limited", None)
         for earlier in CHOICES:
             if earlier == event:
                 break
