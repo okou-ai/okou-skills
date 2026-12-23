@@ -823,6 +823,7 @@
       .toolbar { margin: 14px 0; gap: 8px; }
       .toolbar .search-box { flex: 1 0 100%; }
       .toolbar select { max-width: 48%; font-size: 12px; padding-left: 8px; }
+      #status-filter:not(.filters-inline) { max-width: 100%; }
       #table-count-label { margin-left: 0; font-size: 12px; }
       .table-wrap { max-height: none; overflow: visible; }
       table, tbody { display: block; min-width: 0; }
@@ -915,6 +916,7 @@
           </div>
           <select class="filter-select filters-inline" id="status-filter"></select>
           <select class="filter-select" id="email-filter"></select>
+          <button type="button" id="clear-email-filter" class="icon-btn hidden" aria-label="Remove email filter"></button>
           <span id="table-count-label" role="status"></span>
           <button type="button" class="section-link hidden" id="clear-filters"></button>
         </div>
@@ -1320,9 +1322,19 @@
           return `${heading}<button type="button" data-slice="${esc(g.key)}" aria-pressed="${activeView === "people" && g.key === statusFilter}">
             ${sign}${esc(g.label)}<small>${counts[i]}</small></button>`;
         }).join("");
-        byId("status-filter").innerHTML = groups.map((g, i) =>
-          `<option value="${esc(g.key)}">${esc(g.label)} (${counts[i]})</option>`).join("");
-        byId("status-filter").value = statusFilter;
+
+        const outreach = peopleMode === "outreach";
+        const select = byId("status-filter");
+        select.classList.toggle("filters-inline", !outreach);
+        select.setAttribute("aria-label", outreach ? "Outreach status" : "Group");
+        select.innerHTML = groups.map((g, i) => {
+          if (outreach && g.key === "ALL") return '<option value="ALL">All outreach statuses</option>';
+          // Keep the active sidebar group visible without listing it as an outreach status.
+          if (outreach && !g.status && g.key !== statusFilter) return "";
+          return `<option value="${esc(g.key)}">${esc(g.label)} (${counts[i]})</option>`;
+        }).join("");
+        select.value = statusFilter;
+        byId("email-filter").classList.toggle("hidden", outreach);
       }
 
       function dotClass(status) {
@@ -1739,6 +1751,10 @@
         byId("btn-export-csv").disabled = !rows.length;
         byId("table-count-label").textContent = `${rows.length} of ${people.length}`;
         byId("clear-filters").classList.toggle("hidden", !filters);
+        const clearEmail = byId("clear-email-filter");
+        const showEmail = peopleMode === "outreach" && emailFilter !== "ALL";
+        clearEmail.classList.toggle("hidden", !showEmail);
+        if (showEmail) clearEmail.textContent = `${emailNames[emailFilter]} email ×`;
         byId("people-toolbar").classList.toggle("hidden", !hasPeople);
         byId("people-table-wrap").classList.toggle("hidden", !rows.length || peopleMode === "pipeline");
         byId("people-pipeline-wrap").classList.toggle("hidden", !rows.length || peopleMode !== "pipeline");
@@ -2322,12 +2338,16 @@
       byId("search-input").placeholder = "Search names, companies, skills…";
       byId("search-input").setAttribute("aria-label", "Search people");
       byId("search-input").oninput = e => { searchQuery = e.target.value; renderPeople(); };
-      byId("status-filter").setAttribute("aria-label", "Group");
       byId("status-filter").onchange = e => selectGroup(e.target.value);
       byId("email-filter").setAttribute("aria-label", "Email status");
       byId("email-filter").innerHTML = `<option value="ALL">All email statuses</option>` +
         Object.entries(emailNames).map(([key, label]) => `<option value="${key}">${label}</option>`).join("");
       byId("email-filter").onchange = e => { emailFilter = e.target.value; renderPeople(); };
+      byId("clear-email-filter").onclick = () => {
+        emailFilter = byId("email-filter").value = "ALL";
+        renderPeople();
+        byId("status-filter").focus({ preventScroll: true });
+      };
       byId("drawer-close").onclick = closeDrawer;
       byId("drawer-backdrop").onclick = closeDrawer;
       document.addEventListener("keydown", e => {
