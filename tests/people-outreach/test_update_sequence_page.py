@@ -63,6 +63,57 @@ class UpdateSequencePageTest(unittest.TestCase):
             capture_output=True, text=True,
         )
 
+    def test_stops_block_extra_sends_even_without_reply_step(self):
+        self.data["sequence"] = {"steps": [{"subject": "Hi", "body": "Ask"}, {"subject": "Re", "body": "Check"}]}
+        for row, status in zip(self.data["people"], ["Replied", "Bounced"]):
+            row.update(stepsSent=[1], status=status)
+        self.advance()
+        for row in self.data["people"]:
+            row["stepsSent"] = [1, 2]
+            self.assertIn("Outreach stopped", self.update().stderr)
+            row["stepsSent"] = [1]
+        self.data["people"][0]["replySummary"] = "No thanks"
+        self.assertEqual(self.advance()["replySummary"], "No thanks")
+
+    def test_opt_out_survives_replacement_and_omission(self):
+        self.data["people"][0].update(status="On hold", doNotContact=True)
+        row = self.advance()
+        row["status"] = "Ready"
+        self.assertNotEqual(self.update().returncode, 0)
+        row.pop("doNotContact")
+        self.assertNotEqual(self.update().returncode, 0)
+
+    def test_dates_duplicate_email_and_missing_first_step(self):
+        self.data["sequence"] = {"steps": [{"subject": "Hi", "body": "Ask"}, {"subject": "Re", "body": "Check"}]}
+        row = self.data["people"][0]
+        row.update(status="In sequence", stepsSent=[2])
+        self.assertNotEqual(self.update().returncode, 0)
+        row["stepsSent"] = [1]
+        for t in ("2026-02-30T10:00:00Z", "2026-12-23T10:00:00", "tomorrow"):
+            row["nextDueAt"] = t
+            self.assertNotEqual(self.update().returncode, 0)
+        row["nextDueAt"] = "2026-12-23T10:00:00+08:00"
+        self.data["sequence"]["timeZone"] = "Imaginary/Zone"
+        self.assertNotEqual(self.update().returncode, 0)
+        self.data["sequence"]["timeZone"] = "Asia/Shanghai"
+        row.update(nextSend="Review Dec 23", nextStep="Prepare reminder")
+        row = self.advance()
+        row["status"] = "Paused"
+        row = self.advance()
+        self.assertTrue({"nextSend", "nextDueAt", "nextStep"}.isdisjoint(row))
+        row["email"] = "JI@example.org"
+        self.assertNotEqual(self.update().returncode, 0)
+
+    def test_preview_cannot_become_a_send_or_clear_review_by_omission(self):
+        self.data["sequence"] = {"previewOnly": True, "steps": [{"subject": "Hi", "body": "Call?"}]}
+        self.data["people"][0].update(status="On hold", email="", emailStatus="missing",
+                                      personalizedSubject="Hi Lin", personalizedBody="Question", previewNeedsReview=True)
+        row = self.advance()
+        row.pop("previewNeedsReview")
+        self.assertTrue(self.advance()["previewNeedsReview"])
+        self.data["people"][1].update(status="In sequence", stepsSent=[1])
+        self.assertNotEqual(self.update().returncode, 0)
+
     def test_updates_sequence_sends_and_replies_preserving_original_html_chrome(self):
         self.data["status"] = "Daily checks on"
         self.data["subtitle"] = "2 people · Scheduled checks on · Gmail reply monitoring on"

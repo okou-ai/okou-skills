@@ -2,11 +2,17 @@
 
 Use this guide when the shortlist already has a private People page (created by `people-search`). If the user brought an external plain-text list with no People page, skip page updates cleanly rather than inventing a new site.
 
+## Preview without enrollment
+
+When the user asks for copy on the shortlist before any sends, use the bundled template unchanged. Set `sequence.previewOnly: true`, the strategy and ordered steps below, and label the page “Preview only”. For each selected person set `personalizedSubject`, `personalizedBody`, optional `previewStrategy` and `variables` for follow-ups. Remove these preview fields from withdrawn recipients and remove canceled steps. To withdraw the entire preview clear the sequence and its preview fields. Leave missing emails empty and contacts on hold. Do not create due dates, sends, drafts or monitoring. Confirm that the selected profiles and Email templates show the same copy, with zero reviews and events.
+
+A profile correction hides outdated copy in both views. Recheck the copy before explicitly clearing `previewNeedsReview` with the updated variables and text. Preview approval alone grants no other permission.
+
 ## Update the sequence
 
 Start from the latest page's `#okou-artifact-data` JSON. Preserve its schema, IDs, ordering, extra fields and history. Change only the affected records. The mailbox establishes sends and replies. The private workflow defines who may be checked and what is allowed. Leave new search results outside the approved batch, including when reconciling a conflicting update. Keep credentials, provider IDs, review URLs, internal notes and raw replies out of the HTML.
 
-Copy `pageRevision` unchanged when present. The scripts advance it on edits. If the update rejects a stale revision or lost history, read the latest page again and reconcile the confirmed events without repeating any mailbox action. Apply shortlist additions through the search refresh script. A confirmed bounce removes the address from verified counts.
+Copy `pageRevision` unchanged when present. The scripts advance it on edits. If the update rejects a stale revision or lost history, read the latest page again and reconcile the confirmed events without repeating any mailbox action. Apply shortlist additions through the search refresh script. A confirmed bounce removes the address from verified counts. Record an explicit opt-out with `doNotContact: true` and stop reviews. Keep sent steps consecutive. If a new send conflicts with an existing reply, bounce or opt-out, pause and reconcile the evidence separately. Never retry a send to resolve an update conflict.
 
 | Event | Update the same page |
 | --- | --- |

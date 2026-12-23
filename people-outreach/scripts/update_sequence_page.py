@@ -5,6 +5,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 BLOCK = '<script id="okou-artifact-data" type="application/json">'
 SCHEMA = "okou.people-sequence-artifact/v1"
@@ -20,7 +21,19 @@ def text(value):
     return isinstance(value, str) and value.strip()
 
 
-def prepare(data):
+def review_time(value):
+    if not isinstance(value, str) or not re.fullmatch(
+        r"\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)", value
+    ):
+        return False
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return True
+
+
+def prepare(data, *, source=False):
     require(isinstance(data, dict) and data.get("schema") == SCHEMA, f"Expected schema {SCHEMA}")
     require(text(data.get("title")) and isinstance(data.get("people"), list), "Supply a title and a people array.")
     revision = data.get("pageRevision", 0)
@@ -37,13 +50,18 @@ def prepare(data):
     steps = sequence.get("steps") if isinstance(sequence, dict) else None
     if sequence is not None:
         require(isinstance(steps, list) and steps, "Use sequence=null until there is a draft.")
+        if not source and "timeZone" in sequence:
+            try:
+                ZoneInfo(sequence["timeZone"])
+            except (ZoneInfoNotFoundError, TypeError, ValueError):
+                raise ValueError("Use an IANA time zone for sequence.timeZone.") from None
         for n, step in enumerate(steps, 1):
             require(isinstance(step, dict) and text(step.get("subject")) and text(step.get("body")),
                     f"Step {n} needs subject and body.")
             require(type(step.get("step", n)) is int and step.get("step", n) == n,
                     "Number steps consecutively from 1.")
 
-    ids = set()
+    ids, addresses = set(), set()
     for i, row in enumerate(data["people"], 1):
         where = f"Person {i}"
         require(isinstance(row, dict) and text(row.get("name")), f"{where} needs a name.")
@@ -78,9 +96,27 @@ def prepare(data):
                 f"{where} has an invalid status.")
         require(status != "Ready" or verdict == "verified", f"{where} needs a verified address for Ready.")
 
+        if row.get("doNotContact"):
+            require(status in ("On hold", "Paused", "Bounced", "Replied", "Positive"),
+                    f"{where} must remain out of outreach after an opt-out.")
+        if not source and email and (verdict == "verified" or status == "Bounced"):
+            require(email.casefold() not in addresses, f"{where} repeats a direct email. Check the recipients.")
+            addresses.add(email.casefold())
+
         sent = row.get("stepsSent", [])
         require(isinstance(sent, list) and all(type(n) is int and 1 <= n <= (len(steps) if steps else 1) for n in sent)
-                and len(sent) == len(set(sent)), f"{where} has invalid or repeated sent steps.")
+                and sent == list(range(1, len(sent) + 1)), f"{where} needs consecutive sent steps from 1.")
+        if not source and row.get("nextDueAt") is not None:
+            if status in ("Paused", "Bounced", "Positive", "Replied"):
+                row.pop("nextDueAt")
+            else:
+                require(status in ("In sequence", "OOO") and review_time(row["nextDueAt"]),
+                        f"{where} needs an active review with a valid ISO time and UTC offset in nextDueAt.")
+        if not source and sequence and sequence.get("previewOnly"):
+            require(not sent, "A preview-only page cannot contain sent steps.")
+            if row.get("personalizedSubject") or row.get("personalizedBody"):
+                require(text(row.get("personalizedSubject")) and text(row.get("personalizedBody")),
+                        f"{where} needs both personalizedSubject and personalizedBody for preview.")
         activity = row.get("activity", [])
         require(isinstance(activity, list), f"{where} needs an activity array.")
         for event in activity:
@@ -175,6 +211,15 @@ def check_update(current, proposed):
     for old, new in zip(old_rows, new_rows):
         conflict = f"Would lose outreach history for {old['id']}. {retry}"
         require(set(old.get("stepsSent", [])) <= set(new.get("stepsSent", [])), conflict)
+        if old.get("status") in ("Replied", "Positive", "Bounced", "Paused") or old.get("doNotContact"):
+            require(old.get("stepsSent", []) == new.get("stepsSent", []),
+                    f"Outreach stopped for {old['id']}. Reconcile any conflicting send separately.")
+        if old.get("doNotContact"):
+            require(new.get("doNotContact"),
+                    f"Preserve the opt-out for {old['id']}.")
+        if old.get("previewNeedsReview") and not old.get("stepsSent"):
+            require(not new.get("stepsSent"), f"Review updated copy for {old['id']} first.")
+            new.setdefault("previewNeedsReview", True)
         history = old.get("activity", [])
         require(new.get("activity", [])[:len(history)] == history, conflict)
         if old.get("sentAtByStep"):
@@ -191,13 +236,20 @@ def check_update(current, proposed):
             require(not old.get(field) or text(new.get(field)), conflict)
         reconcile_activity(old, new)
         preserve_preview(current, proposed, old, new)
-        if old.get("nextDueAt") and old["nextDueAt"] != new.get("nextDueAt") and old.get("nextSend") == new.get("nextSend"):
+        if new.get("status") in ("Paused", "Bounced", "Positive", "Replied") and old.get("status") != new.get("status"):
+            if old.get("nextStep") == new.get("nextStep"):
+                new.pop("nextStep", None)
+            if old.get("nextSend") == new.get("nextSend"):
+                new.pop("nextSend", None)
+        elif old.get("nextDueAt") and old["nextDueAt"] != new.get("nextDueAt") and old.get("nextSend") == new.get("nextSend"):
             new.pop("nextSend", None)
     if current != proposed:
         proposed["pageRevision"] = revision + 1
 
 
 def handoff(data):
+    if (data.get("sequence") or {}).get("previewOnly"):
+        return "Verify the page preview only. Do not access mail or set up monitoring."
     if data.get("sequence"):
         return ("Verify the original page. For interactive work, reconcile review access and any approved monitoring "
                 "with next_step.py. Drafts do not prove sends or authorize checks.")
@@ -222,7 +274,7 @@ def main():
         require(isinstance(embedded, dict) and embedded.get("schema") == SCHEMA,
                 f"Source page must embed {SCHEMA}.")
         data = prepare(request)
-        check_update(prepare(embedded), data)
+        check_update(prepare(embedded, source=True), data)
         payload = json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2).replace("<", "\\u003c")
         result = html[:start] + "\n" + payload + "\n  " + html[end:]
         args.out.parent.mkdir(parents=True, exist_ok=True)

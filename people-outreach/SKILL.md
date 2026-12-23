@@ -29,6 +29,8 @@ Follow these four stages in order so the user settles **who & when → strategy 
 | Private follow-up workflow, schedule + scoped Gmail listener & `One check` execution | [references/followup-workflow.md](references/followup-workflow.md) |
 | Update sequence, sends & replies on an existing People page in-place | [references/page-sequence-sync.md](references/page-sequence-sync.md) |
 
+For page-only copy previews, follow [preview without enrollment](references/page-sequence-sync.md#preview-without-enrollment) with the current page and the `limited` milestone. Leave email lookup, mailbox actions and workflows out of this request.
+
 ## Track progress
 
 For interactive multi-turn outreach, create or reuse a private campaign folder `D` outside any published site and set `S` to this skill directory. At the start of each outreach turn, run [scripts/next_step.py](scripts/next_step.py) with **one exact milestone** below (without `--done`) and act on its returned `pending` items **in this turn**, in dependency order:

@@ -1253,12 +1253,16 @@
         people
       };
 
-      if (people.some(p => p.emailStatus === "bounced")) emailNames.bounced = "Bounced";
+      // A zero-count filter still limits export after a data refresh.
+      const savedView = history.state?.peopleView;
+      if (savedView?.emailFilter === "bounced" || people.some(p => p.emailStatus === "bounced")) emailNames.bounced = "Bounced";
       const hasPeople = people.length > 0;
       const hasSequence = Boolean(sequence);
       const isBlankTemplate = !raw.title && !hasPeople && !hasSequence;
       const hasOutreach = people.some((p) => p.stepsSent.length > 0);
-      const hasOutreachView = hasSequence || hasOutreach;
+      const previewOnly = sequence?.previewOnly === true && !hasOutreach;
+      const previewPeople = people.filter(p => !p.stepsSent.length && p.personalizedSubject && p.personalizedBody);
+      const hasOutreachView = (hasSequence && !previewOnly) || hasOutreach;
       const hasMatchScores = people.some((p) => p.match !== null);
 
       let activeView = hasPeople ? "people" : "overview";
@@ -1317,10 +1321,10 @@
       }
       const groups = [
         { key: "ALL", label: "All people", matches: () => true },
-        ...(people.some(p => Number.isFinite(checkTime(p))) ? [{ key: "DUE", label: "Due for review", matches: due }] : [])
+        ...(savedView?.scope === "DUE" || people.some(p => Number.isFinite(checkTime(p))) ? [{ key: "DUE", label: "Due for review", matches: due }] : [])
       ];
       const statuses = [...new Set([...data.statuses, ...people.map(p => p.status)])]
-        .filter(st => people.some(p => p.status === st));
+        .filter(st => st === savedView?.statusFilter || people.some(p => p.status === st));
       let scope = groups[0];
 
       function renderNavigation() {
@@ -1474,7 +1478,7 @@
 
         const seqCard = hasSequence
           ? `<div class="stat-label"><span class="dot dot-in-sequence"></span>Sequence</div>
-             <div class="stat-value-row"><span class="stat-value">${sequence.steps.length} ${sequence.steps.length === 1 ? "step" : "steps"}</span><span class="stat-sub">draft ready · 0 sent</span></div>`
+             <div class="stat-value-row"><span class="stat-value">${sequence.steps.length} ${sequence.steps.length === 1 ? "step" : "steps"}</span><span class="stat-sub">${previewOnly ? "preview only" : "draft ready"} · 0 sent</span></div>`
           : `<div class="stat-label"><span class="dot dot-on-hold"></span>Sequence</div>
              <div class="stat-value-row"><span class="stat-value">Not set</span><span class="stat-sub">${hasPeople ? "plan in chat" : "waiting for contacts"}</span></div>`;
 
@@ -1502,7 +1506,7 @@
 
         const statusText =
           data.status || (isBlankTemplate ? "Empty template" : "") ||
-          (hasOutreach ? "Active" : hasPeople && hasSequence ? "Draft ready" : hasPeople ? "Shortlist ready" : "No matches");
+          (hasOutreach ? "Active" : previewOnly ? "Preview only" : hasPeople && hasSequence ? "Draft ready" : hasPeople ? "Shortlist ready" : "No matches");
         const badgeDot = hasOutreach ? "dot-positive" : hasPeople ? "dot-ready" : "dot-on-hold";
         document.getElementById("artifact-status").innerHTML = `<span class="dot ${badgeDot}"></span>${esc(statusText)}`;
 
@@ -1661,6 +1665,17 @@
 
       const stepName = n => `Step ${n}`;
 
+      const reviewCopy = "Profile updated. Review the draft against the new details before sending.";
+      function previewMessage(p, step, heading) {
+        const subject = step.step === 1 ? p.personalizedSubject : fillTemplate(step.subject, p);
+        const body = step.step === 1 ? p.personalizedBody : fillTemplate(step.body, p);
+        return `<section class="template-preview" data-copy-step="${step.step}">
+          <div class="template-meta-bar"><strong>${esc(heading)}</strong></div>
+          ${p.previewNeedsReview ? `<p>${reviewCopy}</p>` :
+            `<p><strong>${esc(subject)}</strong></p><p>${esc(body).replace(/\n/g, "<br>")}</p>`}
+        </section>`;
+      }
+
       function renderSequence() {
         const seqEl = document.getElementById("view-sequence");
         const stepObj = sequence.steps.find((s) => s.step === activeSeqStep) || sequence.steps[0];
@@ -1684,7 +1699,7 @@
             <h2 class="section-title">Email templates</h2>
             ${hasOutreach
               ? `<button type="button" class="section-link" id="btn-open-analytics">Step analytics ↗</button>`
-              : `<span class="pill pill-warn">Draft ready · 0 sent</span>`}
+              : `<span class="pill pill-warn">${previewOnly ? "Preview only" : "Draft ready"} · 0 sent</span>`}
           </div>
           ${kvRows ? `<div class="kv-list">${kvRows}</div>` : ""}
           <div class="seq-tabs">
@@ -1710,6 +1725,11 @@
               })
               .join("")}
           </div>
+          ${previewOnly ? `
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px">
+              ${previewPeople.map(p => previewMessage(p, stepObj, p.name)).join("") || "No individual previews selected."}
+            </div>
+            <div class="template-note">${esc(sequence.templateNote || "Preview only. Nothing has been sent.")}</div>` : `
           <div class="template-preview">
             <div class="template-meta-bar">
               <span><strong>${stepName(stepObj.step)} ·</strong> ${esc(stepObj.name)}</span>
@@ -1719,7 +1739,7 @@
             ${stepObj.subject ? `<p><strong>${hl(stepObj.subject)}</strong></p>` : ""}
             ${stepBodyHtml}
             ${sequence.templateNote ? `<div class="template-note">${esc(sequence.templateNote)}</div>` : ""}
-          </div>
+          </div>`}
         `;
 
         document.querySelectorAll("[data-seq-step]").forEach((btn) => {
@@ -1735,10 +1755,19 @@
       const collator = new Intl.Collator(document.documentElement.lang, { numeric: true, sensitivity: "base" });
       function visiblePeople() {
         const terms = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        // A full name or project should not select other people who merely cite it.
+        const query = terms.join(" ");
+        const nameOf = p => p.name.toLowerCase().trim().replace(/\s+/g, " ");
+        const projects = p => [p.fields.system, p.fields.project, p.fields.projects]
+          .flatMap(value => String(value || "").toLowerCase().split(/\s*[,;·|/&+]\s*/));
+        const exactName = query && people.some(p => nameOf(p) === query);
+        const exactProject = query && !exactName && people.some(p => projects(p).includes(query));
         const rows = people.filter(p => {
           if (!scope.matches(p) || (statusFilter !== "ALL" && statusFilter !== p.status)) return false;
           if (emailFilter !== "ALL" && emailFilter !== p.emailStatus) return false;
           if (!terms.length) return true;
+          if (exactName) return nameOf(p) === query;
+          if (exactProject) return projects(p).includes(query);
           const text = [p.name, p.role, p.company, p.location, p.email, p.status,
             p.nextStep, p.lastActivity, p.evidence, p.notes, p.replySummary, p.bounceReason, p.oooNote,
             ...Object.entries(p.fields).flatMap(([key, value]) => [key, fieldLabel(key), value]),
@@ -2145,7 +2174,8 @@
         let timelineSection = "";
         let previewSection = "";
 
-        if (hasSequence) {
+        const personalPreview = hasSequence && previewPeople.includes(p) && (previewOnly || p.status === "On hold");
+        if (hasSequence && !previewOnly) {
           const stopped = ["Replied", "Positive", "Bounced", "Paused"].includes(p.status);
           const tlHtml = sequence.steps
             .map((st) => {
@@ -2189,13 +2219,13 @@
         }
 
         const frozen = p.stepsSent.includes(1) && Object.hasOwn(p, "firstEmailPreview");
-        if (p.status !== "On hold" && (hasSequence || frozen)) {
+        if (!previewOnly && p.status !== "On hold" && (hasSequence || frozen)) {
           const first = sequence?.steps[0];
           const previewSubject = frozen ? p.firstEmailPreview?.subject : p.personalizedSubject || fillTemplate(first.subject, p);
           const previewBody = frozen ? p.firstEmailPreview?.body : p.personalizedBody || fillTemplate(first.body, p);
           if (p.previewNeedsReview && !p.stepsSent.length) {
             previewSection = '<div><div class="drawer-label">First email preview</div>' +
-              '<div class="drawer-box">Profile updated. Review the draft against the new details before sending.</div></div>';
+              `<div class="drawer-box">${reviewCopy}</div></div>`;
           } else if (previewSubject && typeof previewBody === "string" && previewBody) {
             previewSection = `
               <div>
@@ -2221,6 +2251,13 @@
                </div>`;
 
         document.getElementById("drawer-body").innerHTML = `
+          ${personalPreview ? `<div>
+            <div class="drawer-label">Email preview · Not sent</div>
+            ${p.previewNeedsReview ? `<div class="drawer-box">${reviewCopy}</div>` : `
+              <div>${esc(p.previewStrategy || sequence.approach || "")}</div>
+              ${sequence.steps.map(step => previewMessage(p, step, joinParts([step.dayLabel, step.name]))).join("")}
+              <div class="template-note">${esc(joinParts([sequence.stopRules, sequence.templateNote]))}</div>`}
+          </div>` : ""}
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
             <div>
               <div class="drawer-label">Status</div>
@@ -2544,7 +2581,7 @@
           byId("drawer-body").scrollTop = saved.detailTop;
         }
       }
-      restorePosition(history.state?.peopleView);
+      restorePosition(savedView);
       for (const event of ["click", "input", "change", "scrollend"]) {
         document.addEventListener(event, savePosition, event === "scrollend");
       }

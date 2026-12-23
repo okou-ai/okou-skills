@@ -31,6 +31,28 @@ class PeopleArtifactTest(unittest.TestCase):
             capture_output=True, text=True,
         )
 
+    def test_personal_profile_alias_but_not_shared_evidence(self):
+        profile = {"label": "Research profile", "url": "https://example.org/people/lin/"}
+        person = {"id": "a", "name": "Alex Lin", "links": [profile], "evidence": "Paper"}
+        self.data["people"] = [person]
+        report, _ = self.refresh(self.current_page(), {"add": [
+            {**person, "name": "A. Lin", "id": "b"},
+            {**person, "name": "A. Lin", "id": "c", "links": [{"label": "Paper", "url": profile["url"]}]},
+        ]})
+        self.assertEqual((report["added"], report["skipped"]), (["c"], ["b"]))
+
+    def test_new_employer_requires_rechecking_address_and_copy(self):
+        self.data["sequence"] = {"steps": [{"subject": "Talk", "body": "Join?"}]}
+        self.data["people"] = [{"id": "a", "name": "Alex", "company": "Lab A", "email": "a@example.org",
+                                "emailStatus": "verified", "status": "Ready"}]
+        patch = {"role": "Researcher", "company": "Lab B", "evidence": "New lab",
+                 "links": [{"url": "https://example.org/b"}]}
+        _, html = self.refresh(self.current_page(), {"update": {"a": patch}})
+        row = json.loads(DATA.search(html)[1])["people"][0]
+        self.assertEqual((row["company"], row["role"]), ("Lab B", "Researcher"))
+        self.assertEqual((row["status"], row["emailStatus"]), ("On hold", "unverified"))
+        self.assertTrue(row["previewNeedsReview"])
+
     def test_handoff_stays_outside_the_page(self):
         self.data["people"] = [{"id": "a", "name": "A", "email": "a@example.org",
                                 "emailStatus": "verified", "status": "Ready"}]

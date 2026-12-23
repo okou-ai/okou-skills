@@ -79,7 +79,7 @@ For [continuous search](continuous-search.md#one-search-run), use the latest pri
 
 Give new people stable, unused IDs, evidence and direct sources. Include known profile facts, comparison keys, checked `email` and `emailStatus` when available, any gaps in `fields` and a localized review note in `nextStep`. The renderer appends them as `On hold` even with verified email. Only an explicit recipient selection can move them into outreach.
 
-Update existing people by exact ID only, with refreshed `evidence`, source `links` and changed research `fields`. Retain earlier relevant facts and user-edited values. Never reset notes, history or email status. Changing evidence or fields after the sequence is drafted marks unsent previews with `previewNeedsReview`. A source link alone leaves the preview intact. Review affected drafts in `people-outreach` before using them.
+Update existing people by exact ID only, with refreshed `evidence`, source `links` and changed research `fields`, `role`, `company` or `location`. Retain earlier relevant facts and user-edited values. Preserve notes and outreach history. Reconfirm any work address after an employer change. The renderer marks it unverified and holds contacts previously marked Ready. Changing evidence or fields after the sequence is drafted marks unsent previews with `previewNeedsReview`. A source link alone leaves the preview intact. Review affected drafts in `people-outreach` before using them.
 
 Keep totals dynamic on growing lists by omitting fixed counts in titles and subtitles.
 
@@ -88,7 +88,7 @@ python3 "$S/scripts/render_people_artifact.py" "$D/changes.json" \
   --refresh-from "$D/current/index.html" --out "$D/site/index.html"
 ```
 
-Review `skipped` IDs for collisions. The renderer checks IDs, verified work emails and common LinkedIn, GitHub, X, Instagram, YouTube and TikTok profiles. Resolve other aliases and namesakes before merging. If `added` and `updated` are empty, skip publication. Otherwise continue with the screenshot and same-site update below. On a version conflict, recheck the proposed changes against the newest clone, including any manual edits. Never publish a stale replacement.
+Review `skipped` IDs for collisions. The renderer checks IDs, verified work emails and common LinkedIn, GitHub, X, Instagram, YouTube and TikTok profiles. It also flags a matching personal homepage with the same first initial and surname. Check skipped profiles for namesakes. Resolve other aliases before merging. For cross-project searches, keep one person with their projects in `fields.system`, `project` or `projects` separated by a comma or slash. Exact names and project names take precedence over incidental mentions in evidence. If `added` and `updated` are empty, skip publication. Otherwise continue with the screenshot and same-site update below. On a version conflict, recheck the proposed changes against the newest clone, including any manual edits. Never publish a stale replacement.
 
 ## Render and deliver
 

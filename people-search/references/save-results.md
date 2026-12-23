@@ -1,6 +1,12 @@
 # Save results
 
-Use this only after the user replies that they want to manage the delivered people. If they did not say how, ask: a Google Sheet in their Google Drive, or a CSV file.
+## CSV from a People page
+
+When the user asks for a CSV of a People shortlist, use that page's own **Export CSV**. Clone the latest private page, open the local copy offline in a clean browser, and download from Shortlist with all filters cleared for the full list. Apply only requested filters and ordering for a subset. For plan or history exports use that view. Verify header, row count, order, status and source links against the requested view, then deliver the unchanged download privately. An empty selection stays empty. Do not rebuild the rows, switch to CRM columns or publish the page just to export.
+
+## Google Sheets, explicit CRM exports or lists without a People page
+
+Use this section when the user wants to manage the delivered people. If they did not say how, ask: a Google Sheet in their Google Drive, or a CSV file.
 
 Start from our blank template and fill it with the people already delivered. Do not search again, change who qualifies or their order, or design a new layout.
 
