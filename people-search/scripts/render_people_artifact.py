@@ -165,6 +165,10 @@ def refresh(data, changes):
         if patch.get("fields"):
             changed["fields"] = {**row.get("fields", {}), **patch["fields"]}
         if changed != row:
+            # A new source alone leaves the copy valid. Changed facts require a fresh review.
+            facts_changed = any(row.get(k) != changed.get(k) for k in ("evidence", "fields"))
+            if facts_changed and data.get("sequence") and not row.get("stepsSent"):
+                changed["previewNeedsReview"] = True
             row.update(changed)
             report["updated"].append(uid)
 

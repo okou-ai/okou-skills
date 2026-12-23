@@ -1307,6 +1307,14 @@
       const planDate = new Intl.DateTimeFormat("en", { timeZone, dateStyle: "medium" });
       const dayLabel = new Intl.DateTimeFormat("en", { timeZone, weekday: "short", month: "short", day: "numeric", year: "numeric" });
       const clock = new Intl.DateTimeFormat("en", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      // All review labels and CSV exports use the date shown on the plan.
+      for (const p of people) {
+        const at = checkTime(p);
+        if (Number.isFinite(at)) p.nextSend = "Review " + reviewDate.format(at);
+        if (p.previewNeedsReview && !p.stepsSent.length && p.status === "Ready") {
+          p.nextStep = "Review the updated profile before sending";
+        }
+      }
       const groups = [
         { key: "ALL", label: "All people", matches: () => true },
         ...(people.some(p => Number.isFinite(checkTime(p))) ? [{ key: "DUE", label: "Due for review", matches: due }] : [])
@@ -1761,8 +1769,14 @@
           const name = sequence?.steps[step - 1]?.name;
           return { type: "sent", at: p.sentAtByStep?.[step], summary: joinParts(["Step " + step, name]) };
         });
+        // Older snapshots can contain retries of an event.
+        const seen = new Set();
         for (const event of p.activity || []) {
-          if (event.type !== "sent" && Object.hasOwn(eventTypes, event.type)) events.push(event);
+          if (event.type === "sent" || !Object.hasOwn(eventTypes, event.type)) continue;
+          const at = timestamp(event.at);
+          const key = JSON.stringify([event.type, Number.isFinite(at) ? at : event.at, String(event.summary || "").trim()]);
+          if (!seen.has(key)) events.push(event);
+          seen.add(key);
         }
         // Older pages may only record the outcome. Never substitute a send or review date for it.
         const outcome = { Replied: "reply", Positive: "reply", OOO: "ooo", Bounced: "bounce" }[p.status];
@@ -1878,14 +1892,14 @@
         const tail = [
           showSteps ? '<th data-col="sequence">Sequence</th>' : '<th data-col="email">Email</th>',
           !outreach && '<th data-col="evidence">Match evidence</th>',
-          hasOutreachView && '<th data-col="status">Status</th>',
+          '<th data-col="status">Status</th>',
           showSteps && "<th>Last activity</th>",
           outreach && "<th>Next step</th>"
         ].filter(Boolean).join("");
         const table = thead.closest("table");
         table.classList.toggle("comparison", comparisonColumns.length > 0);
         table.style.setProperty("--table-width",
-          Math.max(780, 216 + tableColumns.length * 104 + (hasMatchScores ? 84 : 0) + (hasOutreachView ? 492 : 392)) + "px");
+          Math.max(780, 216 + tableColumns.length * 104 + (hasMatchScores ? 84 : 0) + 492) + "px");
         thead.innerHTML = `<tr>
           ${sortHeading("name", "Name")}
           ${tableColumns.map(c => sortHeading("field:" + c.key, c.label, c.right ? 'class="align-right"' : "")).join("")}
@@ -1912,7 +1926,7 @@
             nameCell,
             progress || `<td>${emailStatusPill(p.emailStatus)}<div class="subtext">${esc(p.email)}</div></td>`,
             !outreach && `<td data-col="evidence"><div class="evidence-cell">${esc(p.evidence || "—")}</div></td>`,
-            hasOutreachView && `<td data-col="status">${statusPill(p)}
+            `<td data-col="status">${statusPill(p)}
               ${!outreach && reviewDue ? `<div class="subtext due">${esc(reviewDue)}</div>` : ""}</td>`,
             showSteps && `<td class="muted-cell" data-col="info" data-label="Last activity">${esc(p.lastActivity || "—")}</td>`,
             outreach && `<td data-col="info" data-label="Next step">${esc(p.nextStep || "—")}</td>`
@@ -2152,7 +2166,7 @@
               } else if (p.status === "In sequence" && st.step === p.currentStep + 1) {
                 badge = `<span class="pill pill-warn">${esc(p.nextSend)}</span>`;
               } else if (p.status === "Ready" && st.step === 1) {
-                badge = `<span class="pill pill-warn">Ready</span>`;
+                badge = `<span class="pill pill-warn">${p.previewNeedsReview ? "Review draft" : "Ready"}</span>`;
               }
               return `
                 <div class="tl-row ${isSent ? "done" : ""} ${!isSent && stopped ? "stopped" : ""}">
@@ -2172,11 +2186,17 @@
               <div class="timeline">${tlHtml}</div>
             </div>
           `;
+        }
 
-          const step0 = sequence.steps[0];
-          const previewSubject = p.personalizedSubject || fillTemplate(step0.subject, p);
-          const previewBody = p.personalizedBody || fillTemplate(step0.body, p);
-          if (p.status !== "On hold" && (previewSubject || previewBody)) {
+        const frozen = p.stepsSent.includes(1) && Object.hasOwn(p, "firstEmailPreview");
+        if (p.status !== "On hold" && (hasSequence || frozen)) {
+          const first = sequence?.steps[0];
+          const previewSubject = frozen ? p.firstEmailPreview?.subject : p.personalizedSubject || fillTemplate(first.subject, p);
+          const previewBody = frozen ? p.firstEmailPreview?.body : p.personalizedBody || fillTemplate(first.body, p);
+          if (p.previewNeedsReview && !p.stepsSent.length) {
+            previewSection = '<div><div class="drawer-label">First email preview</div>' +
+              '<div class="drawer-box">Profile updated. Review the draft against the new details before sending.</div></div>';
+          } else if (previewSubject && typeof previewBody === "string" && previewBody) {
             previewSection = `
               <div>
                 <div class="drawer-label">First email preview</div>
@@ -2212,7 +2232,7 @@
           </div>
 
           ${Number.isFinite(checkTime(p)) ? `<div><div class="drawer-label">Review time</div>
-            <div class="drawer-box">${esc(p.nextDueAt.replace("T", " "))}</div></div>` : ""}
+            <div class="drawer-box">${planDate.format(checkTime(p))} ${clock.format(checkTime(p))} · ${esc(timeZone)}</div></div>` : ""}
           ${timelineSection}
 
           <div>
@@ -2477,12 +2497,60 @@
           if (count === dueCount && !newDay) return;
           dueCount = count;
           renderNavigation();
-          if (scope.key === "DUE" || newDay) renderSelection();
+          if (activeView === "people" || scope.key === "DUE" || newDay) renderSelection();
         }, 60000);
       }
       drawer.setAttribute("aria-label", "Contact details");
       byId("drawer-close").setAttribute("aria-label", "Close");
-      applyHashView();
+      // Keep navigation in the current history entry, without adding searches or IDs to shared URLs.
+      const tableWrap = byId("people-table-wrap");
+      const board = byId("pipeline-grid");
+      function savePosition() {
+        const peopleView = {
+          hash: location.hash, activeView, peopleMode, activeSeqStep, searchQuery, statusFilter,
+          emailFilter, scope: scope.key, sortKey, sortDir, selectedId, compact: shell.classList.contains("compact"),
+          top: tableWrap.scrollTop, left: tableWrap.scrollLeft, boardLeft: board.scrollLeft,
+          detailTop: byId("drawer-body").scrollTop
+        };
+        try {
+          history.replaceState({ ...history.state, peopleView }, "");
+        } catch { /* Embedded previews can disable history updates. */ }
+      }
+      function restorePosition(saved) {
+        if (!saved || saved.hash !== location.hash || !hasPeople || !viewKeys.includes(saved.activeView)) {
+          applyHashView();
+          return;
+        }
+        scope = groups.find(g => g.key === saved.scope) || groups[0];
+        statusFilter = statuses.includes(saved.statusFilter) ? saved.statusFilter : "ALL";
+        emailFilter = Object.hasOwn(emailNames, saved.emailFilter) ? saved.emailFilter : "ALL";
+        byId("email-filter").value = emailFilter;
+        byId("search-input").value = searchQuery = saved.searchQuery;
+        peopleMode = saved.peopleMode === "outreach" && !hasOutreachView ? "table" : saved.peopleMode;
+        if (sequence?.steps.some(step => step.step === saved.activeSeqStep)) activeSeqStep = saved.activeSeqStep;
+        sortKey = saved.sortKey;
+        sortDir = saved.sortDir;
+        if (saved.compact && !narrow.matches) setRail(false);
+        switchView(saved.activeView);
+        tableWrap.scrollTop = saved.top;
+        tableWrap.scrollLeft = saved.left;
+        board.scrollLeft = saved.boardLeft;
+        if (!saved.selectedId || scope.key !== saved.scope || statusFilter !== saved.statusFilter ||
+            emailFilter !== saved.emailFilter || !displayedRows.some(p => p.id === saved.selectedId)) return;
+        const trigger = Array.from(byId("view-" + activeView).querySelectorAll("[data-row-id],[data-card-id],[data-open-id]"))
+          .find(el => el.getClientRects().length && (el.dataset.rowId || el.dataset.cardId || el.dataset.openId) === saved.selectedId);
+        if (trigger) {
+          openDrawer(saved.selectedId, trigger);
+          byId("drawer-body").scrollTop = saved.detailTop;
+        }
+      }
+      restorePosition(history.state?.peopleView);
+      for (const event of ["click", "input", "change", "scrollend"]) {
+        document.addEventListener(event, savePosition, event === "scrollend");
+      }
+      document.addEventListener("keydown", e => {
+        if (["Escape", "Enter", " "].includes(e.key)) savePosition();
+      });
     })();
   </script>
 </body>

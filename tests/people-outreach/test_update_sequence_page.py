@@ -166,6 +166,68 @@ class UpdateSequencePageTest(unittest.TestCase):
         self.assertEqual(self.update(current, source=self.output_html, out=out).returncode, 0)
         self.assertEqual(json.loads(DATA.search(out.read_text())[1])["people"][0]["activity"], [away, reply])
 
+    def advance(self):
+        result = self.update()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = self.output_html.read_text(encoding="utf-8")
+        self.cloned_html.write_text(html, encoding="utf-8")
+        self.data = json.loads(DATA.search(html)[1])
+        return self.data["people"][0]
+
+    def test_replayed_activities_are_idempotent_but_later_replies_count(self):
+        reply = {"type": "reply", "at": "2026-12-23T02:15:00Z", "summary": "Interested"}
+        self.data["people"][0].update(stepsSent=[1], status="Replied", activity=[reply, reply])
+        row = self.advance()
+        self.assertEqual(row["activity"], [reply])
+        revision = self.data["pageRevision"]
+        row["activity"].append({**reply, "at": "2026-12-23T10:15:00+08:00"})
+        row = self.advance()
+        self.assertEqual(row["activity"], [reply])
+        self.assertEqual(self.data["pageRevision"], revision)
+        later = {**reply, "at": "2026-12-23T02:16:00Z"}
+        row["activity"].append(later)
+        self.assertEqual(self.advance()["activity"], [reply, later])
+
+    def test_old_auto_reply_survives_a_personal_reply_without_an_invented_time(self):
+        self.data["people"][0].update(stepsSent=[1], status="OOO", oooNote="On leave")
+        row = self.advance()
+        event = {"type": "reply", "summary": "Back today"}
+        row.update(status="Positive", activity=[event], replySummary="Back today")
+        row.pop("oooNote")
+        self.assertEqual(self.advance()["activity"], [{"type": "ooo", "summary": "On leave"}, event])
+
+    def test_distinct_reply_preserves_a_legacy_summary(self):
+        self.data["people"][0].update(stepsSent=[1], status="Replied", replySummary="Thursday")
+        row = self.advance()
+        row.update(replySummary="Friday", activity=[{"type": "reply", "summary": "Friday"}])
+        self.assertEqual([e["summary"] for e in self.advance()["activity"]], ["Thursday", "Friday"])
+
+    def test_reschedule_drops_obsolete_label(self):
+        self.data["people"][0].update(stepsSent=[1], status="In sequence", nextSend="Review Dec 22",
+                                      nextDueAt="2026-12-22T10:00:00Z")
+        row = self.advance()
+        row["nextDueAt"] = "2026-12-24T10:00:00Z"
+        self.assertNotIn("nextSend", self.advance())
+
+    def test_historical_preview_survives_template_and_variable_changes(self):
+        self.data["sequence"] = {"steps": [{"subject": "Your {{topic}}", "body": "Hi {{First name}}"}]}
+        self.data["people"][0].update(stepsSent=[1], status="In sequence", variables={"topic": "testing"})
+        row = self.advance()
+        expected = {"subject": "Your testing", "body": "Hi Lin"}
+        self.assertEqual(row["firstEmailPreview"], expected)
+        row["variables"]["topic"] = "deployment"
+        self.data["sequence"]["steps"][0]["body"] = "Changed"
+        row.pop("firstEmailPreview")
+        self.assertEqual(self.advance()["firstEmailPreview"], expected)
+
+    def test_legacy_preview_is_captured_before_template_revision(self):
+        self.data["sequence"] = {"steps": [{"subject": "Hello", "body": "Original"}]}
+        self.data["people"][0].update(stepsSent=[1], status="In sequence", personalizedSubject="Hi Lin")
+        self.cloned_html.write_text(DATA.sub(lambda m: m[0].replace(m[1], json.dumps(self.data)),
+                                             self.base_html), encoding="utf-8")
+        self.data["sequence"]["steps"][0]["body"] = "Changed"
+        self.assertEqual(self.advance()["firstEmailPreview"], {"subject": "Hi Lin", "body": "Original"})
+
     def test_confirmed_bounce_revokes_verification(self):
         self.data["people"][0].update(status="Bounced", stepsSent=[1], bounceReason="Unknown address")
         result = self.update()

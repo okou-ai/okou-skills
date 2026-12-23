@@ -1,6 +1,8 @@
 """Validate and update #okou-artifact-data JSON inside a cloned People page. No network access."""
 import argparse
 import json
+import re
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -99,8 +101,71 @@ def prepare(data):
     return data
 
 
+def event_key(event):
+    at = event.get("at")
+    if at:
+        try:
+            at = datetime.fromisoformat(at.replace("Z", "+00:00"))
+        except ValueError:
+            pass  # Keep legacy text distinct. The page groups it under unknown time.
+    return event["type"], at, event["summary"].strip()
+
+
+def reconcile_activity(old, new):
+    """Preserve outcomes shown on older pages and ignore retries in the appended tail."""
+    history = old.get("activity", [])
+    additions = new.get("activity", [])[len(history):]
+    outcome = {"OOO": ("ooo", "oooNote"), "Replied": ("reply", "replySummary"),
+               "Positive": ("reply", "replySummary"), "Bounced": ("bounce", "bounceReason")}
+    past = outcome.get(old.get("status"))
+    if past and not any(e["type"] == past[0] for e in history):
+        kind, field = past
+        summary = old.get(field) or old.get("lastActivity") or old["status"]
+        incoming = [e["summary"] for e in additions if e["type"] == kind]
+        if (past != outcome.get(new.get("status")) or incoming) and summary not in incoming:
+            additions.insert(0, {"type": kind, "summary": summary})
+    if additions:
+        seen = {event_key(e) for e in history}
+        new["activity"] = list(history)
+        for event in additions:
+            key = event_key(event)
+            if key not in seen:
+                new["activity"].append(event)
+                seen.add(key)
+
+
+def first_preview(page, row):
+    """Resolve only the display copy available at the time of the first send."""
+    if not page.get("sequence") or row.get("previewNeedsReview"):
+        return None
+    step = page["sequence"]["steps"][0]
+    variables = {"First name": row["name"].split()[0], "Company": row.get("company", "")}
+    if isinstance(row.get("variables"), dict):
+        variables.update({k: v for k, v in row["variables"].items() if v not in ("", None)})
+
+    def fill(match):
+        value = variables.get(match[1])
+        return match[0] if value in (None, "") else str(value)
+
+    return {key: row.get("personalized" + key.title()) or re.sub(r"\{\{([^{}]+)\}\}", fill, step[key])
+            for key in ("subject", "body")}
+
+
+def preserve_preview(current, proposed, old, new):
+    if 1 in old.get("stepsSent", []):
+        if "firstEmailPreview" in old:
+            new["firstEmailPreview"] = old["firstEmailPreview"]
+        else:
+            # Capture legacy previews only if the edit would actually change the copy.
+            prior = first_preview(current, old)
+            if prior != first_preview(proposed, new):
+                new["firstEmailPreview"] = prior
+    elif 1 in new.get("stepsSent", []):
+        new["firstEmailPreview"] = first_preview(proposed, new)
+
+
 def check_update(current, proposed):
-    """Reject a stale replacement before writing, including on pages predating revisions."""
+    """Reject stale replacements and reconcile confirmed changes before advancing the revision."""
     revision = current.get("pageRevision", 0)
     retry = "Re-read the latest page and reapply only the confirmed changes."
     require(proposed.get("pageRevision", 0) == revision, f"Stale page revision. {retry}")
@@ -124,6 +189,10 @@ def check_update(current, proposed):
             require(new.get("repliedAtStep") == old["repliedAtStep"], conflict)
         for field in ("replySummary", "bounceReason"):
             require(not old.get(field) or text(new.get(field)), conflict)
+        reconcile_activity(old, new)
+        preserve_preview(current, proposed, old, new)
+        if old.get("nextDueAt") and old["nextDueAt"] != new.get("nextDueAt") and old.get("nextSend") == new.get("nextSend"):
+            new.pop("nextSend", None)
     if current != proposed:
         proposed["pageRevision"] = revision + 1
 

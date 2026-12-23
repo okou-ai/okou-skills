@@ -27,6 +27,12 @@ For exact timing the following optional JSON keys travel through `update_sequenc
 
 **Activity log** reads confirmed sends directly from `stepsSent` and `sentAtByStep`. For other confirmed events, append a short, user-visible summary to the contact’s optional `activity` array, for example `{"type":"reply","at":"2026-12-21T11:30:00+08:00","summary":"Asked about remote work."}`. Use `reply`, `ooo`, `bounce` or `note`. Keep the contact’s current status and summary up to date. Preserve previous entries in order and skip events already recorded. Omit `at` when unknown. Keep drafts, internal notes and private identifiers out of the log.
 
+### When the page changes
+
+- If `previewNeedsReview` is true, check the updated evidence and refresh the confirmed variables or personalized copy. Clear the flag only after reviewing the draft. The update script preserves `firstEmailPreview` for previously recorded sends. This is display copy, not proof of the message sent.
+- Change `nextDueAt` to move a review. The table, timeline and CSV derive the review date from it in the sequence time zone. Keep extra instructions in `nextStep` and clear obsolete dates on stop.
+- An append with the same contact, event type, time and summary is ignored. Include the actual time to distinguish similar replies. Older outcomes without activity entries are retained without inventing times.
+
 ### Example after the first send
 
 This fictional two-step example is a complete input. On 21 December the workflow checks for a reply and a pending draft before preparing step 2. The user still controls sending.
