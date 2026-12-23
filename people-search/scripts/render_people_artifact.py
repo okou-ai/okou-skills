@@ -11,6 +11,10 @@ TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "people-artifact-
 BLOCK = '<script id="okou-artifact-data" type="application/json">'
 SCHEMA = "okou.people-sequence-artifact/v1"
 VALID_STATUSES = {"On hold", "Ready", "In sequence", "Replied", "Positive", "OOO", "Bounced", "Paused"}
+PERSONAL_PROFILE_LABELS = {
+    "personal site", "personal website", "personal homepage", "personal profile", "research profile",
+    "professional profile", "professional bio", "bio", "homepage", "website", "个人主页", "个人网站",
+}
 GITHUB_RESERVED = {
     "about", "apps", "blog", "collections", "contact", "enterprise", "events",
     "explore", "features", "issues", "join", "login", "marketplace", "new",
@@ -156,8 +160,8 @@ def identity_keys(row):
     # extra check to the same explicitly personal profile, never a shared paper.
     parts = row["name"].casefold().split()
     for link in row.get("links", []):
-        label = str(link.get("label") or link.get("title") or "").casefold()
-        if len(parts) >= 2 and label in ("personal site", "personal website", "research profile", "homepage", "website"):
+        label = str(link.get("label") or link.get("title") or "").strip().casefold()
+        if len(parts) >= 2 and (link.get("kind") == "personal" or label in PERSONAL_PROFILE_LABELS):
             url = urlsplit(link["url"])
             yield ("profile", (url.hostname or "").removeprefix("www."), url.path.rstrip("/"),
                    url.query, parts[0][0], parts[-1])

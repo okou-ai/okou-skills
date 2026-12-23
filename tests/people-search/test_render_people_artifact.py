@@ -41,6 +41,20 @@ class PeopleArtifactTest(unittest.TestCase):
         ]})
         self.assertEqual((report["added"], report["skipped"]), (["c"], ["b"]))
 
+    def test_professional_bio_aliases_are_independent_of_link_caption(self):
+        bio = {"label": "Professional bio", "url": "https://www.example.org/ana/"}
+        company = {"label": "Company", "url": "https://example.org/team"}
+        person = {"id": "a", "name": "Ana Lee", "links": [bio, company], "evidence": "Talk"}
+        self.data["people"] = [person]
+        other = {**person, "name": "A. Lee"}
+        url = "https://example.org/ana"
+        report, _ = self.refresh(self.current_page(), {"add": [
+            {**other, "id": "b", "links": [{"label": "Homepage", "url": url}]},
+            {**other, "id": "c", "links": [{"kind": "personal", "label": "About Ana", "url": url}]},
+            {**other, "id": "d", "links": [company]},
+        ]})
+        self.assertEqual((report["added"], report["skipped"]), (["d"], ["b", "c"]))
+
     def test_new_employer_requires_rechecking_address_and_copy(self):
         self.data["sequence"] = {"steps": [{"subject": "Talk", "body": "Join?"}]}
         self.data["people"] = [{"id": "a", "name": "Alex", "company": "Lab A", "email": "a@example.org",
