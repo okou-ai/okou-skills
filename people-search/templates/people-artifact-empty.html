@@ -2554,7 +2554,7 @@
         } catch { /* Embedded previews can disable history updates. */ }
       }
       function restorePosition(saved) {
-        if (!saved || saved.hash !== location.hash || !hasPeople || !viewKeys.includes(saved.activeView)) {
+        if (!saved || saved.hash !== location.hash || !viewKeys.includes(saved.activeView)) {
           applyHashView();
           return;
         }

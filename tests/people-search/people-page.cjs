@@ -71,6 +71,15 @@ async function test() {
       await page.click('#clear-filters');
       assert.deepEqual(await ids(), ['a', 'b']);
     }
+    data.people = [];
+    data.sequence = null;
+    await render();
+    for (const view of ['plan', 'activity']) {
+      await page.click('#rail [data-view="' + view + '"]');
+      await page.reload();
+      assert(await page.isVisible('#view-' + view));
+      assert(!await page.isVisible('#btn-export-csv'));
+    }
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
