@@ -91,6 +91,13 @@ def prepare(data):
         sent = row.get("stepsSent", [])
         require(isinstance(sent, list) and all(type(n) is int and 1 <= n <= (len(steps) if steps else 1) for n in sent)
                 and len(sent) == len(set(sent)), f"{where} has invalid or repeated sent steps.")
+        activity = row.get("activity", [])
+        require(isinstance(activity, list), f"{where} needs an activity array.")
+        for event in activity:
+            require(isinstance(event, dict) and event.get("type") in ("reply", "ooo", "bounce", "note")
+                    and text(event.get("summary")) and ("at" not in event or text(event["at"])),
+                    f"{where} has an invalid activity entry.")
+            require(event["type"] == "note" or sent, f"{where} has an email outcome without a recorded send.")
         reply = row.get("repliedAtStep")
         require(reply is None or (type(reply) is int and reply in sent and row.get("status") in ("Replied", "Positive")),
                 f"{where} needs a human reply tied to a sent step.")

@@ -57,6 +57,16 @@ class PeopleArtifactTest(unittest.TestCase):
         self.assertEqual(second["emailStatus"], "missing")
         self.assertEqual(second["fields"]["views"], 0)
 
+    def test_activity_entries_preserve_summary_text_and_do_not_create_sends(self):
+        event = {"type": "note", "summary": "Review </script> details"}
+        self.data["people"] = [{"id": "a", "name": "Alex", "activity": [event]}]
+        original = self.current_page()
+        self.assertNotIn(event["summary"], original)
+        report, html = self.refresh(original, {"update": {"a": {
+            "evidence": "New talk", "links": [{"url": "https://example.org/talk"}]}}})
+        self.assertEqual(report["contacted"], 0)
+        self.assertEqual(json.loads(DATA.search(html)[1])["people"][0]["activity"], [event])
+
     def test_only_confirmed_sends_count_as_contacted(self):
         self.data["sequence"] = {"steps": [{"subject": "Invitation", "body": "Interested?"}]}
         self.data["people"] = [
@@ -71,6 +81,8 @@ class PeopleArtifactTest(unittest.TestCase):
         for fields in ({"status": "Replied"}, {"stepsSent": [1, 1]},
                        {"email": "a@example.org", "status": "Ready"},
                        {"status": "Enrolled"},
+                       {"activity": "sent"}, {"activity": [{"type": "reply", "summary": "No prior send"}]},
+                       {"activity": [{"type": "sent", "summary": "Draft"}]},
                        {"status": "OOO", "stepsSent": [1], "repliedAtStep": 1}):
             with self.subTest(fields=fields):
                 self.data["people"] = [{"name": "A", **fields}]

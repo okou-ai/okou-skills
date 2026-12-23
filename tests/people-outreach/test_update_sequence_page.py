@@ -149,6 +149,23 @@ class UpdateSequencePageTest(unittest.TestCase):
         self.assertEqual(replay.returncode, 0, replay.stderr)
         self.assertEqual(out.read_text(encoding="utf-8"), current)
 
+    def test_activity_log_survives_status_changes_and_rejects_lost_events(self):
+        away = {"type": "ooo", "at": "2026-12-18T09:12:00Z", "summary": "Away until Monday"}
+        reply = {"type": "reply", "at": "2026-12-21T09:30:00Z", "summary": "Available this week"}
+        self.data["people"][0].update(status="OOO", stepsSent=[1], activity=[away])
+        self.assertEqual(self.update().returncode, 0)
+        current = json.loads(DATA.search(self.output_html.read_text())[1])
+        out = self.dir / "next.html"
+        row = current["people"][0]
+        row.update(status="Replied", replySummary=reply["summary"])
+        for bad in ([], [reply], [reply, away], [away, {"type": "sent", "summary": "Draft"}]):
+            row["activity"] = bad
+            self.assertNotEqual(self.update(current, source=self.output_html, out=out).returncode, 0)
+            self.assertFalse(out.exists())
+        row["activity"] = [away, reply]
+        self.assertEqual(self.update(current, source=self.output_html, out=out).returncode, 0)
+        self.assertEqual(json.loads(DATA.search(out.read_text())[1])["people"][0]["activity"], [away, reply])
+
     def test_confirmed_bounce_revokes_verification(self):
         self.data["people"][0].update(status="Bounced", stepsSent=[1], bounceReason="Unknown address")
         result = self.update()

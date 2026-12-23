@@ -18,10 +18,14 @@ Copy `pageRevision` unchanged when present. The scripts advance it on edits. If 
 | Reply or exception | Use `Replied` for a human reply, `Positive` only for explicit interest. Write a short `replySummary` and only a known `repliedAtStep`. Use `OOO` with `oooNote`, `Bounced` with `bounceReason` or `Paused` for holds after sending. Stop or defer as appropriate. Before any send use `Ready` only for eligible verified contacts, otherwise `On hold`. |
 | Revision, pause or completion | Preserve completed step numbers, past sends and reply evidence. Revise remaining work only. Clear obsolete due times. Use `nextStep` for the outcome and `nextSend` for “No further email” when finished. For an exhausted sequence with no response use `Paused` with a clear completion note. Preserve actual reply and bounce states. Use top-level `status` for completion and show the automation state separately in `subtitle`. |
 
-For exact timing the following optional JSON keys travel through `update_sequence_page.py`. The workflow interprets them while the page displays the ordinary text fields. Use ISO 8601 timestamps with offsets. Leave unknown times absent. Never infer deadlines from a relative label like “yesterday”.
+For exact timing the following optional JSON keys travel through `update_sequence_page.py`. The page uses them to group follow-up reviews and sort recorded events. Use ISO 8601 timestamps with offsets. Leave unknown times absent. Never infer deadlines from a relative label like “yesterday”.
 
 - `sequence.version` and `sequence.timeZone` identify the current plan and IANA time zone. If using local calendar days, `steps[].delayDays` counts from the previous actual send. For Day 1, 4 and 9 use 0, 3 and 5. Keep other agreed timing rules in the private instructions.
 - `people[].sentAtByStep` maps confirmed step numbers to their actual send times. `nextDueAt` is the earliest time to check eligibility. Remove it on a stop. For an outstanding draft, mark the review in `nextStep` and check the mailbox before preparing another.
+
+**Follow-up plan** shows only contacts with a confirmed send, a dated `nextDueAt` and an active `In sequence` or `OOO` status. The date is for a review. It does not schedule a message.
+
+**Activity log** reads confirmed sends directly from `stepsSent` and `sentAtByStep`. For other confirmed events, append a short, user-visible summary to the contact’s optional `activity` array, for example `{"type":"reply","at":"2026-12-21T11:30:00+08:00","summary":"Asked about remote work."}`. Use `reply`, `ooo`, `bounce` or `note`. Keep the contact’s current status and summary up to date. Preserve previous entries in order and skip events already recorded. Omit `at` when unknown. Keep drafts, internal notes and private identifiers out of the log.
 
 ### Example after the first send
 

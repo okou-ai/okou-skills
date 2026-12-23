@@ -603,6 +603,36 @@
     .reply-summary { font-size: 13px; color: var(--ink-secondary); margin: 3px 0 4px; }
     .reply-next { font-size: 12px; color: var(--ink-muted); }
 
+    .agenda { margin-top: 14px; border-top: 1px solid var(--border); }
+    .agenda .section-header { margin: 18px 0; flex-wrap: wrap; }
+    .agenda .section-title { font-size: 17px; }
+    .agenda-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--ink-secondary); }
+    .agenda-group { margin: 22px 0 0; }
+    .agenda-group h3 {
+      display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px;
+      font-size: 13px; font-weight: 600; background: var(--surface-subtle); border-radius: var(--radius-sm);
+    }
+    .agenda-group h3 span { font-size: 12px; font-weight: 400; color: var(--ink-secondary); }
+    .agenda-group.overdue h3 { color: var(--danger); background: var(--danger-soft); }
+    .agenda-row {
+      display: grid; grid-template-columns: 104px minmax(176px, 1fr) minmax(190px, 1.55fr) 108px;
+      align-items: center; gap: 16px; font-size: 13px; padding: 13px 12px; cursor: pointer;
+      color: var(--ink-secondary); overflow-wrap: anywhere;
+    }
+    .agenda-row + .agenda-row { border-top: 1px solid var(--border); }
+    .agenda-row:hover { background: var(--surface-hover); }
+    .agenda-row .identity { color: var(--ink); }
+    .agenda-row .pill { justify-self: end; }
+    .agenda-row time { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .agenda-row time strong { display: block; font-weight: 550; color: var(--ink); }
+    @media (max-width: 740px) {
+      .agenda-row { grid-template-columns: minmax(0,1fr) auto; padding: 14px 4px; gap: 7px 10px; }
+      .agenda-row .identity { grid-row: 1; grid-column: 1; }
+      .agenda-row .pill { grid-row: 1; grid-column: 2; }
+      .agenda-row time, .agenda-detail { grid-column: 1 / -1; }
+      .agenda-row time strong { display: inline; margin-right: 6px; }
+    }
+
     /* Drawer */
     .drawer-backdrop {
       position: fixed;
@@ -863,6 +893,8 @@
         <button type="button" data-view="overview" aria-controls="view-overview"></button>
         <button type="button" data-view="analytics" id="tab-analytics" aria-controls="view-analytics"></button>
         <button type="button" data-view="sequence" id="tab-sequence" aria-controls="view-sequence"></button>
+        <button type="button" data-view="plan" aria-controls="view-plan"></button>
+        <button type="button" data-view="activity" aria-controls="view-activity"></button>
       </nav>
       <nav id="slices"></nav>
     </aside>
@@ -931,6 +963,8 @@
       </section>
 
       <section id="view-sequence" class="hidden"></section>
+      <section id="view-plan" class="agenda hidden" aria-label="Follow-up plan"></section>
+      <section id="view-activity" class="agenda hidden" aria-label="Activity log"></section>
 
       <!-- View 3: Analytics (auto-shown once >= 1 email has been sent) -->
       <section id="view-analytics" class="hidden">
@@ -993,6 +1027,8 @@
         overview: "M3 4h7v7H3zM14 4h7v4h-7zM3 15h7v5H3zM14 12h7v8h-7z",
         analytics: "M4 19V9M11 19V4M18 19v-6M2 20h20",
         sequence: "M2 5h20v14H2zM2 6l10 7 10-7",
+        plan: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4M16 3v4M8 14h.1M12 14h.1M16 14h.1M8 17h.1M12 17h.1",
+        activity: "M3 11a9 9 0 1 1 2.5 7.3M3 5v6h6M12 7v5l4 2",
         ALL: "M15 20v-2a6 6 0 0 0-6-6H8a6 6 0 0 0-6 6v2M12.5 6.5a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 3a4 4 0 0 1 0 7.5M17 13a6 6 0 0 1 5 6v1",
         DUE: "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5"
       };
@@ -1250,12 +1286,15 @@
       }
 
       // nextDueAt is a time to check eligibility. Only explicit, timezone-aware times count.
+      function timestamp(value) {
+        if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/.test(value)) return NaN;
+        return Date.parse(value);
+      }
       function checkTime(p) {
-        if (typeof p.nextDueAt !== "string" || !["In sequence", "OOO"].includes(p.status) || !p.stepsSent.length ||
-            !/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/.test(p.nextDueAt)) return NaN;
-        return Date.parse(p.nextDueAt);
+        return ["In sequence", "OOO"].includes(p.status) && p.stepsSent.length ? timestamp(p.nextDueAt) : NaN;
       }
       const due = p => checkTime(p) <= Date.now();
+
       const dateOptions = { month: "short", day: "numeric" };
       let reviewDate;
       try {
@@ -1263,6 +1302,11 @@
       } catch {
         reviewDate = new Intl.DateTimeFormat(document.documentElement.lang, dateOptions);
       }
+      const timeZone = reviewDate.resolvedOptions().timeZone;
+      const dayKey = new Intl.DateTimeFormat("sv-SE", { timeZone });
+      const planDate = new Intl.DateTimeFormat("en", { timeZone, dateStyle: "medium" });
+      const dayLabel = new Intl.DateTimeFormat("en", { timeZone, weekday: "short", month: "short", day: "numeric", year: "numeric" });
+      const clock = new Intl.DateTimeFormat("en", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
       const groups = [
         { key: "ALL", label: "All people", matches: () => true },
         ...(people.some(p => Number.isFinite(checkTime(p))) ? [{ key: "DUE", label: "Due for review", matches: due }] : [])
@@ -1704,13 +1748,91 @@
         });
       }
 
+      const isAgenda = () => activeView === "plan" || activeView === "activity";
+      const eventTypes = {
+        sent: ["Email sent", "blue"], reply: ["Replied", "teal"], ooo: ["Auto-reply", "purple"],
+        bounce: ["Bounced", "danger"], note: ["Note", "neutral"]
+      };
+      let planDay;
+      let agendaRows = null;
+
+      function activityFor(p) {
+        const events = p.stepsSent.map(step => {
+          const name = sequence?.steps[step - 1]?.name;
+          return { type: "sent", at: p.sentAtByStep?.[step], summary: joinParts(["Step " + step, name]) };
+        });
+        for (const event of p.activity || []) {
+          if (event.type !== "sent" && Object.hasOwn(eventTypes, event.type)) events.push(event);
+        }
+        // Older pages may only record the outcome. Never substitute a send or review date for it.
+        const outcome = { Replied: "reply", Positive: "reply", OOO: "ooo", Bounced: "bounce" }[p.status];
+        if (outcome && !events.some(e => e.type === outcome)) {
+          const detail = { reply: p.replySummary, ooo: p.oooNote, bounce: p.bounceReason }[outcome];
+          events.push({ type: outcome, summary: detail || p.lastActivity || p.status });
+        }
+        return events.map(e => ({
+          p, time: timestamp(e.at), label: eventTypes[e.type][0], color: eventTypes[e.type][1], detail: e.summary
+        }));
+      }
+
+      function renderAgenda(rows, filtered) {
+        const plan = activeView === "plan";
+        const host = byId("view-" + activeView);
+        const records = plan
+          ? rows.map(p => ({ p, time: checkTime(p), label: p.status, detail: p.nextStep || "Check for a reply" }))
+              .filter(r => Number.isFinite(r.time)).sort((a, b) => a.time - b.time)
+          : rows.flatMap(activityFor).sort((a, b) => Number.isNaN(a.time) - Number.isNaN(b.time) || b.time - a.time || 0);
+        planDay = dayKey.format(Date.now());
+        const grouped = new Map();
+        for (const record of records) {
+          const key = Number.isFinite(record.time) ? dayKey.format(record.time) : "";
+          const heading = plan ? (key < planDay ? "Overdue" : key === planDay ? "Today" : "Upcoming")
+            : key ? dayLabel.format(record.time) : "Time not recorded";
+          if (!grouped.has(heading)) grouped.set(heading, []);
+          grouped.get(heading).push(record);
+        }
+
+        const title = filtered ? "No matches" : plan ? "No reviews scheduled" : "No activity yet";
+        const hint = filtered ? "Clear the contact filters to see the full list."
+          : plan ? "Follow-ups appear here when a review date is set."
+          : "Confirmed emails, replies and notes will appear here.";
+        const count = records.length;
+        const unit = plan ? "review" : "event";
+        const item = ({ p, time, detail, label, color }) => {
+          const stamp = Number.isFinite(time)
+            ? `<time datetime="${new Date(time).toISOString()}">${plan ? `<strong>${planDate.format(time)}</strong>` : ""}${clock.format(time)}</time>`
+            : '<span class="tabular">—</span>';
+          return `<div class="agenda-row" data-open-id="${esc(p.id)}">
+            ${stamp}${identity(p, p.company || p.role)}
+            <div class="agenda-detail">${esc(detail)}</div>
+            ${plan ? statusPill(p) : `<span class="pill pill-${color}">${label}</span>`}
+          </div>`;
+        };
+        host.innerHTML = `<div class="section-header">
+          <h2 class="section-title">${tabLabels[activeView]}</h2>
+          <div class="agenda-meta">${count} ${unit}${count === 1 ? "" : "s"}${count ? " · " + esc(timeZone) : ""}
+            ${filtered ? '<button type="button" class="section-link">Clear filters</button>' : ""}
+          </div>
+        </div>` + (count ? [...grouped].map(([heading, group]) =>
+          `<div class="agenda-group${heading === "Overdue" ? " overdue" : ""}">
+            <h3>${heading} <span>· ${group.length}</span></h3>${group.map(item).join("")}
+          </div>`).join("") :
+          `<div class="empty-card"><div class="empty-card-title">${title}</div>
+             <div class="empty-card-desc">${hint}</div></div>`);
+        if (filtered) host.querySelector(".section-link").onclick = clearFilters;
+        host.querySelectorAll("[data-open-id]").forEach(bindContact);
+        return records;
+      }
+
       let displayedRows = [];
       function renderSelection() {
         const rows = visiblePeople();
         displayedRows = rows;
         const filters = Boolean(searchQuery.trim() || emailFilter !== "ALL" || scope.key !== "ALL" || statusFilter !== "ALL");
-        byId("export-label").textContent = filters ? `Export CSV (${rows.length})` : "Export CSV";
-        byId("btn-export-csv").disabled = !rows.length;
+        agendaRows = isAgenda() ? renderAgenda(rows, filters) : null;
+        const count = (agendaRows || rows).length;
+        byId("export-label").textContent = filters || agendaRows ? `Export CSV (${count})` : "Export CSV";
+        byId("btn-export-csv").disabled = !count;
         if (activeView !== "people") return;
 
         byId("table-count-label").textContent = scope.key === "ALL"
@@ -2141,6 +2263,14 @@
       }
 
       function exportCsv() {
+        if (agendaRows) {
+          const plan = activeView === "plan";
+          const headers = ["Name", "Company", (plan ? "Review time" : "Event time") + " (" + timeZone + ")",
+            plan ? "Status" : "Event", plan ? "Next step" : "Details"];
+          return downloadCsv(plan ? "follow-up-plan.csv" : "activity-log.csv", headers,
+            agendaRows.map(({p, time, label, detail}) => [p.name, p.company,
+              Number.isFinite(time) ? dayKey.format(time) + " " + clock.format(time) : "", label, detail]));
+        }
         const rows = displayedRows;
         if (!rows.length) return;
         const headers = [
@@ -2159,31 +2289,29 @@
         fieldKeys.forEach(key => appendHeader(fieldLabel(key)));
         linkNames.forEach(appendHeader);
         const urlsFor = (p, name) => p.links.filter(link => link.title === name).map(link => link.url).join(" | ");
+        downloadCsv("people-shortlist.csv", headers, rows.map(p => [
+          p.name, p.role, p.company, p.location, p.match ?? "", p.status,
+          p.currentStep, p.nextSend, p.email, p.emailStatus,
+          p.lastActivity, p.nextStep, urlsFor(p, "LinkedIn") || p.linkedin, urlsFor(p, "Website") || p.website,
+          p.evidence, p.replySummary || p.oooNote || p.bounceReason || "", p.notes,
+          ...fieldKeys.map(key => Object.hasOwn(p.fields, key) ? p.fields[key] : ""),
+          ...linkNames.map(name => urlsFor(p, name))
+        ]));
+      }
+
+      function downloadCsv(filename, headers, rows) {
+        if (!rows.length) return;
         const cell = (v) => {
           const value = String(v ?? "");
           const prefix = typeof v === "string" && /^\s*[=+@-]/.test(value) ? "'" : "";
           return '"' + prefix + value.replace(/"/g, '""') + '"';
         };
-        const lines = [
-          headers.map(cell).join(","),
-          ...rows.map((p) =>
-            [
-              p.name, p.role, p.company, p.location, p.match ?? "", p.status,
-              p.currentStep, p.nextSend, p.email, p.emailStatus,
-              p.lastActivity, p.nextStep, urlsFor(p, "LinkedIn") || p.linkedin, urlsFor(p, "Website") || p.website,
-              p.evidence, p.replySummary || p.oooNote || p.bounceReason || "", p.notes,
-              ...fieldKeys.map(key => Object.hasOwn(p.fields, key) ? p.fields[key] : ""),
-              ...linkNames.map(name => urlsFor(p, name))
-            ]
-              .map(cell)
-              .join(",")
-          )
-        ];
+        const lines = [headers, ...rows].map(row => row.map(cell).join(","));
         const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "people-shortlist.csv";
+        a.download = filename;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -2193,10 +2321,11 @@
 
       const tabLabels = {
         table: "Shortlist", outreach: "Outreach", pipeline: "Board", overview: "Overview",
-        analytics: "Analytics", sequence: "Email templates"
+        analytics: "Analytics", sequence: "Email templates", plan: "Follow-up plan", activity: "Activity log"
       };
       const tabs = document.querySelectorAll("#tabs button");
       const views = document.querySelectorAll("#rail [data-view]");
+      const viewKeys = ["people", ...Array.from(views, btn => btn.dataset.view)];
       const shell = document.querySelector(".shell");
       const narrow = matchMedia("(max-width: 980px)");
       const railToggle = byId("toggle-rail");
@@ -2231,7 +2360,7 @@
         closeOverlay();
         views.forEach(btn => btn.setAttribute("aria-current", btn.dataset.view === view ? "page" : "false"));
         tabs.forEach(btn => btn.setAttribute("aria-selected", String(btn.dataset.peopleMode === peopleMode)));
-        ["people", "overview", "analytics", "sequence"].forEach(v => byId("view-" + v).classList.toggle("hidden", v !== view));
+        viewKeys.forEach(v => byId("view-" + v).classList.toggle("hidden", v !== view));
         renderHeader();
         renderSelection();
         if (view === "overview") renderOverview();
@@ -2244,7 +2373,7 @@
         emailFilter = byId("email-filter").value = "ALL";
         scope = groups[0];
         statusFilter = "ALL";
-        switchView("people");
+        switchView(isAgenda() ? activeView : "people");
       }
       function selectGroup(key, statusOnly = false) {
         const group = groups.find(g => g.key === key);
@@ -2332,7 +2461,7 @@
         if (["table", "outreach", "pipeline"].includes(key)) {
           peopleMode = key === "outreach" && !hasOutreachView ? "table" : key;
           switchView("people");
-        } else if (["overview", "people", "analytics", "sequence"].includes(key)) {
+        } else if (viewKeys.includes(key)) {
           switchView(key);
         } else switchView(activeView);
       }
@@ -2343,10 +2472,12 @@
         let dueCount = people.filter(due).length;
         setInterval(() => {
           const count = people.filter(due).length;
-          if (selectedId !== null || count === dueCount) return;
+          if (selectedId !== null) return;
+          const newDay = activeView === "plan" && planDay !== dayKey.format(Date.now());
+          if (count === dueCount && !newDay) return;
           dueCount = count;
           renderNavigation();
-          if (scope.key === "DUE") renderSelection();
+          if (scope.key === "DUE" || newDay) renderSelection();
         }, 60000);
       }
       drawer.setAttribute("aria-label", "Contact details");
