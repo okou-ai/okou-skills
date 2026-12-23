@@ -14,11 +14,20 @@ export async function demo(request = fetch) {
   const id = session.starter_identity?.identity_id;
   if (session.sandbox !== true || !session.key || !id || !/^[a-zA-Z0-9_-]+$/.test(id))
     throw new Error('Demo inbox unavailable');
+  const headers = {Authorization: 'Bearer ' + session.key};
+  const worker = await load('/identities', {
+    method: 'POST', headers: {...headers, 'Content-Type': 'application/json'},
+    body: JSON.stringify({channels: ['email', 'totp'], ttl_seconds: 900})
+  });
+  if (!worker.identity_id || worker.identity_id === id || worker.status !== 'active' ||
+      !Array.isArray(worker.channels) || !worker.channels.includes('email') ||
+      !worker.channels.includes('totp') || !(Date.parse(worker.expires_at) > Date.now()))
+    throw new Error('Worker identity unavailable');
   const result = await load('/identities/' + id + '/wait?timeout=30', {
-    headers: {Authorization: 'Bearer ' + session.key}
+    headers
   });
   if (!/^\d{6}$/.test(result.code)) throw new Error('No demo code received');
-  return 'Success! Humanless received a six-digit sample code in a sandbox inbox.';
+  return 'Sandbox identity, email challenge and TOTP provisioning checks passed.';
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
