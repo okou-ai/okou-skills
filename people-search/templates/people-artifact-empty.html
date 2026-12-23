@@ -496,6 +496,7 @@
     th[data-col="sequence"] { width: 13%; }
     th[data-col="email"] { width: 19%; }
     th[data-col="evidence"] { width: 27%; }
+    th[data-col="evidence"]:not(:last-child) { width: 24%; }
     .step-badge { font-size: 12.5px; font-variant-numeric: tabular-nums; }
     .table-wrap .person-meta { max-width: 210px; }
     .table-wrap .person-role {
@@ -838,6 +839,7 @@
       td[data-label]::before { content: attr(data-label); color: #716f69; font-size: 12px; margin-right: 5px; }
       td .field-cell, td .subtext { display: inline; }
       td .subtext { margin-left: 6px; }
+      td[data-col="status"] .subtext { display: block; margin-left: 0; }
       .evidence-cell { max-width: none; }
       .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .pill { white-space: normal; overflow-wrap: anywhere; }
@@ -899,10 +901,11 @@
         </div>
       </section>
 
-      <!-- View 2: People (Table + Pipeline) -->
+      <!-- People views share the same contacts and filters. -->
       <section id="view-people" class="hidden">
         <div class="tabs" id="tabs" role="tablist">
           <button type="button" role="tab" data-people-mode="table" aria-controls="people-table-wrap"></button>
+          <button type="button" role="tab" data-people-mode="outreach" aria-controls="people-table-wrap"></button>
           <button type="button" role="tab" data-people-mode="pipeline" aria-controls="people-pipeline-wrap"></button>
         </div>
         <div class="toolbar" id="people-toolbar">
@@ -987,6 +990,7 @@
       const shapes = {
         rail: "M3 4h18v16H3zM9 4v16",
         table: "M3 4h18v16H3zM3 9h18M3 14h18M9 9v11",
+        outreach: "M21 3 3 10l7.5 3.5L14 21zM10.5 13.5 21 3",
         pipeline: "M3 4h18v16H3zM9 4v16M15 4v16",
         overview: "M3 4h7v7H3zM14 4h7v4h-7zM3 15h7v5H3zM14 12h7v8h-7z",
         analytics: "M4 19V9M11 19V4M18 19v-6M2 20h20",
@@ -1218,6 +1222,7 @@
       const hasPeople = people.length > 0;
       const hasSequence = Boolean(sequence);
       const hasOutreach = people.some((p) => p.stepsSent.length > 0);
+      const hasOutreachView = hasSequence || hasOutreach;
       const hasMatchScores = people.some((p) => p.match !== null);
 
       let activeView = hasPeople ? "people" : "overview";
@@ -1619,7 +1624,10 @@
                 .join("")}
             </div>
           `;
-          byId("btn-see-all").onclick = clearFilters;
+          byId("btn-see-all").onclick = () => {
+            peopleMode = "table";
+            clearFilters();
+          };
         }
 
         document.querySelectorAll("#view-overview [data-open-id]").forEach(bindContact);
@@ -1732,7 +1740,7 @@
         byId("table-count-label").textContent = `${rows.length} of ${people.length}`;
         byId("clear-filters").classList.toggle("hidden", !filters);
         byId("people-toolbar").classList.toggle("hidden", !hasPeople);
-        byId("people-table-wrap").classList.toggle("hidden", !rows.length || peopleMode !== "table");
+        byId("people-table-wrap").classList.toggle("hidden", !rows.length || peopleMode === "pipeline");
         byId("people-pipeline-wrap").classList.toggle("hidden", !rows.length || peopleMode !== "pipeline");
         const empty = byId("people-empty-state");
         empty.classList.toggle("hidden", !!rows.length);
@@ -1744,8 +1752,8 @@
             : "No matches. Try a different search or clear the filters.";
           return;
         }
-        if (peopleMode === "table") renderTable(rows);
-        else renderPipeline(rows);
+        if (peopleMode === "pipeline") renderPipeline(rows);
+        else renderTable(rows);
       }
 
       function sortHeading(key, label, attrs = "") {
@@ -1763,15 +1771,19 @@
 
       function renderTable(rows) {
         const thead = byId("table-head");
-        const tail = hasOutreach
-          ? `<th data-col="sequence">Sequence</th><th data-col="status">Status</th><th>Last activity</th><th>Next step</th>`
-          : hasSequence
-          ? `<th data-col="email">Email</th><th data-col="status">Status</th><th>Next step</th>`
-          : `<th data-col="email">Email</th><th data-col="evidence">Match evidence</th>`;
+        const outreach = peopleMode === "outreach";
+        const showSteps = outreach && hasOutreach;
+        const tail = [
+          showSteps ? '<th data-col="sequence">Sequence</th>' : '<th data-col="email">Email</th>',
+          !outreach && '<th data-col="evidence">Match evidence</th>',
+          hasOutreachView && '<th data-col="status">Status</th>',
+          showSteps && "<th>Last activity</th>",
+          outreach && "<th>Next step</th>"
+        ].filter(Boolean).join("");
         const table = thead.closest("table");
         table.classList.toggle("comparison", comparisonColumns.length > 0);
         table.style.setProperty("--table-width",
-          Math.max(780, 216 + tableColumns.length * 104 + (hasMatchScores ? 84 : 0) + (hasOutreach ? 492 : 392)) + "px");
+          Math.max(780, 216 + tableColumns.length * 104 + (hasMatchScores ? 84 : 0) + (hasOutreachView ? 492 : 392)) + "px");
         thead.innerHTML = `<tr>
           ${sortHeading("name", "Name")}
           ${tableColumns.map(c => sortHeading("field:" + c.key, c.label, c.right ? 'class="align-right"' : "")).join("")}
@@ -1786,24 +1798,24 @@
               return `<td data-label="${esc(c.label)}" class="${c.right ? "align-right" : ""}"><div class="field-cell" title="${value}">${value}</div></td>`;
             }).join("")}
             ${hasMatchScores ? `<td class="tabular" data-col="match" data-label="Match">${p.match !== null ? p.match + "%" : "—"}</td>` : ""}`;
-          let progress;
-          if (hasOutreach) {
+          const reviewDue = due(p) ? "Due " + reviewDate.format(checkTime(p)) : "";
+          let progress = "";
+          if (showSteps) {
             const step = p.currentStep ? `Step ${p.currentStep}/${sequence?.steps.length || p.currentStep}` : "Not started";
-            const time = due(p)
-              ? "Due " + reviewDate.format(checkTime(p))
-              : !p.currentStep && p.email && p.nextSend === "Not sent" ? "" : p.nextSend;
+            const time = reviewDue || (!p.currentStep && p.email && p.nextSend === "Not sent" ? "" : p.nextSend);
             progress = `<td data-col="progress"><span class="step-badge">${step}</span>
-              ${time ? `<div class="subtext ${due(p) ? "due" : ""}">${esc(time)}</div>` : ""}</td>
-              <td data-col="status">${statusPill(p)}</td>
-              <td class="muted-cell" data-col="info" data-label="Last activity">${esc(p.lastActivity || "—")}</td>`;
-          } else {
-            progress = `<td>${emailStatusPill(p.emailStatus)}<div class="subtext">${esc(p.email)}</div></td>
-              ${hasSequence ? `<td data-col="status">${statusPill(p)}</td>` : ""}`;
+              ${time ? `<div class="subtext ${reviewDue ? "due" : ""}">${esc(time)}</div>` : ""}</td>`;
           }
-          const action = hasOutreach || hasSequence
-            ? `<td data-col="info" data-label="Next step">${esc(p.nextStep || "—")}</td>`
-            : `<td data-col="evidence"><div class="evidence-cell">${esc(p.evidence || "—")}</div></td>`;
-          return `<tr data-row-id="${esc(p.id)}">${nameCell}${progress}${action}</tr>`;
+          const cells = [
+            nameCell,
+            progress || `<td>${emailStatusPill(p.emailStatus)}<div class="subtext">${esc(p.email)}</div></td>`,
+            !outreach && `<td data-col="evidence"><div class="evidence-cell">${esc(p.evidence || "—")}</div></td>`,
+            hasOutreachView && `<td data-col="status">${statusPill(p)}
+              ${!outreach && reviewDue ? `<div class="subtext due">${esc(reviewDue)}</div>` : ""}</td>`,
+            showSteps && `<td class="muted-cell" data-col="info" data-label="Last activity">${esc(p.lastActivity || "—")}</td>`,
+            outreach && `<td data-col="info" data-label="Next step">${esc(p.nextStep || "—")}</td>`
+          ];
+          return `<tr data-row-id="${esc(p.id)}">${cells.filter(Boolean).join("")}</tr>`;
         }).join("");
         byId("table-body").querySelectorAll("tr[data-row-id]").forEach(bindContact);
       }
@@ -2205,7 +2217,7 @@
       }
 
       const tabLabels = {
-        table: "List", pipeline: "Board", overview: "Overview",
+        table: "Shortlist", outreach: "Outreach", pipeline: "Board", overview: "Overview",
         analytics: "Analytics", sequence: "Email templates"
       };
       const tabs = document.querySelectorAll("#tabs button");
@@ -2268,9 +2280,10 @@
       }
       byId("workspace-label").textContent = "Workspace";
       byId("slices").setAttribute("aria-label", "People");
-      byId("tabs").setAttribute("aria-label", "People layout");
+      byId("tabs").setAttribute("aria-label", "People views");
       [...views, ...tabs].forEach(btn => {
         const key = btn.dataset.peopleMode || btn.dataset.view;
+        if (key === "outreach" && !hasOutreachView) btn.classList.add("hidden");
         btn.innerHTML = icon(key) + tabLabels[key];
         btn.onclick = () => {
           if (btn.dataset.peopleMode) peopleMode = key;
@@ -2332,8 +2345,8 @@
 
       function applyHashView() {
         const key = location.hash.slice(1);
-        if (key === "table" || key === "pipeline") {
-          peopleMode = key;
+        if (["table", "outreach", "pipeline"].includes(key)) {
+          peopleMode = key === "outreach" && !hasOutreachView ? "table" : key;
           switchView("people");
         } else if (["overview", "people", "analytics", "sequence"].includes(key)) {
           switchView(key);
