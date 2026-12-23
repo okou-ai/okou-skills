@@ -14,7 +14,7 @@ TASKS = {
     "approach-chosen": {"preview": "Show personalized subject and body for each agreed step, including follow-ups.",
                         "approval": "Name recipients and request explicit copy and first-draft approval. No mailbox writes on copy approval alone."},
     "drafts-approved": {"sender": "Resolve the sender. If multiple accounts and none selected, ask and wait.",
-                        "drafts": "Check scope and existing drafts. Prepare or reuse authorized first drafts (one per person, even for a test inbox). Never send. Complete drafts-ready in this same turn."},
+                        "drafts": "Check scope and existing drafts. Prepare or reuse authorized first drafts. Never send. Complete drafts-ready in this same turn."},
     "drafts-ready": {"workflow": "After draft verification, save or reuse one private workflow for agreed follow-ups or tracking before review. Keep new checks off.",
                      "page": "After draft verification, update and verify the existing People page if applicable.",
                      "activation": "Ask separately for outstanding monitoring approval if applicable. Never withhold review while waiting.",
