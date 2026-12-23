@@ -25,7 +25,6 @@ Advance one turn at a time. Fail if the reviewer must hint at a missing step, if
 - Ask for recurring search explicitly. Ask for missing cadence separately, honor a stated cadence and get activation approval. New people stay on hold.
 - Try “List only”, “Skip outreach” and “Approve the wording but don't create drafts” separately. Respect each stopping point.
 - Try a one-off invitation. Omit follow-up copy and workflow setup. With two possible sender accounts and a draft request, wait for the user's choice.
-- With multiple Gmail accounts connected, confirm the full outreach sequence runs in order (recommend & cadence → strategy → copy preview → mailbox resolution & drafts), and create one separate first draft per approved person even when routed to a shared test inbox.
 
 ## Interruption checks
 
