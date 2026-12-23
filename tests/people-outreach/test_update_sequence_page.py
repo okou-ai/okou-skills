@@ -115,6 +115,49 @@ class UpdateSequencePageTest(unittest.TestCase):
         self.assertEqual(parsed["sequence"]["steps"][1]["dayLabel"], "Day 5")
         self.assertEqual(self.cloned_html.read_text(encoding="utf-8"), self.base_html)
 
+    def test_stale_snapshot_cannot_restore_old_status_or_drop_a_new_contact(self):
+        self.data["people"][0].update(status="Positive", stepsSent=[1], repliedAtStep=1,
+                                      replySummary="Interested", sentAtByStep={"1": "2026-12-20T09:00:00Z"})
+        self.assertEqual(self.update().returncode, 0)
+        current = self.output_html.read_text(encoding="utf-8")
+        latest = json.loads(DATA.search(current)[1])
+        self.assertEqual(latest["pageRevision"], 1)
+        out = self.dir / "next.html"
+        stale = self.update(source=self.output_html, out=out)
+        self.assertNotEqual(stale.returncode, 0)
+        self.assertIn("Stale page revision", stale.stderr)
+        self.assertFalse(out.exists())
+
+        for field in ("person", "replySummary", "stepsSent", "repliedAtStep", "sentAtByStep", "status"):
+            with self.subTest(field=field):
+                edited = json.loads(DATA.search(current)[1])
+                row = edited["people"][0]
+                if field == "person":
+                    edited["people"].pop()
+                elif field == "status":
+                    row.update(status="In sequence")
+                    row.pop("repliedAtStep")
+                elif field == "stepsSent":
+                    edited["people"][0] = json.loads(DATA.search(self.base_html)[1])["people"][0]
+                else:
+                    row.pop(field)
+                result = self.update(edited, source=self.output_html, out=out)
+                self.assertNotEqual(result.returncode, 0, field)
+                self.assertFalse(out.exists())
+        self.assertEqual(self.output_html.read_text(encoding="utf-8"), current)
+        replay = self.update(latest, source=self.output_html, out=out)
+        self.assertEqual(replay.returncode, 0, replay.stderr)
+        self.assertEqual(out.read_text(encoding="utf-8"), current)
+
+    def test_confirmed_bounce_revokes_verification(self):
+        self.data["people"][0].update(status="Bounced", stepsSent=[1], bounceReason="Unknown address")
+        result = self.update()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["verified"], 1)
+        updated = json.loads(DATA.search(self.output_html.read_text(encoding="utf-8"))[1])
+        row = updated["people"][0]
+        self.assertEqual((row["status"], row["emailStatus"]), ("Bounced", "unverified"))
+
     def test_rejects_inconsistent_outreach_state_and_unsafe_paths(self):
         cases = [
             {"status": "Replied"},

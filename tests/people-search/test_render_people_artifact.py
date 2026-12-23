@@ -115,6 +115,7 @@ class PeopleArtifactTest(unittest.TestCase):
         after = json.loads(DATA.search(html)[1])
         self.assertEqual((report["added"], report["updated"], report["contacted"]), (["b"], ["a"], 1))
         self.assertEqual(DATA.sub("", original), DATA.sub("", html))
+        self.assertEqual(after["pageRevision"], 1)
         self.assertEqual(after["sequence"], before["sequence"])
         first, second = after["people"]
         self.assertEqual(first, {**before["people"][0], "fields": {"city": "Tokyo", "posts": 3},
@@ -123,6 +124,17 @@ class PeopleArtifactTest(unittest.TestCase):
         report, retry = self.refresh(html, changes)
         self.assertEqual((report["added"], report["updated"], report["skipped"]), ([], [], ["b"]))
         self.assertEqual(retry, html)
+
+    def test_bounced_address_is_not_verified_or_reintroduced_as_a_new_profile(self):
+        self.data["people"] = [{"id": "a", "name": "Alex", "status": "Bounced", "stepsSent": [1],
+                                "email": "a@example.org", "emailStatus": "verified"}]
+        html = self.current_page()
+        self.assertEqual(json.loads(DATA.search(html)[1])["people"][0]["emailStatus"], "unverified")
+        report, _ = self.refresh(html, {"add": [{
+            "id": "b", "name": "Alex", "email": "A@example.org", "emailStatus": "verified",
+            "evidence": "Talk", "links": [{"url": "https://example.org/a"}],
+        }]})
+        self.assertEqual((report["verified"], report["skipped"]), (0, ["b"]))
 
     def test_refresh_recognizes_duplicate_profiles_and_verified_addresses(self):
         person = {"name": "Author", "evidence": "Talk", "links": [{"url": "https://www.linkedin.com/in/abc/"}]}

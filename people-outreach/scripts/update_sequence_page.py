@@ -21,6 +21,8 @@ def text(value):
 def prepare(data):
     require(isinstance(data, dict) and data.get("schema") == SCHEMA, f"Expected schema {SCHEMA}")
     require(text(data.get("title")) and isinstance(data.get("people"), list), "Supply a title and a people array.")
+    revision = data.get("pageRevision", 0)
+    require(type(revision) is int and revision >= 0, "Invalid page revision.")
     columns = data.get("tableColumns", [])
     require(isinstance(columns, list) and len(columns) <= 3, "Use up to 3 comparison columns.")
     keys = []
@@ -68,6 +70,8 @@ def prepare(data):
         require(verdict in (("verified", "unverified") if email else ("missing",)),
                 f"{where} has inconsistent email and emailStatus.")
         status = row.get("status")
+        if status == "Bounced" and email:
+            row["emailStatus"] = "unverified"
         require(status is None or (isinstance(status, str) and status in VALID_STATUSES),
                 f"{where} has an invalid status.")
         require(status != "Ready" or verdict == "verified", f"{where} needs a verified address for Ready.")
@@ -86,6 +90,33 @@ def prepare(data):
         require(row.get("currentStep", max(sent, default=0)) == max(sent, default=0),
                 f"{where} has inconsistent currentStep.")
     return data
+
+
+def check_update(current, proposed):
+    """Reject a stale replacement before writing, including on pages predating revisions."""
+    revision = current.get("pageRevision", 0)
+    retry = "Re-read the latest page and reapply only the confirmed changes."
+    require(proposed.get("pageRevision", 0) == revision, f"Stale page revision. {retry}")
+    old_rows, new_rows = current["people"], proposed["people"]
+    require([p["id"] for p in old_rows] == [p["id"] for p in new_rows],
+            f"Shortlist IDs or order changed. {retry}")
+    for old, new in zip(old_rows, new_rows):
+        conflict = f"Would lose outreach history for {old['id']}. {retry}"
+        require(set(old.get("stepsSent", [])) <= set(new.get("stepsSent", [])), conflict)
+        if old.get("sentAtByStep"):
+            times = new.get("sentAtByStep")
+            require(isinstance(times, dict) and isinstance(old["sentAtByStep"], dict)
+                    and all(times.get(k) == v for k, v in old["sentAtByStep"].items()), conflict)
+        if old.get("status") in ("Replied", "Positive"):
+            require(new.get("status") in ("Replied", "Positive"), conflict)
+        if old.get("status") == "Bounced":
+            require(new.get("status") == "Bounced", conflict)
+        if old.get("repliedAtStep") is not None:
+            require(new.get("repliedAtStep") == old["repliedAtStep"], conflict)
+        for field in ("replySummary", "bounceReason"):
+            require(not old.get(field) or text(new.get(field)), conflict)
+    if current != proposed:
+        proposed["pageRevision"] = revision + 1
 
 
 def handoff(data):
@@ -113,6 +144,7 @@ def main():
         require(isinstance(embedded, dict) and embedded.get("schema") == SCHEMA,
                 f"Source page must embed {SCHEMA}.")
         data = prepare(request)
+        check_update(prepare(embedded), data)
         payload = json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2).replace("<", "\\u003c")
         result = html[:start] + "\n" + payload + "\n  " + html[end:]
         args.out.parent.mkdir(parents=True, exist_ok=True)

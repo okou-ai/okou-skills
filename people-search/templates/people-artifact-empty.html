@@ -1152,7 +1152,8 @@
       const people = (Array.isArray(raw.people) ? raw.people : []).map((p, idx) => {
         const stepsSent = Array.isArray(p.stepsSent) ? p.stepsSent : [];
         const email = p.email || "";
-        const emailStatus = email ? (p.emailStatus === "verified" ? "verified" : "unverified") : "missing";
+        const emailStatus = !email ? "missing" : p.status === "Bounced" ? "bounced"
+          : p.emailStatus === "verified" ? "verified" : "unverified";
         const status = p.status || (emailStatus === "verified" ? "Ready" : "On hold");
         const currentStep =
           typeof p.currentStep === "number"
@@ -1221,6 +1222,7 @@
         people
       };
 
+      if (people.some(p => p.emailStatus === "bounced")) emailNames.bounced = "Bounced";
       const hasPeople = people.length > 0;
       const hasSequence = Boolean(sequence);
       const hasOutreach = people.some((p) => p.stepsSent.length > 0);
@@ -1283,8 +1285,8 @@
           btn.setAttribute("aria-label", hint + " · " + people.find(p => p.id === id).name);
         }
         renderNavigation();
-        if (!add && activeView === "people" && statusFilter === "STAR") {
-          renderPeople();
+        if (scope.key === "STAR") renderSelection();
+        if (!add && activeView === "people" && scope.key === "STAR") {
           if (drawer.classList.contains("open")) drawerTrigger = byId("search-input");
           else byId("search-input").focus({preventScroll: true});
         }
@@ -1307,33 +1309,34 @@
       const groups = [
         { key: "ALL", label: "All people", matches: () => true },
         { key: "STAR", label: "Starred", matches: p => stars.has(p.id) },
-        ...(people.some(p => Number.isFinite(checkTime(p))) ? [{ key: "DUE", label: "Due for review", matches: due }] : []),
-        ...[...new Set([...data.statuses, ...people.map(p => p.status)])]
-          .filter(st => people.some(p => p.status === st))
-          .map(st => ({ key: st, label: st, matches: p => p.status === st, status: true }))
+        ...(people.some(p => Number.isFinite(checkTime(p))) ? [{ key: "DUE", label: "Due for review", matches: due }] : [])
       ];
+      const statuses = [...new Set([...data.statuses, ...people.map(p => p.status)])]
+        .filter(st => people.some(p => p.status === st));
+      let scope = groups[0];
 
       function renderNavigation() {
-        const nav = byId("slices");
-        const counts = groups.map(g => people.filter(g.matches).length);
-        nav.innerHTML = groups.map((g, i) => {
-          const heading = g.status && !groups[i - 1].status ? `<h2>Outreach status</h2>` : "";
-          const sign = g.status ? `<span class="${dotClass(g.key)}"></span>` : icon(g.key);
-          return `${heading}<button type="button" data-slice="${esc(g.key)}" aria-pressed="${activeView === "people" && g.key === statusFilter}">
-            ${sign}${esc(g.label)}<small>${counts[i]}</small></button>`;
-        }).join("");
+        const scoped = people.filter(scope.matches);
+        const groupCounts = groups.map(g => people.filter(g.matches).length);
+        const statusCounts = statuses.map(st => scoped.filter(p => p.status === st).length);
+        const button = (key, label, sign, count, selected) =>
+          `<button type="button" data-slice="${esc(key)}" aria-pressed="${activeView === "people" && selected}">
+            ${sign}${esc(label)}<small>${count}</small></button>`;
+        byId("slices").innerHTML = groups.map((g, i) =>
+          button(g.key, g.label, icon(g.key), groupCounts[i], scope === g && (g.key !== "ALL" || statusFilter === "ALL"))
+        ).join("") + (statuses.length ? "<h2>Outreach status</h2>" : "") + statuses.map((st, i) =>
+          button(st, st, `<span class="${dotClass(st)}"></span>`, statusCounts[i], statusFilter === st)
+        ).join("");
 
         const outreach = peopleMode === "outreach";
         const select = byId("status-filter");
         select.classList.toggle("filters-inline", !outreach);
-        select.setAttribute("aria-label", outreach ? "Outreach status" : "Group");
-        select.innerHTML = groups.map((g, i) => {
-          if (outreach && g.key === "ALL") return '<option value="ALL">All outreach statuses</option>';
-          // Keep the active sidebar group visible without listing it as an outreach status.
-          if (outreach && !g.status && g.key !== statusFilter) return "";
-          return `<option value="${esc(g.key)}">${esc(g.label)} (${counts[i]})</option>`;
-        }).join("");
-        select.value = statusFilter;
+        select.setAttribute("aria-label", outreach ? "Outreach status" : "Group and outreach status");
+        const option = (key, label, count) => `<option value="${esc(key)}">${esc(label)} (${count})</option>`;
+        select.innerHTML = (outreach ? '<option value="ALL">All outreach statuses</option>'
+          : groups.map((g, i) => option(g.key, g.label, groupCounts[i])).join("")) +
+          statuses.map((st, i) => option(st, st, statusCounts[i])).join("");
+        select.value = outreach || statusFilter !== "ALL" ? statusFilter : scope.key;
         byId("email-filter").classList.toggle("hidden", outreach);
       }
 
@@ -1343,6 +1346,7 @@
       }
 
       function emailStatusPill(emailStatus) {
+        if (emailStatus === "bounced") return `<span class="pill pill-danger">${emailNames.bounced}</span>`;
         if (emailStatus === "verified") return `<span class="pill pill-ok">${emailNames.verified}</span>`;
         if (emailStatus === "unverified") return `<span class="pill pill-warn">${emailNames.unverified}</span>`;
         return `<span class="pill pill-neutral">${emailNames.missing}</span>`;
@@ -1721,9 +1725,9 @@
       const collator = new Intl.Collator(document.documentElement.lang, { numeric: true, sensitivity: "base" });
       function visiblePeople() {
         const terms = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
-        const group = groups.find(g => g.key === statusFilter);
         const rows = people.filter(p => {
-          if (!group.matches(p) || (emailFilter !== "ALL" && emailFilter !== p.emailStatus)) return false;
+          if (!scope.matches(p) || (statusFilter !== "ALL" && statusFilter !== p.status)) return false;
+          if (emailFilter !== "ALL" && emailFilter !== p.emailStatus) return false;
           if (!terms.length) return true;
           const text = [p.name, p.role, p.company, p.location, p.email, p.status,
             p.nextStep, p.lastActivity, p.evidence, p.notes, p.replySummary, p.bounceReason, p.oooNote,
@@ -1732,7 +1736,7 @@
             .join(" ").toLowerCase();
           return terms.every(term => text.includes(term));
         });
-        if (statusFilter === "DUE") return rows.sort((a, b) => checkTime(a) - checkTime(b));
+        if (scope.key === "DUE") return rows.sort((a, b) => checkTime(a) - checkTime(b));
         if (!sortKey) return rows;
         const get = p => sortKey === "name" ? p.name : sortKey === "match" ? p.match : columnValue(p, sortKey.slice(6));
         return rows.sort((a, b) => {
@@ -1743,13 +1747,17 @@
       }
 
       let displayedRows = [];
-      function renderPeople() {
+      function renderSelection() {
         const rows = visiblePeople();
         displayedRows = rows;
-        const filters = Boolean(searchQuery.trim() || emailFilter !== "ALL" || statusFilter !== "ALL");
+        const filters = Boolean(searchQuery.trim() || emailFilter !== "ALL" || scope.key !== "ALL" || statusFilter !== "ALL");
         byId("export-label").textContent = filters ? `Export CSV (${rows.length})` : "Export CSV";
         byId("btn-export-csv").disabled = !rows.length;
-        byId("table-count-label").textContent = `${rows.length} of ${people.length}`;
+        if (activeView !== "people") return;
+
+        byId("table-count-label").textContent = scope.key === "ALL"
+          ? `${rows.length} of ${people.length}`
+          : `${scope.label} · ${rows.length} of ${people.filter(scope.matches).length}`;
         byId("clear-filters").classList.toggle("hidden", !filters);
         const clearEmail = byId("clear-email-filter");
         const showEmail = peopleMode === "outreach" && emailFilter !== "ALL";
@@ -1762,9 +1770,9 @@
         empty.classList.toggle("hidden", !!rows.length);
         if (!rows.length) {
           empty.textContent = !hasPeople ? "No contacts yet."
-            : statusFilter === "STAR" && !people.some(p => stars.has(p.id))
+            : scope.key === "STAR" && !people.some(p => stars.has(p.id))
             ? "Use the star beside a name to save it in this browser."
-            : statusFilter === "DUE" && !people.some(due) ? "No reviews due yet."
+            : scope.key === "DUE" && !people.some(due) ? "No reviews due yet."
             : "No matches. Try a different search or clear the filters.";
           return;
         }
@@ -1773,7 +1781,7 @@
       }
 
       function sortHeading(key, label, attrs = "") {
-        if (statusFilter === "DUE") return `<th ${attrs}>${esc(label)}</th>`;
+        if (scope.key === "DUE") return `<th ${attrs}>${esc(label)}</th>`;
         const active = sortKey === key;
         const order = sortDir === "asc" ? "ascending" : "descending";
         const arrow = active ? (sortDir === "asc" ? "↑" : "↓") : "↕";
@@ -2182,7 +2190,7 @@
       }
 
       function exportCsv() {
-        const rows = activeView === "people" ? displayedRows : people;
+        const rows = displayedRows;
         if (!rows.length) return;
         const headers = [
           "Name", "Role", "Company", "Location", "Match %", "Status",
@@ -2273,10 +2281,8 @@
         views.forEach(btn => btn.setAttribute("aria-current", btn.dataset.view === view ? "page" : "false"));
         tabs.forEach(btn => btn.setAttribute("aria-selected", String(btn.dataset.peopleMode === peopleMode)));
         ["people", "overview", "analytics", "sequence"].forEach(v => byId("view-" + v).classList.toggle("hidden", v !== view));
-        byId("btn-export-csv").disabled = false;
-        byId("export-label").textContent = "Export CSV";
         renderHeader();
-        if (view === "people") renderPeople();
+        renderSelection();
         if (view === "overview") renderOverview();
         if (view === "analytics") renderAnalytics();
         if (view === "sequence") renderSequence();
@@ -2285,11 +2291,18 @@
       function clearFilters() {
         searchQuery = byId("search-input").value = "";
         emailFilter = byId("email-filter").value = "ALL";
+        scope = groups[0];
         statusFilter = "ALL";
         switchView("people");
       }
-      function selectGroup(key) {
-        statusFilter = key;
+      function selectGroup(key, statusOnly = false) {
+        const group = groups.find(g => g.key === key);
+        if (statusOnly || !group) {
+          statusFilter = key;
+        } else {
+          if (key === "ALL") statusFilter = "ALL";
+          scope = group;
+        }
         switchView("people");
         byId("people-table-wrap").scrollTop = 0;
         byId("people-pipeline-wrap").firstElementChild.scrollLeft = 0;
@@ -2319,7 +2332,7 @@
         const button = e.target.closest("[data-slice]");
         if (button) {
           selectGroup(button.dataset.slice);
-          if (!narrow.matches) byId("slices").querySelector("[aria-pressed=true]").focus({preventScroll: true});
+          if (!narrow.matches) byId("slices").querySelector(`[data-slice="${CSS.escape(button.dataset.slice)}"]`)?.focus({preventScroll: true});
         }
       };
       byId("table-head").onclick = e => {
@@ -2328,7 +2341,7 @@
         const key = button.dataset.sort;
         sortDir = sortKey === key && sortDir === "asc" ? "desc" : "asc";
         sortKey = key;
-        renderPeople();
+        renderSelection();
         byId("people-table-wrap").scrollTop = 0;
         byId("table-head").querySelector("[aria-sort] button")?.focus({ preventScroll: true });
       };
@@ -2337,15 +2350,15 @@
       byId("clear-filters").onclick = clearFilters;
       byId("search-input").placeholder = "Search names, companies, skills…";
       byId("search-input").setAttribute("aria-label", "Search people");
-      byId("search-input").oninput = e => { searchQuery = e.target.value; renderPeople(); };
-      byId("status-filter").onchange = e => selectGroup(e.target.value);
+      byId("search-input").oninput = e => { searchQuery = e.target.value; renderSelection(); };
+      byId("status-filter").onchange = e => selectGroup(e.target.value, peopleMode === "outreach");
       byId("email-filter").setAttribute("aria-label", "Email status");
       byId("email-filter").innerHTML = `<option value="ALL">All email statuses</option>` +
         Object.entries(emailNames).map(([key, label]) => `<option value="${key}">${label}</option>`).join("");
-      byId("email-filter").onchange = e => { emailFilter = e.target.value; renderPeople(); };
+      byId("email-filter").onchange = e => { emailFilter = e.target.value; renderSelection(); };
       byId("clear-email-filter").onclick = () => {
         emailFilter = byId("email-filter").value = "ALL";
-        renderPeople();
+        renderSelection();
         byId("status-filter").focus({ preventScroll: true });
       };
       byId("drawer-close").onclick = closeDrawer;
@@ -2382,7 +2395,7 @@
           if (selectedId !== null || count === dueCount) return;
           dueCount = count;
           renderNavigation();
-          if (activeView === "people") renderPeople();
+          if (scope.key === "DUE") renderSelection();
         }, 60000);
       }
       drawer.setAttribute("aria-label", "Contact details");

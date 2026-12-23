@@ -6,6 +6,8 @@ Use this guide when the shortlist already has a private People page (created by 
 
 Start from the latest page's `#okou-artifact-data` JSON. Preserve its schema, IDs, ordering, extra fields and history. Change only the affected records. The mailbox establishes sends and replies. The private workflow defines who may be checked and what is allowed. Leave new search results outside the approved batch, including when reconciling a conflicting update. Keep credentials, provider IDs, review URLs, internal notes and raw replies out of the HTML.
 
+Copy `pageRevision` unchanged when present. The scripts advance it on edits. If the update rejects a stale revision or lost history, read the latest page again and reconcile the confirmed events without repeating any mailbox action. Apply shortlist additions through the search refresh script. A confirmed bounce removes the address from verified counts.
+
 | Event | Update the same page |
 | --- | --- |
 | Shortlist, follow-up choice or email strategy preview | Keep `sequence: null` until the timing and copy are settled. During revisions retain the current sequence until its replacement is confirmed. |

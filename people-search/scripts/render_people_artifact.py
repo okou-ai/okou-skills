@@ -38,6 +38,8 @@ def text(value):
 def prepare(data):
     require(isinstance(data, dict) and data.get("schema") == SCHEMA, f"Expected schema {SCHEMA}")
     require(text(data.get("title")) and isinstance(data.get("people"), list), "Supply a title and a people array.")
+    revision = data.get("pageRevision", 0)
+    require(type(revision) is int and revision >= 0, "Invalid page revision.")
     columns = data.get("tableColumns", [])
     require(isinstance(columns, list) and len(columns) <= 3, "Use up to 3 comparison columns.")
     keys = []
@@ -80,6 +82,8 @@ def prepare(data):
         verdict = row.setdefault("emailStatus", "unverified" if email else "missing")
         require(verdict in (("verified", "unverified") if email else ("missing",)), f"{where} has inconsistent email and emailStatus.")
         status = row.get("status")
+        if status == "Bounced" and email:
+            row["emailStatus"] = "unverified"
         require(status is None or (isinstance(status, str) and status in VALID_STATUSES),
                 f"{where} has an invalid status.")
         require(status != "Ready" or verdict == "verified", f"{where} needs a verified address for Ready.")
@@ -102,7 +106,7 @@ def prepare(data):
 def identity_keys(row):
     """Shared articles and company links are evidence, not personal identifiers."""
     yield ("id", row["id"])
-    if row.get("emailStatus") == "verified":
+    if row.get("emailStatus") == "verified" or (row.get("status") == "Bounced" and row.get("email")):
         yield ("email", row["email"].casefold())
     urls = [link["url"] for link in row.get("links", [])]
     for url in [row.get("linkedin"), *urls]:
@@ -207,6 +211,8 @@ def main():
         if args.refresh_from:
             data = prepare(embedded)
             report = refresh(data, request)
+            if report["added"] or report["updated"]:
+                data["pageRevision"] = data.get("pageRevision", 0) + 1
             prepare(data)
         else:
             require(embedded.get("people") == [], "Use the empty template.")
