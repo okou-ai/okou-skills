@@ -64,12 +64,11 @@
     .rail h2 { font-size: 12px; font-weight: 500; color: var(--ink-muted); margin: 8px 12px; }
     #slices { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
     #slices h2 { border-top: 1px solid var(--border); padding-top: 15px; margin-top: 12px; }
-    .rail button, .tabs button, .bare, .star, th button {
+    .rail button, .tabs button, .bare, th button {
       font-size: 13.5px; display: inline-flex; gap: 8px; align-items: center; cursor: pointer;
       background: transparent; border: none; padding: 0; color: var(--ink-secondary);
     }
     .rail nav button { width: 100%; border-radius: 8px; padding: 8px 12px; gap: 11px; margin: 1px 0; }
-    .rail #copy-stars { font-size: 12px; padding: 3px 0 5px 39px; color: var(--ink-secondary); }
     .rail button small { margin-left: auto; color: #716f6b; font-size: 12px; font-variant-numeric: tabular-nums; }
     .rail button .dot { margin-inline: 5px; width: 8px; height: 8px; }
     .rail button:hover, .bare:hover { background: #f0eeea; }
@@ -455,23 +454,19 @@
     th, th button { color: #777570; font-size: 12.5px; }
     th button { font-weight: inherit; gap: 4px; text-align: inherit; }
     th button:hover, th[aria-sort] button { color: var(--ink); }
-    th:first-child, td:first-child { padding-left: 0; width: 216px; min-width: 198px; }
-    th:first-child { padding-left: 34px; }
+    th:first-child, td:first-child { padding-left: 0; width: 194px; min-width: 176px; }
+    th:first-child { padding-left: 42px; }
     th, tr:not(:last-child) td { border-bottom: 1px solid var(--border); }
     tbody tr { cursor: pointer; }
     tbody tr:hover { background: var(--surface-hover); }
     .identity { display: flex; min-width: 0; align-items: center; gap: 9px; }
     .identity .person-meta { flex: 1; }
     .identity .person-role { color: #777570; margin-top: 2px; }
-    .star { color: #b8b6b1; width: 26px; height: 30px; justify-content: center; border-radius: 6px; flex: none; }
-    .star:hover { color: #bd7500; background: #fff5de; }
-    .star[aria-pressed=true] .ico { color: #df931b; fill: #ffc255; }
     .avatar {
       display: inline-flex; justify-content: center; align-items: center; flex: none;
       width: 33px; height: 33px; border-radius: 50%; font-weight: 600; font-size: 12px;
       background: hsl(var(--hue) 60% 93%); color: hsl(var(--hue) 42% 35%);
     }
-    .pipeline-card .star, .drawer-head .star { order: 1; }
     .drawer-head > .person-meta { flex: 1; }
     .drawer-head .person-name, .drawer-head .person-role, .pipeline-card .person-role {
       white-space: normal;
@@ -986,8 +981,7 @@
       const DEFAULT_STATUSES = ["Positive", "Replied", "In sequence", "Ready", "On hold", "OOO", "Bounced", "Paused"];
       const DEFAULT_PIPELINE_STATUSES = ["Ready", "In sequence", "Replied", "Positive", "On hold"];
 
-      const dataBlock = document.getElementById("okou-artifact-data");
-      const raw = JSON.parse(dataBlock.textContent || "{}");
+      const raw = JSON.parse(document.getElementById("okou-artifact-data").textContent || "{}");
 
       const byId = id => document.getElementById(id);
       const emailNames = { verified: "Verified", unverified: "Unverified", missing: "Missing" };
@@ -1000,7 +994,6 @@
         analytics: "M4 19V9M11 19V4M18 19v-6M2 20h20",
         sequence: "M2 5h20v14H2zM2 6l10 7 10-7",
         ALL: "M15 20v-2a6 6 0 0 0-6-6H8a6 6 0 0 0-6 6v2M12.5 6.5a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 3a4 4 0 0 1 0 7.5M17 13a6 6 0 0 1 5 6v1",
-        STAR: "M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z",
         DUE: "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5"
       };
       const icon = key => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${shapes[key]}"/></svg>`;
@@ -1227,6 +1220,7 @@
       if (people.some(p => p.emailStatus === "bounced")) emailNames.bounced = "Bounced";
       const hasPeople = people.length > 0;
       const hasSequence = Boolean(sequence);
+      const isBlankTemplate = !raw.title && !hasPeople && !hasSequence;
       const hasOutreach = people.some((p) => p.stepsSent.length > 0);
       const hasOutreachView = hasSequence || hasOutreach;
       const hasMatchScores = people.some((p) => p.match !== null);
@@ -1241,94 +1235,18 @@
       let sortDir = "desc";
       let selectedId = null;
 
-      // The embedded rows are the published baseline. Cache only edits awaiting a new publication.
-      const starKey = "okou.people.stars.v2:" + location.pathname;
-      const published = new Map(people.map(p => [p.id, p.starred === true]));
-      const pending = new Map();
-      try {
-        const edits = localStorage.getItem(starKey);
-        const old = edits === null ? JSON.parse(localStorage.getItem("okou.people.stars.v1:" + location.pathname) || "[]") : [];
-        const saved = edits === null ? old.map(id => [id, true]) : JSON.parse(edits);
-        for (const [id, value] of saved) {
-          if (published.has(id) && typeof value === "boolean" && value !== published.get(id)) pending.set(id, value);
-        }
-      } catch { /* The embedded rows also work without browser storage. */ }
-
-      function syncStarData() {
-        people.forEach((p, i) => {
-          p.starred = pending.get(p.id) ?? published.get(p.id);
-          raw.people[i].starred = p.starred;
-        });
-        dataBlock.textContent = JSON.stringify(raw, null, 2).replace(/</g, "\\u003c");
-        try {
-          localStorage.setItem(starKey, JSON.stringify([...pending]));
-          return true;
-        } catch { return false; }
-      }
-      if (hasPeople) syncStarData();
-
-      async function copyStarChanges() {
-        if (!pending.size) return;
-        const changes = JSON.stringify({pageRevision: raw.pageRevision ?? 0, stars: Object.fromEntries(pending)});
-        const source = location.protocol === "https:" ? " on " + location.origin : "";
-        const message = "Save my People star changes" + source + "\n" + changes;
-        try {
-          await navigator.clipboard.writeText(message);
-          toast("Paste in Okou chat to update this shortlist.");
-        } catch {
-          const box = document.createElement("textarea");
-          box.readOnly = true;
-          box.value = message;
-          box.style.width = "100%";
-          box.setAttribute("aria-label", "Star changes for Okou chat");
-          box.onblur = () => box.remove();
-          byId("copy-stars").after(box);
-          box.focus();
-          box.select();
-          toast("Copy the selected text and paste it in Okou chat.");
-        }
-      }
-
-      function starHtml(p) {
-        const on = p.starred;
-        const hint = on ? "Unstar" : "Star";
-        return `<button type="button" class="star" data-star="${esc(p.id)}" aria-pressed="${on}" title="${hint}" aria-label="${hint} · ${esc(p.name)}">${icon("STAR")}</button>`;
-      }
-
       function identity(p, subtitle) {
         const parts = p.name.trim().split(/\s+/);
         const initials = (parts.length > 1 ? Array.from(parts[0])[0] + Array.from(parts.at(-1))[0] : Array.from(parts[0])[0] || "").toUpperCase();
         const hue = (p.name.codePointAt(0) * 137 + 90) % 360;
         const name = esc(p.name);
-        return `<div class="identity">${starHtml(p)}
+        return `<div class="identity">
           <span class="avatar" aria-hidden="true" style="--hue:${hue}">${esc(initials)}</span>
           <div class="person-meta">
             <div class="person-name" title="${name}">${name}</div>
             <div class="person-role" title="${esc(subtitle)}">${esc(subtitle)}</div>
           </div>
         </div>`;
-      }
-
-      function toggleStar(id) {
-        const person = people.find(p => p.id === id);
-        const add = !person.starred;
-        if (add === published.get(id)) pending.delete(id);
-        else pending.set(id, add);
-        if (!syncStarData()) toast("Browser storage unavailable. Copy your changes before reloading.");
-        else toast(add ? "Starred in this browser" : "Star removed in this browser");
-        for (const btn of document.querySelectorAll("[data-star]")) {
-          if (btn.dataset.star !== id) continue;
-          const hint = add ? "Unstar" : "Star";
-          btn.setAttribute("aria-pressed", String(add));
-          btn.title = hint;
-          btn.setAttribute("aria-label", hint + " · " + person.name);
-        }
-        renderNavigation();
-        if (scope.key === "STAR") renderSelection();
-        if (!add && activeView === "people" && scope.key === "STAR") {
-          if (drawer.classList.contains("open")) drawerTrigger = byId("search-input");
-          else byId("search-input").focus({preventScroll: true});
-        }
       }
 
       // nextDueAt is a time to check eligibility. Only explicit, timezone-aware times count.
@@ -1347,7 +1265,6 @@
       }
       const groups = [
         { key: "ALL", label: "All people", matches: () => true },
-        { key: "STAR", label: "Starred", matches: p => p.starred },
         ...(people.some(p => Number.isFinite(checkTime(p))) ? [{ key: "DUE", label: "Due for review", matches: due }] : [])
       ];
       const statuses = [...new Set([...data.statuses, ...people.map(p => p.status)])]
@@ -1362,9 +1279,7 @@
           `<button type="button" data-slice="${esc(key)}" aria-pressed="${activeView === "people" && selected}">
             ${sign}${esc(label)}<small>${count}</small></button>`;
         byId("slices").innerHTML = groups.map((g, i) =>
-          button(g.key, g.label, icon(g.key), groupCounts[i], scope === g && (g.key !== "ALL" || statusFilter === "ALL")) +
-          (g.key === "STAR" && pending.size
-            ? '<button type="button" id="copy-stars" title="Paste changes in Okou chat to update the saved shortlist">Copy star changes</button>' : "")
+          button(g.key, g.label, icon(g.key), groupCounts[i], scope === g && (g.key !== "ALL" || statusFilter === "ALL"))
         ).join("") + (statuses.length ? "<h2>Outreach status</h2>" : "") + statuses.map((st, i) =>
           button(st, st, `<span class="${dotClass(st)}"></span>`, statusCounts[i], statusFilter === st)
         ).join("");
@@ -1534,7 +1449,7 @@
         document.getElementById("artifact-title").textContent = data.title;
 
         const statusText =
-          data.status ||
+          data.status || (isBlankTemplate ? "Empty template" : "") ||
           (hasOutreach ? "Active" : hasPeople && hasSequence ? "Draft ready" : hasPeople ? "Shortlist ready" : "No matches");
         const badgeDot = hasOutreach ? "dot-positive" : hasPeople ? "dot-ready" : "dot-on-hold";
         document.getElementById("artifact-status").innerHTML = `<span class="dot ${badgeDot}"></span>${esc(statusText)}`;
@@ -1643,8 +1558,10 @@
               <h2 class="section-title">Contact shortlist <span style="font-weight:500;color:var(--ink-muted)">0</span></h2>
             </div>
             <div class="empty-card" style="padding:28px 16px;">
-              <div class="empty-card-title">No matching contacts yet</div>
-              <div class="empty-card-desc">Try broadening location, company size, or role criteria in chat to rebuild this shortlist.</div>
+              <div class="empty-card-title">${isBlankTemplate ? "No contacts yet" : "No matching contacts yet"}</div>
+              <div class="empty-card-desc">${isBlankTemplate
+                ? "Describe who you’re looking for in chat to start your shortlist."
+                : "Try broadening location, company size, or role criteria in chat to rebuild this shortlist."}</div>
             </div>
           `;
         } else {
@@ -1811,8 +1728,6 @@
         empty.classList.toggle("hidden", !!rows.length);
         if (!rows.length) {
           empty.textContent = !hasPeople ? "No contacts yet."
-            : scope.key === "STAR" && !people.some(p => p.starred)
-            ? "Select the star beside a name to add someone here."
             : scope.key === "DUE" && !people.some(due) ? "No reviews due yet."
             : "No matches. Try a different search or clear the filters.";
           return;
@@ -2050,10 +1965,7 @@
         el.tabIndex = 0;
         el.setAttribute("aria-haspopup", "dialog");
         if (el.tagName !== "TR") el.setAttribute("role", "button");
-        el.onclick = (event) => {
-          if (event.target.closest("[data-star]")) toggleStar(id);
-          else openDrawer(id, el);
-        };
+        el.onclick = () => openDrawer(id, el);
         el.onkeydown = (event) => {
           if (event.target === el && (event.key === "Enter" || event.key === " ")) {
             event.preventDefault();
@@ -2093,8 +2005,6 @@
           ${identity(p, joinParts([p.role, p.company, p.match !== null ? `${p.match}%` : ""]))}
         `;
 
-        const starButton = document.querySelector("#drawer-person-head [data-star]");
-        starButton.onclick = () => toggleStar(p.id);
         const emailBadge = emailStatusPill(p.emailStatus);
         let timelineSection = "";
         let previewSection = "";
@@ -2236,7 +2146,7 @@
         const headers = [
           "Name", "Role", "Company", "Location", "Match %", "Status",
           "Current Step", "Next Send", "Email", "Email Status",
-          "Last Activity", "Next Step", "LinkedIn", "Website", "Evidence", "Reply / Bounce", "Notes", "Starred"
+          "Last Activity", "Next Step", "LinkedIn", "Website", "Evidence", "Reply / Bounce", "Notes"
         ];
         const fieldKeys = [...new Set(rows.flatMap(p => Object.keys(p.fields)))];
         const linkNames = [...new Set(rows.flatMap(p => p.links.map(link => link.title)))]
@@ -2261,7 +2171,7 @@
               p.name, p.role, p.company, p.location, p.match ?? "", p.status,
               p.currentStep, p.nextSend, p.email, p.emailStatus,
               p.lastActivity, p.nextStep, urlsFor(p, "LinkedIn") || p.linkedin, urlsFor(p, "Website") || p.website,
-              p.evidence, p.replySummary || p.oooNote || p.bounceReason || "", p.notes, p.starred,
+              p.evidence, p.replySummary || p.oooNote || p.bounceReason || "", p.notes,
               ...fieldKeys.map(key => Object.hasOwn(p.fields, key) ? p.fields[key] : ""),
               ...linkNames.map(name => urlsFor(p, name))
             ]
@@ -2370,7 +2280,6 @@
       narrow.addEventListener("change", syncRail);
       syncRail();
       byId("slices").onclick = e => {
-        if (e.target.closest("#copy-stars")) return copyStarChanges();
         const button = e.target.closest("[data-slice]");
         if (button) {
           selectGroup(button.dataset.slice);

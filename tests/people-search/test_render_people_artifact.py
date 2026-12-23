@@ -1,4 +1,4 @@
-"""Offline checks for the People page and its embedded data."""
+"""Offline checks for the read-only People page and its embedded data."""
 import json
 from pathlib import Path
 import re
@@ -120,45 +120,10 @@ class PeopleArtifactTest(unittest.TestCase):
         first, second = after["people"]
         self.assertEqual(first, {**before["people"][0], "fields": {"city": "Tokyo", "posts": 3},
                                  "evidence": "New post", "links": [{"url": "https://example.org/a"}, source]})
-        self.assertEqual(second, {**changes["add"][0], "status": "On hold", "starred": False})
+        self.assertEqual(second, {**changes["add"][0], "status": "On hold"})
         report, retry = self.refresh(html, changes)
         self.assertEqual((report["added"], report["updated"], report["skipped"]), ([], [], ["b"]))
         self.assertEqual(retry, html)
-
-    def test_stars_round_trip_by_id_without_editing_replies_or_enrolling_people(self):
-        self.data["people"] = [
-            {"id": "a", "name": "Alex", "starred": True, "status": "Replied",
-             "stepsSent": [1], "replySummary": "Interested"},
-            {"id": "b", "name": "Alex", "status": "On hold"},
-            {"id": "c", "name": "Alex", "starred": True},
-        ]
-        source = self.current_page()
-        before = json.loads(DATA.search(source)[1])
-        edits = {"pageRevision": 0, "stars": {"b": True, "a": False}}
-        report, html = self.refresh(source, edits)
-        self.assertEqual(report["starred"], 2)
-        before["people"][0]["starred"] = False
-        before["people"][1]["starred"] = True
-        self.assertEqual(json.loads(DATA.search(html)[1]), {**before, "pageRevision": 1})
-        report, replay = self.refresh(html, edits)
-        self.assertEqual((report["updated"], replay), ([], html))
-        _, updated = self.refresh(html, {"update": {"b": {
-            "evidence": "New paper", "links": [{"url": "https://example.org/paper"}]}}})
-        self.assertTrue(json.loads(DATA.search(updated)[1])["people"][1]["starred"])
-
-    def test_star_edits_reject_stale_unknown_malformed_or_mixed_changes(self):
-        self.data["people"] = [{"id": "a", "name": "Alex"}]
-        self.data["pageRevision"] = 2
-        original = self.current_page()
-        self.output = self.output.with_name("unwritten.html")
-        for changes in ({"pageRevision": 1, "stars": {"a": True}},
-                        {"pageRevision": 2, "stars": {"a": True, "b": False}},
-                        {"pageRevision": 2, "stars": {"a": "false"}},
-                        {"pageRevision": 2, "stars": {"a": 1}},
-                        {"pageRevision": 2, "stars": {"a": True}, "update": {}},
-                        {"stars": {"a": True}}):
-            with self.subTest(changes=changes):
-                self.refresh(original, changes, invalid=True)
 
     def test_bounced_address_is_not_verified_or_reintroduced_as_a_new_profile(self):
         self.data["people"] = [{"id": "a", "name": "Alex", "status": "Bounced", "stepsSent": [1],

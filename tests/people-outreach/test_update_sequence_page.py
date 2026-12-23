@@ -149,20 +149,6 @@ class UpdateSequencePageTest(unittest.TestCase):
         self.assertEqual(replay.returncode, 0, replay.stderr)
         self.assertEqual(out.read_text(encoding="utf-8"), current)
 
-    def test_outreach_preserves_saved_stars(self):
-        self.data["people"][0]["starred"] = True
-        source = self.dir / "starred.html"
-        source.write_text(DATA.sub(lambda m: m[0].replace(m[1], json.dumps(self.data)), self.base_html))
-        self.data["people"][0].update(status="In sequence", stepsSent=[1])
-        self.assertEqual(self.update(source=source).returncode, 0)
-        row = json.loads(DATA.search(self.output_html.read_text())[1])["people"][0]
-        self.assertTrue(row["starred"])
-        for flag in (False, "true", 1, None):
-            self.data["people"][0]["starred"] = flag
-            self.assertNotEqual(self.update(source=source).returncode, 0)
-        self.data["people"][0].pop("starred")
-        self.assertNotEqual(self.update(source=source).returncode, 0)
-
     def test_confirmed_bounce_revokes_verification(self):
         self.data["people"][0].update(status="Bounced", stepsSent=[1], bounceReason="Unknown address")
         result = self.update()

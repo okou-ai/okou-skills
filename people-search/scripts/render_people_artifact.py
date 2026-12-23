@@ -63,7 +63,6 @@ def prepare(data):
         uid = row.setdefault("id", f"p{i:04}")
         require(text(uid) and uid not in ids, f"{where} needs a unique string id.")
         ids.add(uid)
-        require(type(row.setdefault("starred", False)) is bool, f"{where} needs a boolean starred value.")
         match = row.get("match")
         require(match is None or (type(match) in (int, float) and 0 <= match <= 100), f"{where} has an invalid match percentage.")
         fields = row.get("fields", {})
@@ -132,27 +131,8 @@ def identity_keys(row):
             yield ("instagram.com", path.casefold())
 
 
-def update_stars(data, changes):
-    """Apply a single user selection without changing research or outreach."""
-    require(changes.keys() == {"pageRevision", "stars"}, "Apply star changes separately.")
-    stars = changes["stars"]
-    require(isinstance(stars, dict) and stars, "Provide star changes keyed by contact ID.")
-    by_id = {row["id"]: row for row in data["people"]}
-    require(all(uid in by_id and type(value) is bool for uid, value in stars.items()),
-            "Use known contact IDs and boolean star values.")
-    edited = [uid for uid, value in stars.items() if by_id[uid]["starred"] != value]
-    require(type(changes["pageRevision"]) is int and changes["pageRevision"] >= 0 and
-            (not edited or changes["pageRevision"] == data.get("pageRevision", 0)),
-            "Stale star changes. Compare with the latest page before applying them.")
-    for uid in edited:
-        by_id[uid]["starred"] = stars[uid]
-    return {"updated": edited, "added": [], "skipped": []}
-
-
 def refresh(data, changes):
     """Apply reviewed research to the latest page without enrolling recipients."""
-    if isinstance(changes, dict) and "stars" in changes:
-        return update_stars(data, changes)
     require(isinstance(changes, dict) and changes.keys() <= {"add", "update"}, "Expected add and/or update.")
     additions, updates = changes.get("add", []), changes.get("update", {})
     require(isinstance(additions, list) and isinstance(updates, dict), "Use an add array and updates keyed by ID.")
@@ -214,7 +194,7 @@ def handoff(data, refresh):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data", type=Path, help="UTF-8 people.json or changes.json for a refresh")
-    parser.add_argument("--refresh-from", type=Path, help="Apply research or star changes to a cloned People page")
+    parser.add_argument("--refresh-from", type=Path, help="Apply research changes to a cloned People page")
     parser.add_argument("--out", type=Path, required=True, help="Output HTML file in a dedicated site folder")
     args = parser.parse_args()
     try:
@@ -245,9 +225,7 @@ def main():
         parser.error(str(exc))
     people = data["people"]
     print(json.dumps({"file": str(args.out), "people": len(people), **report,
-                      "next": ("Verify the saved stars on the original page." if args.refresh_from and "stars" in request
-                               else handoff(data, args.refresh_from)),
-                      "starred": sum(p["starred"] for p in people),
+                      "next": handoff(data, args.refresh_from),
                       "verified": sum(p["emailStatus"] == "verified" for p in people),
                       "contacted": sum(bool(p.get("stepsSent")) for p in people)}))
 

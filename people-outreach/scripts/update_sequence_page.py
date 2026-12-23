@@ -48,7 +48,6 @@ def prepare(data):
         uid = row.setdefault("id", f"p{i:04}")
         require(text(uid) and uid not in ids, f"{where} needs a unique string id.")
         ids.add(uid)
-        require(type(row.setdefault("starred", False)) is bool, f"{where} needs a boolean starred value.")
         match = row.get("match")
         require(match is None or (type(match) in (int, float) and 0 <= match <= 100),
                 f"{where} has an invalid match percentage.")
@@ -102,7 +101,6 @@ def check_update(current, proposed):
     require([p["id"] for p in old_rows] == [p["id"] for p in new_rows],
             f"Shortlist IDs or order changed. {retry}")
     for old, new in zip(old_rows, new_rows):
-        require(old["starred"] == new["starred"], f"Outreach cannot change stars for {old['id']}. {retry}")
         conflict = f"Would lose outreach history for {old['id']}. {retry}"
         require(set(old.get("stepsSent", [])) <= set(new.get("stepsSent", [])), conflict)
         if old.get("sentAtByStep"):

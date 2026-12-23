@@ -1,14 +1,12 @@
 ---
 name: people-search
 description: >-
-  Find and verify people who meet the user's requirements, enrich lists with public evidence and verified work emails, deliver a private People page, read or save starred contacts, export to Google Sheets or CSV, or keep finding new matches on a schedule.
+  Find and verify people who meet the user's requirements, enrich lists with public evidence and verified work emails, deliver a private People page, export to Google Sheets or CSV, or keep finding new matches on a schedule.
 ---
 
 # People Search
 
 Find the people who meet the user's requirements, as many as public evidence supports. Show the evidence, useful profile details, and public contacts. Delivering an email is best-effort: by default, try to find a verified professional email for each selected person via the [work email waterfall](references/tool-evidence.md#work-email-waterfall), and keep qualified people even when no email is found.
-
-For a question about starred people or a request to save star changes, go directly to [Saved stars](references/people-artifact.md#saved-stars). Keep the existing list and skip discovery.
 
 ## Main flow
 
@@ -16,7 +14,7 @@ For a question about starred people or a request to save star changes, go direct
 
 1. **Align on Target Persona (plain chat, no form).** Skip straight to step 2 if the user gave specific names or an existing list, locked all hard criteria, asked to start immediately, or triggered a scheduled search run.
 2. **Search, verify and enrich.** Run Single agent or Team search (`$R`), then run [Contacts](#contacts) once (`check_emails.py` + `work_emails.py`).
-3. **Deliver.** Present the summary table, full Markdown profiles, coverage notes, and a private [People page](references/people-artifact.md) (`sequence: null`). Unless the user asked for list-only, research-only, or opted out of outreach, transition directly into `people-outreach` Step 1 (recipient recommendation & follow-up timing choice) in this same reply.
+3. **Deliver.** Present the summary table, full Markdown profiles, coverage notes, and a private read-only [People page](references/people-artifact.md) (`sequence: null`). Unless the user asked for list-only, research-only, or opted out of outreach, transition directly into `people-outreach` Step 1 (recipient recommendation & follow-up timing choice) in this same reply.
 
 - **Stay on track:** Answer brief side questions directly, then immediately pull back to the active step in the same reply (confirm the Persona or deliver the shortlist). Do not stall on generic menus, and never draft emails, access mailboxes, or create outreach workflows inside this skill.
 - **Scheduled search runs:** On a triggered run, execute only [One search run](references/continuous-search.md#one-search-run) once without accessing mail, asking setup questions, or creating another workflow.
@@ -137,6 +135,6 @@ Delivering an email is best-effort: by default, try to find a verified professio
 - Use the format the user asks for. Otherwise start with a table of every recommended person, ordered by relevance to the user's goal (rank, name with role and organization, why they match in one sentence with a link, preferences met and evidence, contact), then give a numbered list in the same order, one entry per person with labeled lines: role and organization, evidence for each requirement, profile, sources, and contact. The table summarizes the entries and does not replace them; put a long list in an attached Markdown file. In Team search the script writes both.
 - List unconfirmed leads separately with what is missing, and note the coverage reached and the remaining gaps.
 - When working on your own, follow Contacts on `people.md` before delivering. Use this skill’s `scripts/` folder or download the scripts as in Team search step 1. Then check that everyone confirmed in `people.md` is in the list, the counts match, and each key claim has a working link.
-- Once a shortlist of multiple people is settled—whether in the first pass or after expanding an earlier lookup via follow-ups such as “any more?”—include a private [People artifact](references/people-artifact.md) (`sequence: null`) with the list. Use the same people and evidence. Skip it only for a single-person quick lookup or when the user specifies a different format only. If rendering is unavailable, deliver the results anyway.
+- Once a shortlist of multiple people is settled—whether in the first pass or after expanding an earlier lookup via follow-ups such as “any more?”—include a private, read-only [People artifact](references/people-artifact.md) (`sequence: null`) with the list. Use the same people and evidence. Skip it only for a single-person quick lookup or when the user specifies a different format only. If rendering is unavailable, deliver the results anyway.
 - If no one qualifies, explain the gap and suggest a specific search adjustment.
 - Otherwise—unless the user asked for list-only, research-only, or opted out of outreach—read and follow `people-outreach` from its local skill folder or `https://raw.githubusercontent.com/okou-ai/okou-skills/main/people-outreach/SKILL.md`, and complete its Step 1 recipient recommendation and follow-up timing choice directly in this delivery reply so the outreach flow starts cleanly with cadence before strategy, copy, and drafting. Start [saving to Google Sheets or CSV](references/save-results.md) or [continuous search](references/continuous-search.md#offer-once) when the user asks for them.
