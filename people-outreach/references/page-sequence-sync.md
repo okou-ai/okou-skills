@@ -37,14 +37,14 @@ Apply these rules per person after mailbox readback, including manual refreshes.
 - **Awaiting your review.** Only when the chosen mailbox confirms an eligible open draft, set `pendingDraftStep` to the next unsent step, e.g. `2` after step 1. Include `lastCheckedAt`, remove `nextDueAt` and write a plain-language `nextStep` for older pages. Keep review links private. A first draft stays at `Ready` outside follow-up. A follow-up draft stays `In sequence`. A preview, approval, timer or missing reply alone never sets this field.
 - **Sent, stopped or no longer reviewable.** Clear `pendingDraftStep` and obsolete instructions on a confirmed send, reply, bounce, opt-out, pause, absence, removed draft or invalidated copy. Recalculate any next check from a confirmed send. Never recreate a removed draft or advance a step based on its disappearance. Represent a confirmed hold without a new deadline. Preserve the last confirmed snapshot on an uncertain read.
 
-**Follow-up plan** shows only contacts with a confirmed send, a dated `nextDueAt` and an active `In sequence` or `OOO` status. The date is for a review. It does not schedule a message.
+**Follow-up plan** starts after a confirmed send. Verified follow-up drafts appear under “Awaiting your review” with no check date. Active `In sequence` or `OOO` rows with a `nextDueAt` appear under “Awaiting check”, “Today” or “Upcoming” by calendar day in the plan time zone. “Checks due” uses the exact time. Dates never schedule a send.
 
 **Activity log** reads confirmed sends directly from `stepsSent` and `sentAtByStep`. For other confirmed events, append a short, user-visible summary to the contact’s optional `activity` array, for example `{"type":"reply","at":"2026-12-21T11:30:00+08:00","summary":"Asked about remote work."}`. Use `reply`, `ooo`, `bounce` or `note`. Keep the contact’s current status and summary up to date. Preserve previous entries in order and skip events already recorded. Omit `at` when unknown. Keep drafts, internal notes and private identifiers out of the log.
 
 ### When the page changes
 
 - If `previewNeedsReview` is true, check the updated evidence and refresh the confirmed variables or personalized copy. Clear the flag only after reviewing the draft. The update script preserves `firstEmailPreview` for previously recorded sends. This is display copy, not proof of the message sent.
-- Change `nextDueAt` to move a review. The table, timeline and CSV derive the review date from it in the sequence time zone. Keep extra instructions in `nextStep` and clear obsolete dates on stop.
+- Change `nextDueAt` to move a check. The table, timeline and CSV derive the check date from it in the sequence time zone. Keep extra instructions in `nextStep` and clear obsolete dates on stop.
 - An append with the same contact, event type, time and summary is ignored. Include the actual time to distinguish similar replies. Older outcomes without activity entries are retained without inventing times.
 
 ### Example after the first send

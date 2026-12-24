@@ -44,6 +44,35 @@ async function test() {
     await render();
     await page.click('[data-row-id="a"] .person-name');
     assert.doesNotMatch(await page.innerText('#drawer-body'), /Awaiting your review/);
+    await page.clock.setFixedTime(new Date('2025-03-02T01:00:00+08:00'));
+    row.status = 'In sequence';
+    row.nextDueAt = '2025-03-01T10:00:00Z'; // Ignore an old check when a verified draft exists.
+    const active = { stepsSent: [1], status: 'In sequence' };
+    data.people.push(
+      { ...active, id: 'past', name: 'Pat', nextDueAt: '2025-03-01T15:30:00Z' },
+      { ...active, id: 'today', name: 'Tai', nextDueAt: '2025-03-01T16:30:00Z' },
+      { ...active, id: 'next', name: 'Na', status: 'OOO', nextDueAt: '2025-03-02T16:30:00Z' },
+      { ...row, id: 'first', name: 'Flo', status: 'Ready', stepsSent: [], pendingDraftStep: 1 }
+    );
+    await render();
+    await page.click('#rail [data-view="plan"]');
+    const groups = page.locator('#view-plan .agenda-group');
+    const names = await groups.evaluateAll(list => list.map(g => [
+      g.querySelector('h3').firstChild.textContent.trim(), g.querySelector('[data-open-id]').dataset.openId
+    ]));
+    assert.deepEqual(names, [['Awaiting your review', 'a'], ['Awaiting check', 'past'], ['Today', 'today'], ['Upcoming', 'next']]);
+    assert.equal(await page.locator('#view-plan .agenda-row').count(), 4);
+    assert.equal(await groups.first().locator('time').count(), 0);
+    assert.doesNotMatch(await page.innerText('#view-plan'), /Overdue|OOO|Flo|Bo Li/);
+    const download = page.waitForEvent('download');
+    await page.click('#btn-export-csv');
+    const csv = fs.readFileSync(await (await download).path(), 'utf8');
+    assert.match(csv, /Check time .Asia\/Shanghai./);
+    assert.match(csv, /Ana Lee.*Awaiting your review/);
+    assert.match(csv, /Tai.*2025-03-02 00:30/);
+    assert.doesNotMatch(csv, /Flo|Bo Li|Overdue/);
+    await page.click('#rail [data-slice=DUE]');
+    assert.deepEqual(await page.locator('[data-row-id]:visible').evaluateAll(list => list.map(r => r.dataset.rowId)), ['past', 'today']);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -485,10 +485,9 @@
     .status-cell { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
     .muted-cell, .subtext { color: var(--ink-secondary); }
     .subtext { font-size: 12px; margin-top: 3px; }
-    .due { color: var(--amber-ink); font-weight: 550; }
     .comparison { table-layout: fixed; }
     [data-col="match"] { width: 8%; text-align: center; }
-    th[data-col="status"] { width: 118px; }
+    th[data-col="status"] { width: 138px; }
     th[data-col="sequence"] { width: 13%; }
     th[data-col="email"] { width: 19%; }
     th[data-col="evidence"] { width: 27%; }
@@ -613,7 +612,6 @@
       font-size: 13px; font-weight: 600; background: var(--surface-subtle); border-radius: var(--radius-sm);
     }
     .agenda-group h3 span { font-size: 12px; font-weight: 400; color: var(--ink-secondary); }
-    .agenda-group.overdue h3 { color: var(--danger); background: var(--danger-soft); }
     .agenda-row {
       display: grid; grid-template-columns: 104px minmax(176px, 1fr) minmax(190px, 1.55fr) 108px;
       align-items: center; gap: 16px; font-size: 13px; padding: 13px 12px; cursor: pointer;
@@ -629,7 +627,7 @@
       .agenda-row { grid-template-columns: minmax(0,1fr) auto; padding: 14px 4px; gap: 7px 10px; }
       .agenda-row .identity { grid-row: 1; grid-column: 1; }
       .agenda-row .pill { grid-row: 1; grid-column: 2; }
-      .agenda-row time, .agenda-detail { grid-column: 1 / -1; }
+      .agenda-row time, .agenda-row .tabular, .agenda-detail { grid-column: 1 / -1; }
       .agenda-row time strong { display: inline; margin-right: 6px; }
     }
 
@@ -1264,11 +1262,6 @@
       const previewPeople = people.filter(p => !p.stepsSent.length && p.personalizedSubject && p.personalizedBody);
       const hasOutreachView = (hasSequence && !previewOnly) || hasOutreach;
       const hasMatchScores = people.some((p) => p.match !== null);
-      for (const p of people) {
-        if (!awaitingReview(p)) continue;
-        p.nextSend = "Awaiting your review";
-        p.nextStep = p.nextStep || "Review the draft for step " + p.pendingDraftStep;
-      }
 
       let activeView = hasPeople ? "people" : "overview";
       let peopleMode = "table";
@@ -1300,7 +1293,8 @@
         return Date.parse(value);
       }
       function checkTime(p) {
-        return !awaitingReview(p) && ["In sequence", "OOO"].includes(p.status) && p.stepsSent.length ? timestamp(p.nextDueAt) : NaN;
+        if (!p.stepsSent.length || p.doNotContact || awaitingReview(p)) return NaN;
+        return ["In sequence", "OOO"].includes(p.status) ? timestamp(p.nextDueAt) : NaN;
       }
       const due = p => checkTime(p) <= Date.now();
 
@@ -1316,17 +1310,21 @@
       const planDate = new Intl.DateTimeFormat("en", { timeZone, dateStyle: "medium" });
       const dayLabel = new Intl.DateTimeFormat("en", { timeZone, weekday: "short", month: "short", day: "numeric", year: "numeric" });
       const clock = new Intl.DateTimeFormat("en", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-      // All review labels and CSV exports use the date shown on the plan.
+      // A check is a date. Only a verified mailbox draft needs the user's review.
       for (const p of people) {
+        if (awaitingReview(p)) {
+          p.nextSend = "Awaiting your review";
+          p.nextStep = p.nextStep || "Review the draft for step " + p.pendingDraftStep;
+        }
         const at = checkTime(p);
-        if (Number.isFinite(at)) p.nextSend = "Review " + reviewDate.format(at);
-        if (p.previewNeedsReview && !p.stepsSent.length && p.status === "Ready") {
+        if (Number.isFinite(at)) p.nextSend = "Check " + reviewDate.format(at);
+        if (p.previewNeedsReview && ["Ready", "In sequence"].includes(p.status)) {
           p.nextStep = "Review the updated profile before sending";
         }
       }
       const groups = [
         { key: "ALL", label: "All people", matches: () => true },
-        ...(savedView?.scope === "DUE" || people.some(p => Number.isFinite(checkTime(p))) ? [{ key: "DUE", label: "Due for review", matches: due }] : [])
+        ...(savedView?.scope === "DUE" || people.some(p => Number.isFinite(checkTime(p))) ? [{ key: "DUE", label: "Checks due", matches: due }] : [])
       ];
       const statuses = [...new Set([...data.statuses, ...people.map(p => p.status)])]
         .filter(st => st === savedView?.statusFilter || people.some(p => p.status === st));
@@ -1839,27 +1837,32 @@
         const plan = activeView === "plan";
         const host = byId("view-" + activeView);
         const records = plan
-          ? rows.map(p => ({ p, time: checkTime(p), label: p.status, detail: p.nextStep || "Check for a reply" }))
-              .filter(r => Number.isFinite(r.time)).sort((a, b) => a.time - b.time)
+          ? rows.map(p => ({
+              p, time: checkTime(p), review: p.stepsSent.length > 0 && awaitingReview(p),
+              label: statusLabel(p.status), detail: p.nextStep || (p.status === "OOO" ? "Check after return" : "Check for a reply")
+            })).filter(r => r.review || Number.isFinite(r.time))
+              .sort((a, b) => Number(b.review) - Number(a.review) || a.time - b.time || 0)
           : rows.flatMap(activityFor).sort((a, b) => Number.isNaN(a.time) - Number.isNaN(b.time) || b.time - a.time || 0);
         planDay = dayKey.format(Date.now());
         const grouped = new Map();
         for (const record of records) {
           const key = Number.isFinite(record.time) ? dayKey.format(record.time) : "";
-          const heading = plan ? (key < planDay ? "Overdue" : key === planDay ? "Today" : "Upcoming")
+          const heading = record.review ? "Awaiting your review"
+            : plan ? (key < planDay ? "Awaiting check" : key === planDay ? "Today" : "Upcoming")
             : key ? dayLabel.format(record.time) : "Time not recorded";
           if (!grouped.has(heading)) grouped.set(heading, []);
           grouped.get(heading).push(record);
         }
 
-        const title = filtered ? "No matches" : plan ? "No reviews scheduled" : "No activity yet";
+        const title = filtered ? "No matches" : plan ? "No follow-ups planned" : "No activity yet";
         const hint = filtered ? "Clear the contact filters to see the full list."
-          : plan ? "Follow-ups appear here when a review date is set."
+          : plan ? "After the first email is sent, scheduled checks and follow-up drafts appear here."
           : "Confirmed emails, replies and notes will appear here.";
         const count = records.length;
-        const unit = plan ? "review" : "event";
-        const item = ({ p, time, detail, label, color }) => {
-          const stamp = Number.isFinite(time)
+        const unit = plan ? "follow-up" : "event";
+        const item = ({ p, time, detail, label, color, review }) => {
+          const stamp = review ? `<span class="tabular">Step ${p.pendingDraftStep}</span>`
+            : Number.isFinite(time)
             ? `<time datetime="${new Date(time).toISOString()}">${plan ? `<strong>${planDate.format(time)}</strong>` : ""}${clock.format(time)}</time>`
             : '<span class="tabular">—</span>';
           return `<div class="agenda-row" data-open-id="${esc(p.id)}">
@@ -1874,7 +1877,7 @@
             ${filtered ? '<button type="button" class="section-link">Clear filters</button>' : ""}
           </div>
         </div>` + (count ? [...grouped].map(([heading, group]) =>
-          `<div class="agenda-group${heading === "Overdue" ? " overdue" : ""}">
+          `<div class="agenda-group">
             <h3>${heading} <span>· ${group.length}</span></h3>${group.map(item).join("")}
           </div>`).join("") :
           `<div class="empty-card"><div class="empty-card-title">${title}</div>
@@ -1910,7 +1913,7 @@
         empty.classList.toggle("hidden", !!rows.length);
         if (!rows.length) {
           empty.textContent = !hasPeople ? "No contacts yet."
-            : scope.key === "DUE" && !people.some(due) ? "No reviews due yet."
+            : scope.key === "DUE" && !people.some(due) ? "No checks due yet."
             : "No matches. Try a different search or clear the filters.";
           return;
         }
@@ -1960,20 +1963,20 @@
               return `<td data-label="${esc(c.label)}" class="${c.right ? "align-right" : ""}"><div class="field-cell" title="${value}">${value}</div></td>`;
             }).join("")}
             ${hasMatchScores ? `<td class="tabular" data-col="match" data-label="Match">${p.match !== null ? p.match + "%" : "—"}</td>` : ""}`;
-          const reviewDue = due(p) ? "Due " + reviewDate.format(checkTime(p)) : "";
+          const reminder = awaitingReview(p) || due(p) ? p.nextSend : "";
           let progress = "";
           if (showSteps) {
             const step = p.currentStep ? `Step ${p.currentStep}/${sequence?.steps.length || p.currentStep}` : "Not started";
-            const time = reviewDue || (!p.currentStep && p.email && p.nextSend === "Not sent" ? "" : p.nextSend);
+            const time = !p.currentStep && p.email && p.nextSend === "Not sent" ? "" : p.nextSend;
             progress = `<td data-col="progress"><span class="step-badge">${step}</span>
-              ${time ? `<div class="subtext ${reviewDue ? "due" : ""}">${esc(time)}</div>` : ""}</td>`;
+              ${time ? `<div class="subtext">${esc(time)}</div>` : ""}</td>`;
           }
           const cells = [
             nameCell,
             progress || `<td>${emailStatusPill(p.emailStatus)}<div class="subtext">${esc(p.email)}</div></td>`,
             !outreach && `<td data-col="evidence"><div class="evidence-cell">${esc(p.evidence || "—")}</div></td>`,
             `<td data-col="status">${statusPill(p)}
-              ${!outreach && reviewDue ? `<div class="subtext due">${esc(reviewDue)}</div>` : ""}</td>`,
+              ${!outreach && reminder ? `<div class="subtext">${esc(reminder)}</div>` : ""}</td>`,
             showSteps && `<td class="muted-cell" data-col="info" data-label="Last activity">${esc(p.lastActivity || "—")}</td>`,
             outreach && `<td data-col="info" data-label="Next step">${esc(p.nextStep || "—")}</td>`
           ];
@@ -2215,7 +2218,7 @@
               } else if (p.status === "In sequence" && st.step === p.currentStep + 1) {
                 badge = `<span class="pill pill-warn">${esc(p.nextSend)}</span>`;
               } else if (p.status === "Ready" && st.step === 1) {
-                badge = `<span class="pill pill-warn">${p.previewNeedsReview ? "Review draft" : "Ready"}</span>`;
+                badge = `<span class="pill pill-warn">${p.previewNeedsReview ? "Check details" : "Ready"}</span>`;
               }
               return `
                 <div class="tl-row ${isSent ? "done" : ""} ${!isSent && stopped ? "stopped" : ""}">
@@ -2287,7 +2290,7 @@
             ${secondSummaryCol}
           </div>
 
-          ${Number.isFinite(checkTime(p)) ? `<div><div class="drawer-label">Review time</div>
+          ${Number.isFinite(checkTime(p)) ? `<div><div class="drawer-label">Planned check</div>
             <div class="drawer-box">${planDate.format(checkTime(p))} ${clock.format(checkTime(p))} · ${esc(timeZone)}</div></div>` : ""}
           ${Number.isFinite(timestamp(p.lastCheckedAt)) ? `<div><div class="drawer-label">Mailbox checked</div>
             <div class="drawer-box">${planDate.format(timestamp(p.lastCheckedAt))} ${clock.format(timestamp(p.lastCheckedAt))} · ${esc(timeZone)}</div></div>` : ""}
@@ -2343,11 +2346,12 @@
       function exportCsv() {
         if (agendaRows) {
           const plan = activeView === "plan";
-          const headers = ["Name", "Company", (plan ? "Review time" : "Event time") + " (" + timeZone + ")",
+          const headers = ["Name", "Company", (plan ? "Check time" : "Event time") + " (" + timeZone + ")",
             plan ? "Status" : "Event", plan ? "Next step" : "Details"];
           return downloadCsv(plan ? "follow-up-plan.csv" : "activity-log.csv", headers,
-            agendaRows.map(({p, time, label, detail}) => [p.name, p.company,
-              Number.isFinite(time) ? dayKey.format(time) + " " + clock.format(time) : "", label, detail]));
+            agendaRows.map(({p, time, label, detail, review}) => [p.name, p.company,
+              Number.isFinite(time) ? dayKey.format(time) + " " + clock.format(time) : "",
+              review ? "Awaiting your review" : label, detail]));
         }
         const rows = displayedRows;
         if (!rows.length) return;

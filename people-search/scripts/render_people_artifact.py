@@ -228,6 +228,11 @@ def refresh(data, changes):
             if facts_changed and data.get("sequence") and not row.get("stepsSent"):
                 changed["previewNeedsReview"] = True
             row.update(changed)
+            if facts_changed and row.get("pendingDraftStep"):
+                # The original draft stays in the mailbox until it can be checked against the new facts.
+                for key in ("pendingDraftStep", "nextStep", "nextSend"):
+                    row.pop(key, None)
+                row["previewNeedsReview"] = True
             report["updated"].append(uid)
 
     seen = {key for row in data["people"] for key in identity_keys(row)}
