@@ -31,6 +31,42 @@ class PeopleArtifactTest(unittest.TestCase):
             capture_output=True, text=True,
         )
 
+    def test_personal_profile_alias_but_not_shared_evidence(self):
+        profile = {"label": "Research profile", "url": "https://example.org/people/lin/"}
+        person = {"id": "a", "name": "Alex Lin", "links": [profile], "evidence": "Paper"}
+        self.data["people"] = [person]
+        report, _ = self.refresh(self.current_page(), {"add": [
+            {**person, "name": "A. Lin", "id": "b"},
+            {**person, "name": "A. Lin", "id": "c", "links": [{"label": "Paper", "url": profile["url"]}]},
+        ]})
+        self.assertEqual((report["added"], report["skipped"]), (["c"], ["b"]))
+
+    def test_professional_bio_aliases_are_independent_of_link_caption(self):
+        bio = {"label": "Professional bio", "url": "https://www.example.org/ana/"}
+        company = {"label": "Company", "url": "https://example.org/team"}
+        person = {"id": "a", "name": "Ana Lee", "links": [bio, company], "evidence": "Talk"}
+        self.data["people"] = [person]
+        other = {**person, "name": "A. Lee"}
+        url = "https://example.org/ana"
+        report, _ = self.refresh(self.current_page(), {"add": [
+            {**other, "id": "b", "links": [{"label": "Homepage", "url": url}]},
+            {**other, "id": "c", "links": [{"kind": "personal", "label": "About Ana", "url": url}]},
+            {**other, "id": "d", "links": [company]},
+        ]})
+        self.assertEqual((report["added"], report["skipped"]), (["d"], ["b", "c"]))
+
+    def test_new_employer_requires_rechecking_address_and_copy(self):
+        self.data["sequence"] = {"steps": [{"subject": "Talk", "body": "Join?"}]}
+        self.data["people"] = [{"id": "a", "name": "Alex", "company": "Lab A", "email": "a@example.org",
+                                "emailStatus": "verified", "status": "Ready"}]
+        patch = {"role": "Researcher", "company": "Lab B", "evidence": "New lab",
+                 "links": [{"url": "https://example.org/b"}]}
+        _, html = self.refresh(self.current_page(), {"update": {"a": patch}})
+        row = json.loads(DATA.search(html)[1])["people"][0]
+        self.assertEqual((row["company"], row["role"]), ("Lab B", "Researcher"))
+        self.assertEqual((row["status"], row["emailStatus"]), ("On hold", "unverified"))
+        self.assertTrue(row["previewNeedsReview"])
+
     def test_handoff_stays_outside_the_page(self):
         self.data["people"] = [{"id": "a", "name": "A", "email": "a@example.org",
                                 "emailStatus": "verified", "status": "Ready"}]
@@ -57,6 +93,16 @@ class PeopleArtifactTest(unittest.TestCase):
         self.assertEqual(second["emailStatus"], "missing")
         self.assertEqual(second["fields"]["views"], 0)
 
+    def test_activity_entries_preserve_summary_text_and_do_not_create_sends(self):
+        event = {"type": "note", "summary": "Review </script> details"}
+        self.data["people"] = [{"id": "a", "name": "Alex", "activity": [event]}]
+        original = self.current_page()
+        self.assertNotIn(event["summary"], original)
+        report, html = self.refresh(original, {"update": {"a": {
+            "evidence": "New talk", "links": [{"url": "https://example.org/talk"}]}}})
+        self.assertEqual(report["contacted"], 0)
+        self.assertEqual(json.loads(DATA.search(html)[1])["people"][0]["activity"], [event])
+
     def test_only_confirmed_sends_count_as_contacted(self):
         self.data["sequence"] = {"steps": [{"subject": "Invitation", "body": "Interested?"}]}
         self.data["people"] = [
@@ -71,6 +117,8 @@ class PeopleArtifactTest(unittest.TestCase):
         for fields in ({"status": "Replied"}, {"stepsSent": [1, 1]},
                        {"email": "a@example.org", "status": "Ready"},
                        {"status": "Enrolled"},
+                       {"activity": "sent"}, {"activity": [{"type": "reply", "summary": "No prior send"}]},
+                       {"activity": [{"type": "sent", "summary": "Draft"}]},
                        {"status": "OOO", "stepsSent": [1], "repliedAtStep": 1}):
             with self.subTest(fields=fields):
                 self.data["people"] = [{"name": "A", **fields}]
@@ -115,6 +163,7 @@ class PeopleArtifactTest(unittest.TestCase):
         after = json.loads(DATA.search(html)[1])
         self.assertEqual((report["added"], report["updated"], report["contacted"]), (["b"], ["a"], 1))
         self.assertEqual(DATA.sub("", original), DATA.sub("", html))
+        self.assertEqual(after["pageRevision"], 1)
         self.assertEqual(after["sequence"], before["sequence"])
         first, second = after["people"]
         self.assertEqual(first, {**before["people"][0], "fields": {"city": "Tokyo", "posts": 3},
@@ -123,6 +172,48 @@ class PeopleArtifactTest(unittest.TestCase):
         report, retry = self.refresh(html, changes)
         self.assertEqual((report["added"], report["updated"], report["skipped"]), ([], [], ["b"]))
         self.assertEqual(retry, html)
+
+    def test_refresh_flags_changed_unsent_copy_but_not_new_sources(self):
+        self.data["sequence"] = {"steps": [{"subject": "Workshop", "body": "Your {{topic}} talk"}]}
+        self.data["people"] = [{"id": "a", "name": "Alex", "evidence": "Original",
+                                "variables": {"topic": "testing"}, "fields": {"area": "Testing"}}]
+        change = {"evidence": "Original", "links": [{"url": "https://example.org/another"}]}
+        _, sourced = self.refresh(self.current_page(), {"update": {"a": change}})
+        self.assertNotIn("previewNeedsReview", json.loads(DATA.search(sourced)[1])["people"][0])
+        for facts in ({"evidence": "Corrected"}, {"fields": {"area": "Deployment"}}):
+            patch = {"update": {"a": {**change, **facts}}}
+            _, updated = self.refresh(sourced, patch)
+            self.assertTrue(json.loads(DATA.search(updated)[1])["people"][0]["previewNeedsReview"])
+            self.assertEqual(self.refresh(updated, patch)[1], updated)
+
+    def test_profile_correction_invalidates_only_the_affected_draft_prompt(self):
+        self.data["sequence"] = {"steps": [{"subject": "Invite", "body": "Talk?"}] * 2}
+        self.data["people"] = [
+            {"id": uid, "name": uid, "email": uid + "@example.org", "emailStatus": "verified",
+             "stepsSent": [1], "status": "In sequence", "evidence": "Original", "pendingDraftStep": 2,
+             "lastCheckedAt": "2026-01-01T10:00:00Z", "nextStep": "Review draft", "nextSend": "Review"}
+            for uid in ("a", "b")
+        ]
+        change = {"evidence": "Original", "links": [{"url": "https://example.org/another"}]}
+        _, sourced = self.refresh(self.current_page(), {"update": {"a": change}})
+        self.assertEqual(json.loads(DATA.search(sourced)[1])["people"][0]["pendingDraftStep"], 2)
+        _, updated = self.refresh(sourced, {"update": {"a": {**change, "evidence": "Corrected"}}})
+        first, second = json.loads(DATA.search(updated)[1])["people"]
+        self.assertTrue(first["previewNeedsReview"])
+        self.assertTrue({"pendingDraftStep", "nextStep", "nextSend"}.isdisjoint(first))
+        self.assertEqual(first["stepsSent"], [1])
+        self.assertEqual(second["pendingDraftStep"], 2)
+
+    def test_bounced_address_is_not_verified_or_reintroduced_as_a_new_profile(self):
+        self.data["people"] = [{"id": "a", "name": "Alex", "status": "Bounced", "stepsSent": [1],
+                                "email": "a@example.org", "emailStatus": "verified"}]
+        html = self.current_page()
+        self.assertEqual(json.loads(DATA.search(html)[1])["people"][0]["emailStatus"], "unverified")
+        report, _ = self.refresh(html, {"add": [{
+            "id": "b", "name": "Alex", "email": "A@example.org", "emailStatus": "verified",
+            "evidence": "Talk", "links": [{"url": "https://example.org/a"}],
+        }]})
+        self.assertEqual((report["verified"], report["skipped"]), (0, ["b"]))
 
     def test_refresh_recognizes_duplicate_profiles_and_verified_addresses(self):
         person = {"name": "Author", "evidence": "Talk", "links": [{"url": "https://www.linkedin.com/in/abc/"}]}

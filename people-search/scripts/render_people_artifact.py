@@ -2,13 +2,19 @@
 import argparse
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "people-artifact-empty.html"
 BLOCK = '<script id="okou-artifact-data" type="application/json">'
 SCHEMA = "okou.people-sequence-artifact/v1"
 VALID_STATUSES = {"On hold", "Ready", "In sequence", "Replied", "Positive", "OOO", "Bounced", "Paused"}
+PERSONAL_PROFILE_LABELS = {
+    "personal site", "personal website", "personal homepage", "personal profile", "research profile",
+    "professional profile", "professional bio", "bio", "homepage", "website", "个人主页", "个人网站",
+}
 GITHUB_RESERVED = {
     "about", "apps", "blog", "collections", "contact", "enterprise", "events",
     "explore", "features", "issues", "join", "login", "marketplace", "new",
@@ -35,9 +41,23 @@ def text(value):
     return isinstance(value, str) and value.strip()
 
 
-def prepare(data):
+def review_time(value):
+    if not isinstance(value, str) or not re.fullmatch(
+        r"\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)", value
+    ):
+        return False
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return True
+
+
+def prepare(data, *, source=False):
     require(isinstance(data, dict) and data.get("schema") == SCHEMA, f"Expected schema {SCHEMA}")
     require(text(data.get("title")) and isinstance(data.get("people"), list), "Supply a title and a people array.")
+    revision = data.get("pageRevision", 0)
+    require(type(revision) is int and revision >= 0, "Invalid page revision.")
     columns = data.get("tableColumns", [])
     require(isinstance(columns, list) and len(columns) <= 3, "Use up to 3 comparison columns.")
     keys = []
@@ -50,11 +70,16 @@ def prepare(data):
     steps = sequence.get("steps") if isinstance(sequence, dict) else None
     if sequence is not None:
         require(isinstance(steps, list) and steps, "Use sequence=null until there is a draft.")
+        if not source and "timeZone" in sequence:
+            try:
+                ZoneInfo(sequence["timeZone"])
+            except (ZoneInfoNotFoundError, TypeError, ValueError):
+                raise ValueError("Use an IANA time zone for sequence.timeZone.") from None
         for n, step in enumerate(steps, 1):
             require(isinstance(step, dict) and text(step.get("subject")) and text(step.get("body")), f"Step {n} needs subject and body.")
             require(type(step.get("step", n)) is int and step.get("step", n) == n, "Number steps consecutively from 1.")
 
-    ids = set()
+    ids, addresses = set(), set()
     for i, row in enumerate(data["people"], 1):
         where = f"Person {i}"
         require(isinstance(row, dict) and text(row.get("name")), f"{where} needs a name.")
@@ -80,13 +105,40 @@ def prepare(data):
         verdict = row.setdefault("emailStatus", "unverified" if email else "missing")
         require(verdict in (("verified", "unverified") if email else ("missing",)), f"{where} has inconsistent email and emailStatus.")
         status = row.get("status")
+        if status == "Bounced" and email:
+            row["emailStatus"] = "unverified"
         require(status is None or (isinstance(status, str) and status in VALID_STATUSES),
                 f"{where} has an invalid status.")
         require(status != "Ready" or verdict == "verified", f"{where} needs a verified address for Ready.")
 
+        if row.get("doNotContact"):
+            require(status in ("On hold", "Paused", "Bounced", "Replied", "Positive"),
+                    f"{where} must remain out of outreach after an opt-out.")
+        if not source and email and (verdict == "verified" or status == "Bounced"):
+            require(email.casefold() not in addresses, f"{where} repeats a direct email. Check the recipients.")
+            addresses.add(email.casefold())
+
         sent = row.get("stepsSent", [])
         require(isinstance(sent, list) and all(type(n) is int and 1 <= n <= (len(steps) if steps else 1) for n in sent)
-                and len(sent) == len(set(sent)), f"{where} has invalid or repeated sent steps.")
+                and sent == list(range(1, len(sent) + 1)), f"{where} needs consecutive sent steps from 1.")
+        if not source and row.get("nextDueAt") is not None:
+            if status in ("Paused", "Bounced", "Positive", "Replied"):
+                row.pop("nextDueAt")
+            else:
+                require(status in ("In sequence", "OOO") and review_time(row["nextDueAt"]),
+                        f"{where} needs an active review with a valid ISO time and UTC offset in nextDueAt.")
+        if not source and sequence and sequence.get("previewOnly"):
+            require(not sent, "A preview-only page cannot contain sent steps.")
+            if row.get("personalizedSubject") or row.get("personalizedBody"):
+                require(text(row.get("personalizedSubject")) and text(row.get("personalizedBody")),
+                        f"{where} needs both personalizedSubject and personalizedBody for preview.")
+        activity = row.get("activity", [])
+        require(isinstance(activity, list), f"{where} needs an activity array.")
+        for event in activity:
+            require(isinstance(event, dict) and event.get("type") in ("reply", "ooo", "bounce", "note")
+                    and text(event.get("summary")) and ("at" not in event or text(event["at"])),
+                    f"{where} has an invalid activity entry.")
+            require(event["type"] == "note" or sent, f"{where} has an email outcome without a recorded send.")
         reply = row.get("repliedAtStep")
         require(reply is None or (type(reply) is int and reply in sent and row.get("status") in ("Replied", "Positive")),
                 f"{where} needs a human reply tied to a sent step.")
@@ -102,8 +154,17 @@ def prepare(data):
 def identity_keys(row):
     """Shared articles and company links are evidence, not personal identifiers."""
     yield ("id", row["id"])
-    if row.get("emailStatus") == "verified":
+    if row.get("emailStatus") == "verified" or (row.get("status") == "Bounced" and row.get("email")):
         yield ("email", row["email"].casefold())
+    # An initial and surname alone cannot identify a person. Limit this
+    # extra check to the same explicitly personal profile, never a shared paper.
+    parts = row["name"].casefold().split()
+    for link in row.get("links", []):
+        label = str(link.get("label") or link.get("title") or "").strip().casefold()
+        if len(parts) >= 2 and (link.get("kind") == "personal" or label in PERSONAL_PROFILE_LABELS):
+            url = urlsplit(link["url"])
+            yield ("profile", (url.hostname or "").removeprefix("www."), url.path.rstrip("/"),
+                   url.query, parts[0][0], parts[-1])
     urls = [link["url"] for link in row.get("links", [])]
     for url in [row.get("linkedin"), *urls]:
         if not text(url):
@@ -134,8 +195,8 @@ def refresh(data, changes):
     require(isinstance(additions, list) and isinstance(updates, dict), "Use an add array and updates keyed by ID.")
     by_id = {row["id"]: row for row in data["people"]}
     report = {"added": [], "updated": [], "skipped": []}
-    research = {"evidence", "links", "fields"}
-    profile = research | {"id", "name", "role", "company", "location", "email", "emailStatus", "nextStep"}
+    research = {"evidence", "links", "fields", "role", "company", "location"}
+    profile = research | {"id", "name", "email", "emailStatus", "nextStep"}
 
     for item in [*updates.values(), *additions]:
         require(isinstance(item, dict) and text(item.get("evidence")) and isinstance(item.get("links"), list)
@@ -151,10 +212,27 @@ def refresh(data, changes):
             if not any(old["url"] == link["url"] for old in links):
                 links.append(link)
         changed = {**row, "evidence": patch["evidence"], "links": links}
+        for key in ("role", "company", "location"):
+            if key in patch:
+                require(text(patch[key]), f"Supply a confirmed {key}.")
+                changed[key] = patch[key]
         if patch.get("fields"):
             changed["fields"] = {**row.get("fields", {}), **patch["fields"]}
         if changed != row:
+            # A new source alone leaves the copy valid. Changed facts require a fresh review.
+            facts_changed = any(row.get(k) != changed.get(k) for k in research - {"links"})
+            if changed.get("company") != row.get("company") and row.get("emailStatus") == "verified":
+                changed["emailStatus"] = "unverified"
+                if row.get("status", "Ready") == "Ready":
+                    changed["status"] = "On hold"
+            if facts_changed and data.get("sequence") and not row.get("stepsSent"):
+                changed["previewNeedsReview"] = True
             row.update(changed)
+            if facts_changed and row.get("pendingDraftStep"):
+                # The original draft stays in the mailbox until it can be checked against the new facts.
+                for key in ("pendingDraftStep", "nextStep", "nextSend"):
+                    row.pop(key, None)
+                row["previewNeedsReview"] = True
             report["updated"].append(uid)
 
     seen = {key for row in data["people"] for key in identity_keys(row)}
@@ -181,8 +259,9 @@ def handoff(data, refresh):
     if not data["people"]:
         return "Report the gap and a specific search adjustment."
     if any(p["emailStatus"] == "verified" and p.get("status", "Ready") == "Ready" for p in data["people"]):
-        return ("Interactive shortlist: verify the page, deliver the exact URL with coverage notes, and close with "
-                "one warm conversational question offering email strategy/cadence (people-outreach) or ongoing search.")
+        return ("Interactive shortlist: verify the page, deliver the exact URL with coverage notes, "
+                "and continue into people-outreach Step 1 (recipient recommendation and timing choice) "
+                "unless the user opted out of outreach.")
     return ("Interactive shortlist: verify the page and note holds or indirect channels. "
             "No direct email enrollment.")
 
@@ -205,8 +284,10 @@ def main():
         embedded = json.loads(html[start:end])
         report = {}
         if args.refresh_from:
-            data = prepare(embedded)
+            data = prepare(embedded, source=True)
             report = refresh(data, request)
+            if report["added"] or report["updated"]:
+                data["pageRevision"] = data.get("pageRevision", 0) + 1
             prepare(data)
         else:
             require(embedded.get("people") == [], "Use the empty template.")
