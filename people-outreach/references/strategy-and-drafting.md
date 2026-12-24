@@ -5,7 +5,7 @@ Use this guide alongside [SKILL.md](../SKILL.md). Keep all outreach strictly dra
 ## 1. Recommend recipients and settle timing
 
 - **Who to recommend:** Highlight the strongest verified matches with specific reasons grounded in their work, a concrete ask, and a proposed schedule. If the user's goal isn't stated, frame a conditional suggestion without inventing commitments, budget, or credentials.
-- **Verified direct emails only:** Only enroll contacts with validated direct work emails (run `people-search` contact checks first if unverified). Keep shared, agency, or unverified addresses out of direct batches; when only an indirect channel exists, suggest a specific intro or forwarding ask instead.
+- **Verified emails:** Enroll contacts with validated professional emails (run `people-search` contact checks first if unverified). When an address is an agency, booking, or shared inbox, note who may read it and tailor the ask accordingly (e.g., a booking or forwarding request). Keep unverified addresses out of email batches until checked.
 - **Timing decision:** Skip straight to [Offer first-email approaches](#2-offer-first-email-approaches) if the user already specified a one-off send or a complete schedule. Otherwise recommend one schedule (Day 1 = first send) and let the user accept, customize, choose first-email-only, or skip:
 
 | Outreach goal | Example timing |
