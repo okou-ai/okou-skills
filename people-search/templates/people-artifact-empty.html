@@ -68,7 +68,7 @@
       font-size: 13.5px; display: inline-flex; gap: 8px; align-items: center; cursor: pointer;
       background: transparent; border: none; padding: 0; color: var(--ink-secondary);
     }
-    .rail nav button { width: 100%; border-radius: 8px; padding: 8px 12px; gap: 11px; margin: 1px 0; }
+    .rail nav button { width: 100%; border-radius: 8px; padding: 8px 12px; gap: 11px; margin: 1px 0; text-align: left; }
     .rail button small { margin-left: auto; color: #716f6b; font-size: 12px; font-variant-numeric: tabular-nums; }
     .rail button .dot { margin-inline: 5px; width: 8px; height: 8px; }
     .rail button:hover, .bare:hover { background: #f0eeea; }
@@ -891,8 +891,8 @@
         <button type="button" data-view="overview" aria-controls="view-overview"></button>
         <button type="button" data-view="analytics" id="tab-analytics" aria-controls="view-analytics"></button>
         <button type="button" data-view="sequence" id="tab-sequence" aria-controls="view-sequence"></button>
-        <button type="button" data-view="plan" aria-controls="view-plan"></button>
-        <button type="button" data-view="activity" aria-controls="view-activity"></button>
+        <button type="button" data-view="plan" id="tab-plan" aria-controls="view-plan"></button>
+        <button type="button" data-view="activity" id="tab-activity" aria-controls="view-activity"></button>
       </nav>
       <nav id="slices"></nav>
     </aside>
@@ -1028,6 +1028,7 @@
         plan: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4M16 3v4M8 14h.1M12 14h.1M16 14h.1M8 17h.1M12 17h.1",
         activity: "M3 11a9 9 0 1 1 2.5 7.3M3 5v6h6M12 7v5l4 2",
         ALL: "M15 20v-2a6 6 0 0 0-6-6H8a6 6 0 0 0-6 6v2M12.5 6.5a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 3a4 4 0 0 1 0 7.5M17 13a6 6 0 0 1 5 6v1",
+        REVIEW: "M4 20h4l10-10-4-4L4 16v4zM13 7l4 4",
         DUE: "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5"
       };
       const icon = key => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${shapes[key]}"/></svg>`;
@@ -1322,8 +1323,11 @@
           p.nextStep = "Review the updated profile before sending";
         }
       }
+      const hasPlan = !previewOnly && (hasOutreach || people.some(p => Number.isFinite(checkTime(p)) || awaitingReview(p)));
+      const hasActivity = !previewOnly && (hasOutreach || people.some(p => Array.isArray(p.activity) && p.activity.length > 0));
       const groups = [
         { key: "ALL", label: "All people", matches: () => true },
+        ...(savedView?.scope === "REVIEW" || people.some(awaitingReview) ? [{ key: "REVIEW", label: "Awaiting review", matches: awaitingReview }] : []),
         ...(savedView?.scope === "DUE" || people.some(p => Number.isFinite(checkTime(p))) ? [{ key: "DUE", label: "Checks due", matches: due }] : [])
       ];
       const statuses = [...new Set([...data.statuses, ...people.map(p => p.status)])]
@@ -1527,6 +1531,8 @@
 
         document.getElementById("artifact-subtitle").textContent = data.subtitle;
         document.getElementById("tab-sequence").classList.toggle("hidden", !hasSequence);
+        document.getElementById("tab-plan").classList.toggle("hidden", !hasPlan);
+        document.getElementById("tab-activity").classList.toggle("hidden", !hasActivity);
         renderNavigation();
         document.getElementById("tab-analytics").classList.toggle("hidden", !hasOutreach);
         document.getElementById("btn-export-csv").classList.toggle("hidden", !hasPeople);
@@ -1784,6 +1790,7 @@
           if (exactName) return nameOf(p) === query;
           if (exactProject) return projects(p).includes(query);
           const text = [p.name, p.role, p.company, p.location, p.email, p.status, statusLabel(p.status),
+            p.doNotContact ? "do not contact" : "",
             p.nextStep, p.lastActivity, p.evidence, p.notes, p.replySummary, p.bounceReason, p.oooNote,
             ...Object.entries(p.fields).flatMap(([key, value]) => [key, fieldLabel(key), value]),
             ...p.links.flatMap(link => [link.title, link.label, link.url])]
@@ -1913,6 +1920,7 @@
         empty.classList.toggle("hidden", !!rows.length);
         if (!rows.length) {
           empty.textContent = !hasPeople ? "No contacts yet."
+            : scope.key === "REVIEW" && !people.some(awaitingReview) ? "No drafts awaiting your review."
             : scope.key === "DUE" && !people.some(due) ? "No checks due yet."
             : "No matches. Try a different search or clear the filters.";
           return;
@@ -1930,6 +1938,9 @@
       }
 
       function statusPill(p) {
+        if (p.doNotContact) {
+          return `<span class="pill status-cell pill-danger"><span class="dot"></span>Do not contact</span>`;
+        }
         const color = { "In sequence": "blue", Positive: "ok", Bounced: "danger", Ready: "warn", OOO: "purple", Replied: "teal" }[p.status] || "neutral";
         return `<span class="pill status-cell pill-${color}"><span class="dot"></span>${esc(statusLabel(p.status))}</span>`;
       }
@@ -2003,7 +2014,7 @@
                       ${identity(p, cardSubtitle(p))}
                       <div class="pipeline-card-foot">
                         <span>${esc(leftFoot)}</span>
-                        <span>${esc(p.nextStep || "")}</span>
+                        <span>${esc(p.doNotContact ? "Do not contact" : (p.nextStep || ""))}</span>
                       </div>
                     </div>
                   `;
@@ -2358,26 +2369,28 @@
         const headers = [
           "Name", "Role", "Company", "Location", "Match %", "Status",
           "Current Step", "Next Send", "Email", "Email Status",
-          "Last Activity", "Next Step", "LinkedIn", "Website", "Evidence", "Reply / Bounce", "Notes"
+          "Last Activity", "Next Step", "Links", "Evidence", "Reply / Bounce", "Notes"
         ];
         const fieldKeys = [...new Set(rows.flatMap(p => Object.keys(p.fields)))];
-        const linkNames = [...new Set(rows.flatMap(p => p.links.map(link => link.title)))]
-          .filter(name => name !== "LinkedIn" && name !== "Website");
         const appendHeader = (name) => {
           let label = name;
           for (let i = 2; headers.includes(label); i++) label = `${name} (${i})`;
           headers.push(label);
         };
         fieldKeys.forEach(key => appendHeader(fieldLabel(key)));
-        linkNames.forEach(appendHeader);
-        const urlsFor = (p, name) => p.links.filter(link => link.title === name).map(link => link.url).join(" | ");
+        const formatLinks = (p) => p.links.map(link => {
+          const label = link.label || link.title;
+          return label && label !== link.url ? `${label}: ${link.url}` : link.url;
+        }).join(" | ");
+        const csvStatus = (p) => p.doNotContact
+          ? (p.status === "Paused" || p.status === "On hold" ? "Do not contact" : `${statusLabel(p.status)} · Do not contact`)
+          : statusLabel(p.status);
         downloadCsv("people-shortlist.csv", headers, rows.map(p => [
-          p.name, p.role, p.company, p.location, p.match ?? "", p.status,
+          p.name, p.role, p.company, p.location, p.match ?? "", csvStatus(p),
           p.currentStep, p.nextSend, p.email, p.emailStatus,
-          p.lastActivity, p.nextStep, urlsFor(p, "LinkedIn") || p.linkedin, urlsFor(p, "Website") || p.website,
+          p.lastActivity, p.nextStep, formatLinks(p),
           p.evidence, p.replySummary || p.oooNote || p.bounceReason || "", p.notes,
-          ...fieldKeys.map(key => Object.hasOwn(p.fields, key) ? p.fields[key] : ""),
-          ...linkNames.map(name => urlsFor(p, name))
+          ...fieldKeys.map(key => Object.hasOwn(p.fields, key) ? p.fields[key] : "")
         ]));
       }
 
@@ -2437,7 +2450,8 @@
       }
 
       function switchView(view) {
-        if (view === "analytics" && !hasOutreach || view === "sequence" && !hasSequence) view = "overview";
+        if (view === "analytics" && !hasOutreach || view === "sequence" && !hasSequence
+            || view === "plan" && !hasPlan || view === "activity" && !hasActivity) view = "overview";
         activeView = view;
         closeOverlay();
         views.forEach(btn => btn.setAttribute("aria-current", btn.dataset.view === view ? "page" : "false"));

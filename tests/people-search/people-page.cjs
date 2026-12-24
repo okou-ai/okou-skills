@@ -19,8 +19,10 @@ async function test() {
     page.on('pageerror', e => errors.push(e.message));
     const people = [
       { id: 'a', name: 'Ana Lee', status: 'On hold', fields: { system: 'Project A / Project B' },
+        links: [{ label: 'Talk', url: 'https://example.org/talk' }, { label: 'Blog', url: 'https://example.org/blog' }],
         personalizedSubject: 'Review the API?', personalizedBody: 'A single question.' },
       { id: 'b', name: 'Ben Wu', status: 'On hold', fields: { system: 'Project C' },
+        links: [{ label: 'Case Study', url: 'https://example.org/case' }],
         evidence: 'Joint work with Ana Lee, compared to Project A.' }
     ];
     const data = { title: 'Reviewers', people,
@@ -34,6 +36,8 @@ async function test() {
     }
     const ids = () => page.locator('[data-row-id]:visible').evaluateAll(rows => rows.map(r => r.dataset.rowId));
     await render();
+    assert(!await page.isVisible('#tab-plan'));
+    assert(!await page.isVisible('#tab-activity'));
     for (const q of [' ANA  LEE ', 'Project A', 'Project B']) {
       await page.fill('#search-input', q);
       assert.deepEqual(await ids(), ['a']);
@@ -41,6 +45,10 @@ async function test() {
     const download = page.waitForEvent('download');
     await page.click('#btn-export-csv');
     const csv = fs.readFileSync(await (await download).path(), 'utf8');
+    const header = csv.split('\n')[0];
+    assert.match(header, /"Links"/);
+    assert.doesNotMatch(header, /"LinkedIn"|"Website"|"Talk"|"Blog"|"Case Study"/);
+    assert.match(csv, /Talk: https:\/\/example\.org\/talk \| Blog: https:\/\/example\.org\/blog/);
     assert.match(csv, /Ana Lee/);
     assert.doesNotMatch(csv, /Ben Wu/);
     await page.fill('#search-input', '');
@@ -74,11 +82,19 @@ async function test() {
     data.people = [];
     data.sequence = null;
     await render();
+    assert(!await page.isVisible('#tab-plan'));
+    assert(!await page.isVisible('#tab-activity'));
+    assert(!await page.isVisible('#btn-export-csv'));
+    data.people = [{ id: 'c', name: 'Cal', status: 'Paused', stepsSent: [1], doNotContact: true }];
+    await render();
+    assert.match(await page.innerText('[data-row-id="c"]'), /Do not contact/);
+    await page.fill('#search-input', 'do not contact');
+    assert.deepEqual(await ids(), ['c']);
+    await page.fill('#search-input', '');
     for (const view of ['plan', 'activity']) {
       await page.click('#rail [data-view="' + view + '"]');
       await page.reload();
       assert(await page.isVisible('#view-' + view));
-      assert(!await page.isVisible('#btn-export-csv'));
     }
     assert.deepEqual(errors, []);
   } finally {

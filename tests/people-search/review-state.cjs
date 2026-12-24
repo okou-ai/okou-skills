@@ -73,6 +73,8 @@ async function test() {
     assert.doesNotMatch(csv, /Flo|Bo Li|Overdue/);
     await page.click('#rail [data-slice=DUE]');
     assert.deepEqual(await page.locator('[data-row-id]:visible').evaluateAll(list => list.map(r => r.dataset.rowId)), ['past', 'today']);
+    await page.click('#rail [data-slice=REVIEW]');
+    assert.deepEqual(await page.locator('[data-row-id]:visible').evaluateAll(list => list.map(r => r.dataset.rowId)), ['a', 'first']);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
