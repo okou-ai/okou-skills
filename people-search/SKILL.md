@@ -10,8 +10,8 @@ Find people who meet the user's requirements using public evidence, task-relevan
 
 ## Main flow
 
-1. **Align on Target Persona (plain chat, no `okou chat form`).** Skip straight to step 2 if the user gave specific names/list, locked concrete criteria, asked to start immediately, or triggered a scheduled run.
-2. **Search, verify, and enrich.** Search with a single agent or parallel subagents, then run [Contacts](#contacts) once (`check_emails.py` + `work_emails.py`).
+1. **Align on Target Persona.** Skip straight to step 2 if the user gave specific names/list, locked concrete criteria, asked to start immediately, or triggered a scheduled run.
+2. **Search, verify, and enrich.** Deduplicate matches across sources, then run [Contacts](#contacts) once (`check_emails.py` + `work_emails.py`).
 3. **Deliver.** Share a concise summary table, coverage/gaps notes, and a private read-only [People page](references/people-artifact.md) (`sequence: null`). Unless the user asked for list-only, research-only, or opted out of outreach, transition directly into `people-outreach` Step 1 (recipient recommendation and timing choice) in the same reply.
 
 - **Scope boundary:** Never draft emails, access mailboxes, or create outreach workflows inside this skill.
@@ -40,26 +40,12 @@ If the user gave no topic, product, or goal yet, ask one brief question in chat 
 Otherwise—when given a product/company URL, business goal, or broad category—propose a researched Target Persona before launching bulk sourcing:
 1. **Light background research:** Read any shared URL/brief and run 1–2 quick `web_search` lookups to understand the niche. Do not launch bulk sourcing or paid email lookups yet.
 2. **Present a concise Target Persona in chat** (in the user's language, tailored with the matching scenario playbook): core persona, priority segments (P0/P1) and exclusions, key screening criteria, and optionally 2–3 benchmark examples.
-3. **Confirm 2–4 key levers in chat (no `okou chat form`):** Right below the Persona, state your recommended defaults inline for the 2–4 highest-impact constraints so the user can reply "OK" or tweak naturally. Follow the scenario playbook's "Do NOT ask" rules, then wait.
+3. **Confirm 2–4 key levers in chat:** Right below the Persona, state your recommended defaults inline for the 2–4 highest-impact constraints so the user can reply "OK" or tweak naturally. Follow the scenario playbook's "Do NOT ask" rules, then wait.
 4. **Lock and carry forward:** Apply the confirmed Persona to the search and carry it into the People page's `persona` section without adding extra restrictions the user didn't ask for.
-
-## Search mode: Single agent vs. parallel search
-
-Choose based on expected breadth, not a fixed headcount:
-- **Single agent:** For focused searches, small lists, named-person verification/enrichment, or when subagents are unavailable.
-- **Parallel search:** For broader coverage when subagents are available, launch **2 parallel finder subagents** on complementary starting routes (adapted from the table below). Pass each finder the confirmed criteria, any prior exclusions, and its starting route; let each return verified people with evidence links and quotes. Deduplicate their results, enrich missing profile details (in parallel if large), and run [Contacts](#contacts) **once** as coordinator before delivering.
-
-| Request | Route 1 starts from | Route 2 starts from |
-| --- | --- | --- |
-| Creators, writers, educators | Platforms where their work lives (video, podcast, social, blog in target language) | Articles, portfolios, publisher/agency/award listings naming creators |
-| Investors | Funding announcements and deal records for sector, stage, region | Firm team/thesis pages, investor profiles, portfolio lists |
-| Experts, researchers, trainers | Papers, reports, talks, courses, datasets, project pages | Organizations, programs, case studies, events naming practitioners |
-| Candidates for hire | Original work (repos, papers, case studies, talks) | Professional-profile search by role, skill, location |
-| Customers, partners, B2B leads | Qualifying organizations (case studies, customer lists, news), then role owners | Professional-profile search by role, industry, region |
 
 ## How to work
 
-1. **Plan directions:** Map role titles/synonyms (including local languages), target orgs, publications, platforms, and regions. Exclude previously delivered people on follow-ups.
+1. **Plan directions:** Map role titles/synonyms (including local languages), target orgs, publications, platforms, and regions. Search complementary sources such as profiles, original work, and organization pages. Exclude previously delivered people on follow-ups.
 2. **Search and skim:** Skim titles, links, and snippets first; open full pages only for promising matches. For large API responses, `python3 "$S/scripts/compact.py" call <tool> '<input JSON>'` keeps output concise and lets you inspect specific items (`--item <n> --terms '...'`) without dumping raw JSON.
 3. **Confirm with public evidence:** Count a person only when public evidence proves each hard requirement—including organization-level criteria (the person's own profile counts when describing their current role). A title or keyword alone is not enough. Keep the link and a short supporting quote; list partially verified prospects separately as leads with what is missing.
 4. **Control paid calls:** Paid search tools bill per record or per page—start around 10 records where a limit is exposed and page further only while results stay relevant. Stop when directions are covered or new queries mostly repeat existing matches.
@@ -86,7 +72,7 @@ Capture the specifics that help the user compare and reach each person—actual 
 
 ## Contacts
 
-Delivering an email is best-effort: by default, try to find a verified professional email for each confirmed person, and keep qualified people even when none is found. Start with published professional, business, booking, or agency emails on current pages, bios, or papers (note when an address is an agency or shared inbox). Never guess addresses or seek private personal phones/emails.
+Delivering an email is best-effort: by default, try to find a verified professional email for each confirmed person, and keep qualified people even when none is found. Start with published professional, business, booking, or agency emails on current pages, bios, or papers (note when an address is an agency or shared inbox). Never guess addresses.
 
 1. **Verify published addresses** once per batch using `$S` (this skill's folder): `python3 "$S/scripts/check_emails.py" people.md --fix > checks.json`. Only `valid` settles a verified address; `accept_all`, `unknown`, or unchecked stays unverified; invalid addresses are removed.
 2. **Run the [work email waterfall](references/tool-evidence.md#work-email-waterfall)** once for selected people still missing a verified email who have a confirmed name and current employer domain (unless the user opted out or budget limits apply): `python3 "$S/scripts/work_emails.py" selected.json checks.json`. Never upload private lists or notes.
