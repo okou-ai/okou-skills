@@ -1,45 +1,23 @@
-# Scenario Playbook: Creator & KOL Sourcing (Outlier-First)
+# Creator & KOL Sourcing
 
-## When to use
-Use this playbook when finding YouTube, TikTok, Instagram, X, Substack, or podcast creators, influencers, or brand ambassadors.
+Use for YouTube, TikTok, Instagram, X, Substack, or podcast creators, influencers, and brand ambassadors. Follow the Persona alignment flow in `SKILL.md` with these domain rules.
 
-## 1. Propose Creator Persona & Confirm Key Levers in Chat
-Skip this step and start searching immediately if the user already locked concrete criteria (platform, specific sub-niche, scale/region, or reference creators to match) or asked to run right away.
+## Key levers to confirm (when unlocked)
 
-When the user gives a product/brand URL, campaign goal or broad creator brief:
-1. **Research lightly first**: inspect the product/brand and niche so the persona reflects real content formats and audience fit. Do not launch bulk sourcing yet.
-2. **Present a concrete Creator Persona in chat**:
-   - Core creator profile and why their audience matches the product or campaign;
-   - Priority content angles/sub-niches (P0 / P1) and exclusions (e.g., brand accounts, repost aggregators, off-topic viral clips);
-   - Proposed criteria: platform(s), typical view/subscriber band, audience language/region, collaboration format and search terms;
-   - Optionally 2–3 representative reference channels/handles to calibrate style.
-3. **Confirm 2–4 key levers directly in chat (no `okou chat form`)**: right below the Persona, ask if it looks right and list the key dimensions to confirm or tweak with your recommended defaults stated inline, inviting the user to approve or adjust in chat.
+- **Platform(s)**, **content niche/angle**, **creator scale** (subscriber/typical-view band sized for the niche and budget), **audience language/region**, and **collaboration goal** (breakout reach, niche authority, paid tutorial/sponsorship, or interview—only if it changes who to pick).
+- **Do NOT ask:** follower tiers or viral thresholds in a tiny specialist niche (caps hurt recall); niche/platform when reference creators were already given; list size up front.
 
-Key levers to confirm when not already locked:
-- **Platform(s)**: where the creators should be active, if not already clear from the request.
-- **Content niche / angle**: specific topics, formats or product fit if the request is too broad.
-- **Creator scale**: follower/subscriber or typical-view ranges sized for that niche and budget (do not reuse one fixed tier ladder across every vertical).
-- **Audience language / region**: when target market or language matters.
-- **Collaboration goal**: e.g., breakout viral reach, steady niche authority, UGC/sponsorship or editorial/interview fit (only when it changes who to pick).
+## Qualification & outlier rules
 
-**Do NOT ask:**
-- Do not ask follower tiers or enforce viral/outlier thresholds when searching for specialist creators in a tiny niche (strict caps filter out most relevant people).
-- Do not re-ask niche or platform when the user already gave reference creators or channels to match.
-- Do not ask for list size up front (default to a fast calibration batch unless the user asks for more).
-
-## 2. Outlier Scoring & Qualification Rules
-- **Outlier Score**: `Outlier Score = recent hit views / median views of >= 8 baseline posts`.
-  - Exclude pinned posts, posts older than 6 months, and brand-new posts under 2 days (views not settled) from the baseline median.
-  - Flag creators with `Outlier Score >= 3.0` as strong breakout momentum, and note steady high-median creators separately from one-off viral spikes.
-- **Content-first verification**: Read actual recent video titles/posts to confirm niche fit; bio keywords alone are insufficient.
-- **Contact path**: Check channel About page, link-in-bio, personal website, and newsletter footer for business/sponsorship emails. Label talent-agency contacts as indirect.
+- **Outlier Score:** `recent hit views / median views of >= 8 baseline posts` (exclude pinned posts, posts older than 6 months, and posts under 2 days old). Flag `Outlier Score >= 3.0` as breakout momentum, and distinguish steady high-median creators from one-off viral spikes.
+- **Content-first check:** Read actual recent titles/posts to confirm niche fit; bios alone aren't enough.
+- **Contacts:** Check channel About pages, link-in-bio, personal sites, media kits, and newsletter footers for business, sponsorship, or agency emails (note when an address belongs to a talent agency).
 
 ### Creators featuring a competitor
 
-When asked who promotes a competing product, search its name, aliases and use cases alongside niche terms. For example, use `tiktok_search` to discover creators, `tiktok_channel_videos` to check their recent work and `tiktok_transcript` to verify a mention. Adapt to the [platform](../references/tool-evidence.md#platform-tools). Separate people who featured the product from similar creators. Exclude brand, store and repost accounts. Link a dated example.
+Search the competitor's name, aliases, and use cases alongside niche terms using the [platform tools](../references/tool-evidence.md#platform-tools) (e.g., `tiktok_search` → `tiktok_channel_videos` → `tiktok_transcript`). Separate creators who featured the product from similar creators, exclude brand/store/repost accounts, and link a dated example. Compare mentions across a recent sample (count, denominator, window) and distinguish one-off mentions, recurring coverage, and disclosed sponsorships. On [repeat searches](../references/continuous-search.md), treat a new video from a known creator as updated evidence rather than a new candidate.
 
-For each promising creator, compare mentions across a recent sample of their own posts. Show the count, denominator and window. Distinguish one-off mentions, recurring coverage and disclosed sponsorships. Repeated mentions alone cannot establish a paid partnership. On [repeat searches](../references/continuous-search.md), treat a new video from a known creator as evidence for that person, never another candidate.
+## Deduplication & evidence
 
-## 3. Quality & Deduplication
-- Deduplicate creators by canonical channel/handle URL (e.g., `youtube:@handle`).
-- Include the breakout video/post URL and its view count compared to the creator's baseline as supporting evidence.
+- Deduplicate by canonical channel/handle URL (e.g., `youtube:@handle`).
+- Include representative or breakout video/post URLs with views vs. baseline.
