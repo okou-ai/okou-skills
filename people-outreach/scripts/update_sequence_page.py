@@ -200,6 +200,41 @@ def preserve_preview(current, proposed, old, new):
         new["firstEmailPreview"] = first_preview(proposed, new)
 
 
+def reconcile_review(current, proposed, old, row):
+    """Keep a verified draft, a future check and a stopped conversation distinct."""
+    sequence = proposed.get("sequence") or {}
+    status = row.get("status")
+    sent = row.get("stepsSent", [])
+    pending = row.get("pendingDraftStep")
+    checked = row.get("lastCheckedAt")
+    if checked is not None:
+        require(review_time(checked), f"{row['id']} needs a valid lastCheckedAt with UTC offset.")
+
+    if pending is not None:
+        require(type(pending) is int and pending > 0, f"{row['id']} needs a positive draft step.")
+        if pending in sent or status not in ("Ready", "In sequence") or row.get("doNotContact"):
+            row.pop("pendingDraftStep")
+        else:
+            require(checked and row["emailStatus"] == "verified" and not row.get("previewNeedsReview")
+                    and not sequence.get("previewOnly") and pending <= len(sequence.get("steps", []))
+                    and sent == list(range(1, pending)),
+                    f"{row['id']} needs a checked draft for the next unsent step and a verified address.")
+            row.pop("nextDueAt", None)
+    if row.get("pendingDraftStep") and old.get("lastCheckedAt"):
+        require(review_time(old["lastCheckedAt"]), f"{row['id']} has an invalid previous check time.")
+        prior = datetime.fromisoformat(old["lastCheckedAt"].replace("Z", "+00:00"))
+        latest = datetime.fromisoformat(checked.replace("Z", "+00:00"))
+        changed = (pending != old.get("pendingDraftStep") or row["email"] != old.get("email")
+                   or sequence.get("version") != (current.get("sequence") or {}).get("version"))
+        require(latest > prior if changed else latest >= prior,
+                f"{row['id']} needs fresh mailbox readback before review.")
+    if (old.get("pendingDraftStep") != row.get("pendingDraftStep")
+            or old.get("nextDueAt") and not row.get("nextDueAt")):
+        for key in ("nextStep", "nextSend"):
+            if old.get(key) == row.get(key):
+                row.pop(key, None)
+
+
 def check_update(current, proposed):
     """Reject stale replacements and reconcile confirmed changes before advancing the revision."""
     revision = current.get("pageRevision", 0)
@@ -234,6 +269,7 @@ def check_update(current, proposed):
             require(new.get("repliedAtStep") == old["repliedAtStep"], conflict)
         for field in ("replySummary", "bounceReason"):
             require(not old.get(field) or text(new.get(field)), conflict)
+        reconcile_review(current, proposed, old, new)
         reconcile_activity(old, new)
         preserve_preview(current, proposed, old, new)
         if new.get("status") in ("Paused", "Bounced", "Positive", "Replied") and old.get("status") != new.get("status"):

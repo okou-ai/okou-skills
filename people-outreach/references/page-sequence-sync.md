@@ -19,7 +19,7 @@ Copy `pageRevision` unchanged when present. The scripts advance it on edits. If 
 | Shortlist, follow-up choice or email strategy preview | Keep `sequence: null` until the timing and copy are settled. During revisions retain the current sequence until its replacement is confirmed. |
 | First email only | Show just step 1. Omit `nextDueAt` and any follow-up schedule. Mark completion after the confirmed send. |
 | One-off or confirmed sequence | Set `sequence.approach`, `cadenceSummary`, `stopRules`, confirmed sender when appropriate and `steps`. Use consecutive `step` numbers from 1, `name`, `dayLabel`, `threading`, `subject` and `body`. Use `New thread` or `Same thread reply`. Fill the first preview from verified `variables` or `personalizedSubject` and `personalizedBody`. |
-| Plan, review or activation | Use `status` and `subtitle` to show the verified state of each applicable trigger, e.g. “Scheduled checks on · Gmail reply monitoring pending”. Clarify draft readiness in `templateNote`. The template's automatic “Draft ready” badge describes the sequence preview. Keep `stepsSent` unchanged for previews, drafts and queued messages. |
+| Plan, review or activation | Use `status` and `subtitle` to show the verified state of each applicable trigger, e.g. “Scheduled checks on · Gmail reply monitoring pending”. Use “Preview only” or “Plan ready” for copy. Keep draft review on the relevant contacts. Keep `stepsSent` unchanged for previews, drafts and queued messages. |
 | Confirmed send | Append its one-based step once to `stepsSent`. Derive `currentStep` from the maximum or omit it. Set `In sequence` for active follow-up. Update `lastActivity`, `nextStep` and `nextSend` in the user's language. Distinguish review dates from send dates. |
 | Reply or exception | Use `Replied` for a human reply, `Positive` only for explicit interest. Write a short `replySummary` and only a known `repliedAtStep`. Use `OOO` with `oooNote`, `Bounced` with `bounceReason` or `Paused` for holds after sending. Stop or defer as appropriate. Before any send use `Ready` only for eligible verified contacts, otherwise `On hold`. |
 | Revision, pause or completion | Preserve completed step numbers, past sends and reply evidence. Revise remaining work only. Clear obsolete due times. Use `nextStep` for the outcome and `nextSend` for “No further email” when finished. For an exhausted sequence with no response use `Paused` with a clear completion note. Preserve actual reply and bounce states. Use top-level `status` for completion and show the automation state separately in `subtitle`. |
@@ -27,7 +27,15 @@ Copy `pageRevision` unchanged when present. The scripts advance it on edits. If 
 For exact timing the following optional JSON keys travel through `update_sequence_page.py`. The page uses them to group follow-up reviews and sort recorded events. Use ISO 8601 timestamps with offsets. Leave unknown times absent. Never infer deadlines from a relative label like “yesterday”.
 
 - `sequence.version` and `sequence.timeZone` identify the current plan and IANA time zone. If using local calendar days, `steps[].delayDays` counts from the previous actual send. For Day 1, 4 and 9 use 0, 3 and 5. Keep other agreed timing rules in the private instructions.
-- `people[].sentAtByStep` maps confirmed step numbers to their actual send times. `nextDueAt` is the earliest time to check eligibility. Remove it on a stop. For an outstanding draft, mark the review in `nextStep` and check the mailbox before preparing another.
+- `people[].sentAtByStep` maps confirmed step numbers to their actual send times. `nextDueAt` is the earliest time to check eligibility. Remove it on a stop. Use “Check for a reply” and “Check Dec 21” in the text fields for older pages.
+
+### Record the next action
+
+Apply these rules per person after mailbox readback, including manual refreshes. For a changed row, record the successful check time in `lastCheckedAt` with its UTC offset. Recheck before carrying a draft across a change of address, step or plan version. Leave other people and unchanged snapshots alone. Never refresh a timestamp on a failed check.
+
+- **Waiting for a check.** Set `nextDueAt` from the actual send and agreed cadence. A past date does not mean the user missed a deadline. For `OOO` (“Out of office”), use the later of the return and the eligible check time. Omit the date if return is unknown. Recheck before resuming. Automatic replies do not count as human replies.
+- **Awaiting your review.** Only when the chosen mailbox confirms an eligible open draft, set `pendingDraftStep` to the next unsent step, e.g. `2` after step 1. Include `lastCheckedAt`, remove `nextDueAt` and write a plain-language `nextStep` for older pages. Keep review links private. A first draft stays at `Ready` outside follow-up. A follow-up draft stays `In sequence`. A preview, approval, timer or missing reply alone never sets this field.
+- **Sent, stopped or no longer reviewable.** Clear `pendingDraftStep` and obsolete instructions on a confirmed send, reply, bounce, opt-out, pause, absence, removed draft or invalidated copy. Recalculate any next check from a confirmed send. Never recreate a removed draft or advance a step based on its disappearance. Represent a confirmed hold without a new deadline. Preserve the last confirmed snapshot on an uncertain read.
 
 **Follow-up plan** shows only contacts with a confirmed send, a dated `nextDueAt` and an active `In sequence` or `OOO` status. The date is for a review. It does not schedule a message.
 
@@ -72,7 +80,7 @@ This fictional two-step example is a complete input. On 21 December the workflow
     "status": "In sequence",
     "lastActivity": "Invitation sent on Dec 18",
     "nextStep": "Check for a reply before drafting",
-    "nextSend": "Review due Dec 21"
+    "nextSend": "Check Dec 21"
   }]
 }
 ```

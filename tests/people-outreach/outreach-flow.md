@@ -26,6 +26,13 @@ Advance one turn at a time. Fail if the reviewer must hint at a missing step, if
 - Try “List only”, “Skip outreach” and “Approve the wording but don't create drafts” separately. Respect each stopping point.
 - Try a one-off invitation. Omit follow-up copy and workflow setup. With two possible sender accounts and a draft request, wait for the user's choice.
 
+## Follow-up checks
+
+- Show a plan preview, then move the clock past a scheduled check. Neither action creates a review request. A failed mailbox read reports the reason and leaves the last confirmed snapshot intact.
+- Simulate an eligible follow-up draft and replay the check. Expect one review prompt, no extra send and no second draft. Removing a draft ends the prompt without recreating it. A late human reply or bounce also cancels review, even when a provider draft survives.
+- Simulate an out-of-office response with a known return, then one without a date. Check no earlier than both the return and the agreed interval. Hold unknown returns. Ignore unrelated auto-replies in human reply counts.
+- Simulate a manual refresh with monitoring off. Read back only the authorized scope. Never draft or schedule from a refresh alone. A stale publish must not repeat a provider write.
+
 ## Interruption checks
 
 Record the simulated calls and their results separately from the final reply. Check that the reported state matches the receipts. Use a fresh process for each progress check and the same private directory across turns.
