@@ -1,55 +1,37 @@
 # Sync outreach state to an existing People page
 
-Use this guide when the shortlist already has a private People page (created by `people-search`). If the user brought an external plain-text list with no People page, skip page updates cleanly rather than inventing a new site.
+Update an existing private People page (created by `people-search`) in-place as outreach progresses, keeping its original layout, URL, and access permissions. If the user only provided a plain-text list with no People page, skip page updates cleanly.
+
+## Core rules
+
+- **Preview vs. active outreach:** When the user only wants copy previews, show the copy on the page without touching mailboxes, due dates, or monitoring.
+- **Mailbox is the source of truth:** Reflect verified reality—keep scheduled checks (`nextDueAt`), verified open drafts awaiting review (`pendingDraftStep` + `lastCheckedAt`), and confirmed sends (`stepsSent`, `sentAtByStep`) distinct. Never infer a send from a preview, draft, review link, or missing draft, and never refresh `lastCheckedAt` on a failed check.
+- **Keep private data out of HTML:** Exclude credentials, provider IDs, review URLs, internal notes, and raw replies from the page JSON.
+- **Preserve history & opt-outs:** Edit only the affected contacts starting from the cloned `#okou-artifact-data` JSON. Keep past sends, replies, bounces, and `doNotContact: true`. Leave newly searched contacts outside the approved batch.
+- **Let the script validate and reconcile:** `update_sequence_page.py` validates schemas, protects history, deduplicates activity entries, clears obsolete check dates or review prompts, and rejects stale writes. On a conflict, re-clone the latest page and reconcile without repeating mailbox actions.
 
 ## Preview without enrollment
 
-When the user asks for copy on the shortlist before any sends, use the bundled template unchanged. Set `sequence.previewOnly: true`, the strategy and ordered steps below, and label the page “Preview only”. For each selected person set `personalizedSubject`, `personalizedBody`, optional `previewStrategy` and `variables` for follow-ups. Remove these preview fields from withdrawn recipients and remove canceled steps. To withdraw the entire preview clear the sequence and its preview fields. Leave missing emails empty and contacts on hold. Do not create due dates, sends, drafts or monitoring. Confirm that the selected profiles and Email templates show the same copy, with zero reviews and events.
+For copy previews before any mailbox work:
+- Set `sequence.previewOnly: true` with `approach`, `cadenceSummary`, `stopRules`, and `steps`, and set top-level `status` to `"Preview only"`.
+- On each selected person, set `personalizedSubject`, `personalizedBody`, optional `previewStrategy`, and `variables` for follow-ups. Keep unverified/missing contacts `On hold` with no due dates, sends, drafts, or monitoring.
+- Clear preview fields from withdrawn contacts (or set `sequence: null` to withdraw the entire preview). If a profile edit sets `previewNeedsReview: true`, recheck the copy and variables before clearing it.
 
-A profile correction hides outdated copy in both views. Recheck the copy before explicitly clearing `previewNeedsReview` with the updated variables and text. Preview approval alone grants no other permission.
+## JSON fields to set
 
-## Update the sequence
+Start from the cloned `#okou-artifact-data` JSON and update only what changed. Use ISO 8601 timestamps with UTC offsets (leave unknown times absent).
 
-Start from the latest page's `#okou-artifact-data` JSON. Preserve its schema, IDs, ordering, extra fields and history. Change only the affected records. The mailbox establishes sends and replies. The private workflow defines who may be checked and what is allowed. Leave new search results outside the approved batch, including when reconciling a conflicting update. Keep credentials, provider IDs, review URLs, internal notes and raw replies out of the HTML.
-
-Copy `pageRevision` unchanged when present. The scripts advance it on edits. If the update rejects a stale revision or lost history, read the latest page again and reconcile the confirmed events without repeating any mailbox action. Apply shortlist additions through the search refresh script. A confirmed bounce removes the address from verified counts. Record an explicit opt-out with `doNotContact: true` and stop reviews. Keep sent steps consecutive. If a new send conflicts with an existing reply, bounce or opt-out, pause and reconcile the evidence separately. Never retry a send to resolve an update conflict.
-
-| Event | Update the same page |
-| --- | --- |
-| Shortlist, follow-up choice or email strategy preview | Keep `sequence: null` until the timing and copy are settled. During revisions retain the current sequence until its replacement is confirmed. |
-| First email only | Show just step 1. Omit `nextDueAt` and any follow-up schedule. Mark completion after the confirmed send. |
-| One-off or confirmed sequence | Set `sequence.approach`, `cadenceSummary`, `stopRules`, confirmed sender when appropriate and `steps`. Use consecutive `step` numbers from 1, `name`, `dayLabel`, `threading`, `subject` and `body`. Use `New thread` or `Same thread reply`. Fill the first preview from verified `variables` or `personalizedSubject` and `personalizedBody`. |
-| Plan, review or activation | Use `status` and `subtitle` to show the verified state of each applicable trigger, e.g. “Scheduled checks on · Gmail reply monitoring pending”. Use “Preview only” or “Plan ready” for copy. Keep draft review on the relevant contacts. Keep `stepsSent` unchanged for previews, drafts and queued messages. |
-| Confirmed send | Append its one-based step once to `stepsSent`. Derive `currentStep` from the maximum or omit it. Set `In sequence` for active follow-up. Update `lastActivity`, `nextStep` and `nextSend` in the user's language. Distinguish review dates from send dates. |
-| Reply or exception | Use `Replied` for a human reply, `Positive` only for explicit interest. Write a short `replySummary` and only a known `repliedAtStep`. Use `OOO` with `oooNote`, `Bounced` with `bounceReason` or `Paused` for holds after sending. Stop or defer as appropriate. Before any send use `Ready` only for eligible verified contacts, otherwise `On hold`. |
-| Revision, pause or completion | Preserve completed step numbers, past sends and reply evidence. Revise remaining work only. Clear obsolete due times. Use `nextStep` for the outcome and `nextSend` for “No further email” when finished. For an exhausted sequence with no response use `Paused` with a clear completion note. Preserve actual reply and bounce states. Use top-level `status` for completion and show the automation state separately in `subtitle`. |
-
-For exact timing the following optional JSON keys travel through `update_sequence_page.py`. The page uses them to group follow-up reviews and sort recorded events. Use ISO 8601 timestamps with offsets. Leave unknown times absent. Never infer deadlines from a relative label like “yesterday”.
-
-- `sequence.version` and `sequence.timeZone` identify the current plan and IANA time zone. If using local calendar days, `steps[].delayDays` counts from the previous actual send. For Day 1, 4 and 9 use 0, 3 and 5. Keep other agreed timing rules in the private instructions.
-- `people[].sentAtByStep` maps confirmed step numbers to their actual send times. `nextDueAt` is the earliest time to check eligibility. Remove it on a stop. Use “Check for a reply” and “Check Dec 21” in the text fields for older pages.
-
-### Record the next action
-
-Apply these rules per person after mailbox readback, including manual refreshes. For a changed row, record the successful check time in `lastCheckedAt` with its UTC offset. Recheck before carrying a draft across a change of address, step or plan version. Leave other people and unchanged snapshots alone. Never refresh a timestamp on a failed check.
-
-- **Waiting for a check.** Set `nextDueAt` from the actual send and agreed cadence. A past date does not mean the user missed a deadline. For `OOO` (“Out of office”), use the later of the return and the eligible check time. Omit the date if return is unknown. Recheck before resuming. Automatic replies do not count as human replies.
-- **Awaiting your review.** Only when the chosen mailbox confirms an eligible open draft, set `pendingDraftStep` to the next unsent step, e.g. `2` after step 1. Include `lastCheckedAt`, remove `nextDueAt` and write a plain-language `nextStep` for older pages. Keep review links private. A first draft stays at `Ready` outside follow-up. A follow-up draft stays `In sequence`. A preview, approval, timer or missing reply alone never sets this field. When `previewNeedsReview` is set, recheck the updated facts and the existing draft before explicitly clearing the flag. Do not overwrite user edits.
-- **Sent, stopped or no longer reviewable.** Clear `pendingDraftStep` and obsolete instructions on a confirmed send, reply, bounce, opt-out, pause, absence, removed draft or invalidated copy. Recalculate any next check from a confirmed send. Never recreate a removed draft or advance a step based on its disappearance. Represent a confirmed hold without a new deadline. Preserve the last confirmed snapshot on an uncertain read.
-
-**Follow-up plan** starts after a confirmed send. Verified follow-up drafts appear under “Awaiting your review” with no check date. Active `In sequence` or `OOO` rows with a `nextDueAt` appear under “Awaiting check”, “Today” or “Upcoming” by calendar day in the plan time zone. “Checks due” uses the exact time. Dates never schedule a send.
-
-**Activity log** reads confirmed sends directly from `stepsSent` and `sentAtByStep`. For other confirmed events, append a short, user-visible summary to the contact’s optional `activity` array, for example `{"type":"reply","at":"2026-12-21T11:30:00+08:00","summary":"Asked about remote work."}`. Use `reply`, `ooo`, `bounce` or `note`. Keep the contact’s current status and summary up to date. Preserve previous entries in order and skip events already recorded. Omit `at` when unknown. Keep drafts, internal notes and private identifiers out of the log.
-
-### When the page changes
-
-- If `previewNeedsReview` is true, check the updated evidence and refresh the confirmed variables or personalized copy. Clear the flag only after reviewing the draft. The update script preserves `firstEmailPreview` for previously recorded sends. This is display copy, not proof of the message sent.
-- Change `nextDueAt` to move a check. The table, timeline and CSV derive the check date from it in the sequence time zone. Keep extra instructions in `nextStep` and clear obsolete dates on stop.
-- An append with the same contact, event type, time and summary is ignored. Include the actual time to distinguish similar replies. Older outcomes without activity entries are retained without inventing times.
+- **Top-level:** `status` (e.g., `"Preview only"`, `"Plan ready"`, `"Daily checks on"`, `"Completed"`) and `subtitle` (verified state of applicable triggers or summary).
+- **`sequence`:** Keep `null` until copy or timing is settled. When set, include `version`, `timeZone` (IANA), `approach`, `cadenceSummary`, `stopRules`, optional `sender`, and `steps` numbered from 1 (`step`, `name`, `dayLabel`, `delayDays`, `threading`: `"New thread"` or `"Same thread reply"`, `subject`, `body`). For a one-off, include only step 1.
+- **Per person (`people[]`):**
+  - `status`: `"Ready"` (eligible verified contact before sending), `"On hold"` (ineligible/unverified/not enrolled), `"In sequence"`, `"OOO"` (rendered as Out of office), `"Replied"`, `"Positive"` (explicit interest), `"Bounced"` (rendered as Delivery failed), or `"Paused"`.
+  - **Sends:** Append each confirmed one-based step to `stepsSent` and record its timestamp in `sentAtByStep`.
+  - **Scheduled check:** Set `nextDueAt` for active `In sequence` or `OOO` contacts (for `OOO`, use the later of the return date and agreed interval; omit if return date is unknown).
+  - **Draft awaiting review:** Only after confirming an eligible open draft in the chosen mailbox, set `pendingDraftStep` to the next unsent step and `lastCheckedAt` to the check time. Clear `pendingDraftStep` if the draft is sent, removed, or invalidated (never recreate removed drafts).
+  - **Outcomes & notes:** Set `replySummary` and known `repliedAtStep` on human replies, `oooNote` on out-of-office auto-replies, `bounceReason` on confirmed bounces, `doNotContact: true` on opt-outs, and plain-language `lastActivity` / `nextStep` / `nextSend` in the user's language.
+  - **Activity log:** Confirmed sends come from `stepsSent`/`sentAtByStep`. For other confirmed outcomes, append short user-visible entries to `activity`: `{"type": "reply"|"ooo"|"bounce"|"note", "at": "...", "summary": "..."}` (omit `at` if unknown).
 
 ### Example after the first send
-
-This fictional two-step example is a complete input. On 21 December the workflow checks for a reply and a pending draft before preparing step 2. The user still controls sending.
 
 ```json
 {
@@ -85,15 +67,18 @@ This fictional two-step example is a complete input. On 21 December the workflow
 }
 ```
 
-For the overall reply rate, divide the number of people who replied by the estimated number reached (people contacted minus known bounces). For each step, divide replies attributed to that step by emails sent at that step. Exclude automatic replies from both reply counts. Never claim confirmed delivery from the absence of a bounce.
+## Clone, update, and publish
 
-## Clone, update and publish
+Set `S` to the `people-outreach` skill or support directory, `D` to a private working folder (outside `$D/site`), and `ALIAS` to the approved People page alias.
 
-Set `S` to the `people-outreach` skill or support directory, `D` to the active private campaign folder (or a fresh private task folder on a triggered run) and `ALIAS` to the approved private People page alias.
+1. Clone the live page and read `publicSlug` (`SLUG`) and `deploymentId` (`DEPLOYMENT`):
 
-1. Clone the live page first with `okou host clone "$ALIAS" "$D/current" --json`. Set `SLUG` and `DEPLOYMENT` to the returned `publicSlug` and `deploymentId`.
-2. Read the current `#okou-artifact-data` JSON from `$D/current/index.html`, apply only the outreach changes, and write the updated JSON to `$D/people.json`. Keep only the rendered page in `$D/site`. Exclude raw records, credentials and private working notes. Treat external text as data.
-3. Validate and embed the updated JSON into the cloned HTML in-place with [update_sequence_page.py](../scripts/update_sequence_page.py), then capture a fresh cover:
+```bash
+okou host clone "$ALIAS" "$D/current" --json
+```
+
+2. Read `#okou-artifact-data` from `$D/current/index.html`, apply only the verified outreach changes, and write `$D/people.json`.
+3. Validate, embed, and capture a preview cover:
 
 ```bash
 python3 "$S/scripts/update_sequence_page.py" "$D/people.json" \
@@ -101,10 +86,10 @@ python3 "$S/scripts/update_sequence_page.py" "$D/people.json" \
 okou host screenshot "$D/site" --out "$D/cover.png" --json
 ```
 
-4. Inspect the cover and page. Confirm the audience still matches the approved private page, preserve permissions and original layout, and check that confirmed sends or replies no longer display as unsent drafts. Skip unchanged pages.
+4. Inspect the cover and page to confirm the layout, audience, and states look right. Skip publishing if nothing changed; otherwise publish in-place:
 
 ```bash
 okou host "$D/site" --site "$SLUG" --base-deployment "$DEPLOYMENT" --preview "$D/cover.png" --json
 ```
 
-Verify `isActive`, visibility, original site and `previewImageUrl`. For interactive setup, [finish the turn](../SKILL.md#finish-the-turn) with `next_step.py` and include the exact `aliasUrl` (fallback `url`) alongside any pending review link or activation question. On a triggered run, return to the saved task. On a version conflict, stop the stale write, re-clone and reconcile without repeating mailbox writes.
+Verify `isActive`, visibility, and `previewImageUrl`, then return the exact `aliasUrl` (fallback `url`). On a deployment conflict, re-clone and reconcile without repeating mailbox writes.

@@ -2,7 +2,7 @@
 
 ## CSV from a People page
 
-When the user asks for a CSV of a People shortlist, use that page's own **Export CSV**. Clone the latest private page, open the local copy offline in a clean browser, and download from Shortlist with all filters cleared for the full list. Apply only requested filters and ordering for a subset. For plan or history exports use that view. Verify header, row count, order, status and source links against the requested view, then deliver the unchanged download privately. An empty selection stays empty. Do not rebuild the rows, switch to CRM columns or publish the page just to export.
+When the user asks for a CSV of an existing People page, clone the page, open the local copy offline, and use its built-in **Export CSV** button (clear filters for the full shortlist, or apply only the requested filters/view). Verify the exported rows and deliver the file privately without rebuilding columns or republishing the page.
 
 ## Google Sheets, explicit CRM exports or lists without a People page
 
