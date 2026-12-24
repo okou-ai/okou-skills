@@ -1161,6 +1161,11 @@
       const hasSequence = Boolean(sequence);
       const hasOutreach = people.some((p) => p.stepsSent.length > 0);
       const hasMatchScores = people.some((p) => p.match !== null);
+      for (const p of people) {
+        if (!awaitingReview(p)) continue;
+        p.nextSend = "Awaiting your review";
+        p.nextStep = p.nextStep || "Review the draft for step " + p.pendingDraftStep;
+      }
 
       let activeView = "overview";
       let peopleMode = "table";
@@ -1169,6 +1174,23 @@
       let statusFilter = "ALL";
       let sortDir = "desc";
       let selectedId = null;
+
+      function statusLabel(status) {
+        return { OOO: "Out of office", "In sequence": "Following up", Bounced: "Delivery failed" }[status] || status;
+      }
+
+      function checkedAt(p) {
+        return typeof p.lastCheckedAt === "string" && /T.*(Z|[+-]\d\d:\d\d)$/.test(p.lastCheckedAt)
+          ? Date.parse(p.lastCheckedAt) : NaN;
+      }
+
+      function awaitingReview(p) {
+        return !sequence?.previewOnly && !p.previewNeedsReview && !p.doNotContact && p.emailStatus === "verified"
+          && p.status === (p.stepsSent.length ? "In sequence" : "Ready")
+          && p.pendingDraftStep === p.stepsSent.length + 1 && p.pendingDraftStep <= sequence?.steps.length
+          && p.stepsSent.every((step, i) => step === i + 1)
+          && Number.isFinite(checkedAt(p));
+      }
 
       function dotClass(status) {
         const s = String(status || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-");
@@ -1268,11 +1290,11 @@
             <div class="stat-value-row"><span class="stat-value">${m.delivered}</span><span class="stat-sub">${m.deliveryRate} of ${m.sent} sent</span></div>
           </div>
           <div class="stat-card">
-            <div class="stat-label"><span class="dot dot-bounced"></span>Bounced</div>
+            <div class="stat-label"><span class="dot dot-bounced"></span>Delivery failed</div>
             <div class="stat-value-row"><span class="stat-value">${m.bounced}</span><span class="stat-sub">${m.bounceRate}</span></div>
           </div>
           <div class="stat-card">
-            <div class="stat-label"><span class="dot dot-ooo"></span>Auto / OOO</div>
+            <div class="stat-label"><span class="dot dot-ooo"></span>Auto-replies</div>
             <div class="stat-value-row"><span class="stat-value">${m.ooo}</span><span class="stat-sub">excluded from replies</span></div>
           </div>
           <div class="stat-card">
@@ -1295,7 +1317,7 @@
 
         const seqCard = hasSequence
           ? `<div class="stat-label"><span class="dot dot-in-sequence"></span>Sequence</div>
-             <div class="stat-value-row"><span class="stat-value">${sequence.steps.length} ${sequence.steps.length === 1 ? "step" : "steps"}</span><span class="stat-sub">draft ready · 0 sent</span></div>`
+             <div class="stat-value-row"><span class="stat-value">${sequence.steps.length} ${sequence.steps.length === 1 ? "step" : "steps"}</span><span class="stat-sub">plan ready · 0 sent</span></div>`
           : `<div class="stat-label"><span class="dot dot-on-hold"></span>Sequence</div>
              <div class="stat-value-row"><span class="stat-value">Not set</span><span class="stat-sub">${hasPeople ? "plan in chat" : "waiting for contacts"}</span></div>`;
 
@@ -1324,8 +1346,8 @@
           : data.title;
 
         const statusText =
-          data.status ||
-          (hasOutreach ? "Active" : hasPeople && hasSequence ? "Draft ready" : hasPeople ? "Shortlist ready" : "No matches");
+          (data.status === "Draft ready" ? "Plan ready" : data.status) ||
+          (hasOutreach ? "Active" : hasPeople && hasSequence ? "Plan ready" : hasPeople ? "Shortlist ready" : "No matches");
         const badgeDot = hasOutreach ? "dot-positive" : hasPeople ? "dot-ready" : "dot-on-hold";
         document.getElementById("artifact-status").innerHTML = `<span class="dot ${badgeDot}"></span>${esc(statusText)}`;
 
@@ -1359,7 +1381,7 @@
             .map((st) => {
               const cnt = people.filter((p) => p.status === st).length;
               const w = m.total > 0 ? (cnt / m.total) * 100 : 0;
-              return w > 0 ? `<div class="funnel-seg" title="${esc(st)}: ${cnt}" style="width:${w}%;background:${statusColor(st)}"></div>` : "";
+              return w > 0 ? `<div class="funnel-seg" title="${esc(statusLabel(st))}: ${cnt}" style="width:${w}%;background:${statusColor(st)}"></div>` : "";
             })
             .join("");
         } else {
@@ -1435,7 +1457,7 @@
               <h2 class="section-title">Email sequence</h2>
               ${hasOutreach
                 ? `<button type="button" class="section-link" id="btn-open-analytics">Step analytics ↗</button>`
-                : `<span class="pill pill-warn">Draft ready · 0 sent</span>`}
+                : `<span class="pill pill-warn">Plan ready · 0 sent</span>`}
             </div>
             ${kvRows ? `<div class="kv-list">${kvRows}</div>` : ""}
             <div class="seq-tabs">
@@ -1503,7 +1525,7 @@
                 <div class="reply-item" data-open-id="${esc(p.id)}">
                   <div class="reply-top">
                     <strong style="font-size:13.5px;">${esc(joinParts([p.name, p.company]))}</strong>
-                    <span class="pill ${p.status === "Positive" ? "pill-ok" : "pill-blue"}">${esc(p.status)}${p.repliedAtStep ? ` · Step ${p.repliedAtStep}` : ""}</span>
+                    <span class="pill ${p.status === "Positive" ? "pill-ok" : "pill-blue"}">${esc(statusLabel(p.status))}${p.repliedAtStep ? ` · Step ${p.repliedAtStep}` : ""}</span>
                   </div>
                   <div class="reply-summary">${esc(p.replySummary || p.lastActivity)}</div>
                   ${p.nextStep ? `<div class="reply-next">Next: ${esc(p.nextStep)}</div>` : ""}
@@ -1544,7 +1566,7 @@
                   const matchText = p.match !== null ? `${p.match}%` : "";
                   const rightMeta = hasOutreach
                     ? `${matchText ? `<span class="tabular" style="font-size:12.5px;color:var(--ink-secondary);">${matchText}</span>` : ""}
-                       <span class="${dotClass(p.status)}" title="${esc(p.status)}"></span>`
+                       <span class="${dotClass(p.status)}" title="${esc(statusLabel(p.status))}"></span>`
                     : `${emailStatusPill(p.emailStatus)}
                        ${matchText ? `<span class="tabular" style="font-size:12.5px;color:var(--ink-secondary);min-width:30px;text-align:right;">${matchText}</span>` : ""}`;
                   return `
@@ -1574,7 +1596,7 @@
           .filter((p) => {
             if (applyStatusFilter && statusFilter !== "ALL" && p.status !== statusFilter) return false;
             if (!needle) return true;
-            return [p.name, p.role, p.company, p.location, p.email, p.status, p.nextStep, p.evidence, p.notes,
+            return [p.name, p.role, p.company, p.location, p.email, p.status, statusLabel(p.status), p.nextStep, p.evidence, p.notes,
               ...Object.entries(p.fields).flatMap(([key, value]) => [key, fieldLabel(key), value]),
               ...p.links.flatMap(link => [link.title, link.label, link.url])]
               .join(" ")
@@ -1620,7 +1642,7 @@
         sel.innerHTML =
           `<option value="ALL">All statuses (${people.length})</option>` +
           relevantStatuses
-            .map((st) => `<option value="${esc(st)}">${esc(st)} (${people.filter((p) => p.status === st).length})</option>`)
+            .map((st) => `<option value="${esc(st)}">${esc(statusLabel(st))} (${people.filter((p) => p.status === st).length})</option>`)
             .join("");
         sel.value = statusFilter;
 
@@ -1700,7 +1722,7 @@
                   <td>
                     <span class="status-cell">
                       <span class="${dotClass(p.status)}"></span>
-                      <span>${esc(p.status)}</span>
+                      <span>${esc(statusLabel(p.status))}</span>
                     </span>
                   </td>
                   <td class="muted-cell">${esc(p.lastActivity || "—")}</td>
@@ -1724,7 +1746,7 @@
                   <td>
                     <span class="status-cell">
                       <span class="${dotClass(p.status)}"></span>
-                      <span>${esc(p.status)}</span>
+                      <span>${esc(statusLabel(p.status))}</span>
                     </span>
                   </td>
                   <td>${esc(p.nextStep || "—")}</td>
@@ -1788,7 +1810,7 @@
             <div class="pipeline-col">
               <div class="pipeline-col-head">
                 <span class="${dotClass(st)}"></span>
-                <span>${esc(st)}</span>
+                <span>${esc(statusLabel(st))}</span>
                 <span class="pipeline-count">${colPeople.length}</span>
               </div>
               ${cardsHtml}
@@ -1848,7 +1870,7 @@
 
         const bounced = people.filter((p) => p.status === "Bounced");
         document.getElementById("bounce-panel").innerHTML = `
-          <h3 class="panel-title">Bounce diagnostics (${bounced.length})</h3>
+          <h3 class="panel-title">Delivery failures (${bounced.length})</h3>
           ${bounced.length
             ? bounced
                 .map(
@@ -1856,14 +1878,14 @@
               <div class="reply-item" data-open-id="${esc(p.id)}">
                 <div class="reply-top">
                   <strong>${esc(joinParts([p.name, p.company]))}</strong>
-                  <span class="pill pill-danger">${esc(p.bounceReason || "Bounced")}</span>
+                  <span class="pill pill-danger">${esc(p.bounceReason || "Delivery failed")}</span>
                 </div>
                 <div class="reply-summary">${esc(joinParts([p.email, p.notes || p.nextStep]))}</div>
               </div>
             `
                 )
                 .join("")
-            : `<div style="font-size:13px;color:var(--ink-muted);">No bounces detected.</div>`}
+            : `<div style="font-size:13px;color:var(--ink-muted);">No delivery failures recorded.</div>`}
         `;
 
         const human = people.filter((p) => p.status === "Positive" || p.status === "Replied");
@@ -1876,7 +1898,7 @@
               <div class="reply-item" data-open-id="${esc(p.id)}">
                 <div class="reply-top">
                   <strong>${esc(joinParts([p.name, p.company]))}</strong>
-                  <span class="pill ${p.status === "Positive" ? "pill-ok" : "pill-blue"}">${esc(p.status)}${p.repliedAtStep ? ` · Step ${p.repliedAtStep}` : ""}</span>
+                  <span class="pill ${p.status === "Positive" ? "pill-ok" : "pill-blue"}">${esc(statusLabel(p.status))}${p.repliedAtStep ? ` · Step ${p.repliedAtStep}` : ""}</span>
                 </div>
                 <div class="reply-summary">${esc(p.replySummary || p.lastActivity)}</div>
                 ${p.nextStep ? `<div class="reply-next">Next step: ${esc(p.nextStep)}</div>` : ""}
@@ -1889,7 +1911,7 @@
 
         const ooo = people.filter((p) => p.status === "OOO");
         document.getElementById("ooo-panel").innerHTML = `
-          <h3 class="panel-title">Auto-replies / OOO (${ooo.length})</h3>
+          <h3 class="panel-title">Auto-replies (${ooo.length})</h3>
           ${ooo.length
             ? ooo
                 .map(
@@ -1985,13 +2007,15 @@
               const isBounced = p.status === "Bounced" && isSent && st.step === Math.max(...p.stepsSent);
               let badge = `<span class="pill pill-neutral">${p.status === "On hold" ? "Not enrolled" : "Not sent"}</span>`;
               if (isReplied) {
-                badge = `<span class="pill ${p.status === "Positive" ? "pill-ok" : "pill-blue"}">${esc(p.status)}</span>`;
+                badge = `<span class="pill ${p.status === "Positive" ? "pill-ok" : "pill-blue"}">${esc(statusLabel(p.status))}</span>`;
               } else if (isBounced) {
-                badge = `<span class="pill pill-danger">Bounced</span>`;
+                badge = `<span class="pill pill-danger">Delivery failed</span>`;
               } else if (isSent) {
                 badge = `<span class="pill pill-neutral">Sent</span>`;
               } else if (stopped) {
                 badge = `<span class="pill pill-neutral">Stopped</span>`;
+              } else if (awaitingReview(p) && st.step === p.pendingDraftStep) {
+                badge = `<span class="pill pill-warn">Awaiting your review</span>`;
               } else if (p.status === "OOO" && st.step === p.currentStep + 1) {
                 badge = `<span class="pill pill-purple">${esc(p.nextSend)}</span>`;
               } else if (p.status === "In sequence" && st.step === p.currentStep + 1) {
@@ -2050,12 +2074,14 @@
             <div>
               <div class="drawer-label">Status</div>
               <div class="drawer-box" style="padding:9px 12px;">
-                <span class="status-cell"><span class="${dotClass(p.status)}"></span><span>${esc(p.status)}</span></span>
+                <span class="status-cell"><span class="${dotClass(p.status)}"></span><span>${esc(statusLabel(p.status))}</span></span>
               </div>
             </div>
             ${secondSummaryCol}
           </div>
 
+          ${Number.isFinite(checkedAt(p)) ? `<div><div class="drawer-label">Mailbox checked</div>
+            <div class="drawer-box">${esc(new Date(checkedAt(p)).toLocaleString("en", { timeZoneName: "short" }))}</div></div>` : ""}
           ${timelineSection}
 
           <div>
@@ -2079,8 +2105,8 @@
 
           ${detailsHtml(p)}
           ${p.replySummary ? `<div><div class="drawer-label">Latest reply</div><div class="drawer-box">${esc(p.replySummary)}</div></div>` : ""}
-          ${p.oooNote ? `<div><div class="drawer-label">Auto-reply / OOO</div><div class="drawer-box">${esc(p.oooNote)}</div></div>` : ""}
-          ${p.bounceReason ? `<div><div class="drawer-label">Bounce reason</div><div class="drawer-box" style="background:var(--danger-soft);border-color:#f5c2c2;color:var(--danger);">${esc(p.bounceReason)}</div></div>` : ""}
+          ${p.oooNote ? `<div><div class="drawer-label">Auto-reply</div><div class="drawer-box">${esc(p.oooNote)}</div></div>` : ""}
+          ${p.bounceReason ? `<div><div class="drawer-label">Delivery issue</div><div class="drawer-box" style="background:var(--danger-soft);border-color:#f5c2c2;color:var(--danger);">${esc(p.bounceReason)}</div></div>` : ""}
           ${p.evidence ? `<div><div class="drawer-label">Match evidence</div><div class="drawer-box">${esc(p.evidence)}</div></div>` : ""}
           ${previewSection}
           ${p.notes ? `<div><div class="drawer-label">Notes</div><div class="drawer-box">${esc(p.notes)}</div></div>` : ""}

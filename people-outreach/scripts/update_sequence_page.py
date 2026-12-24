@@ -1,6 +1,8 @@
 """Validate and update #okou-artifact-data JSON inside a cloned People page. No network access."""
 import argparse
 import json
+import re
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -16,6 +18,18 @@ def require(condition, message):
 
 def text(value):
     return isinstance(value, str) and value.strip()
+
+
+def review_time(value):
+    if not isinstance(value, str) or not re.fullmatch(
+        r"\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)", value
+    ):
+        return False
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return True
 
 
 def prepare(data):
@@ -88,6 +102,46 @@ def prepare(data):
     return data
 
 
+def reconcile_reviews(current, proposed):
+    """Keep a verified draft, a future check and a stopped conversation distinct."""
+    previous = {p["id"]: p for p in current.get("people", []) if isinstance(p, dict) and text(p.get("id"))}
+    sequence = proposed.get("sequence") or {}
+    for row in proposed["people"]:
+        old = previous.get(row["id"], {})
+        status = row.get("status")
+        sent = row.get("stepsSent", [])
+        pending = row.get("pendingDraftStep")
+        checked = row.get("lastCheckedAt")
+        if checked is not None:
+            require(review_time(checked), f"{row['id']} needs a valid lastCheckedAt with UTC offset.")
+
+        if status not in ("In sequence", "OOO") or row.get("doNotContact"):
+            row.pop("nextDueAt", None)
+        if pending is not None:
+            require(type(pending) is int and pending > 0, f"{row['id']} needs a positive draft step.")
+            if pending in sent or status not in ("Ready", "In sequence") or row.get("doNotContact"):
+                row.pop("pendingDraftStep")
+            else:
+                require(checked and row["emailStatus"] == "verified" and not row.get("previewNeedsReview")
+                        and not sequence.get("previewOnly") and pending <= len(sequence.get("steps", []))
+                        and sent == list(range(1, pending)),
+                        f"{row['id']} needs a checked draft for the next unsent step and a verified address.")
+                row.pop("nextDueAt", None)
+        if row.get("pendingDraftStep") and old.get("lastCheckedAt"):
+            require(review_time(old["lastCheckedAt"]), f"{row['id']} has an invalid previous check time.")
+            prior = datetime.fromisoformat(old["lastCheckedAt"].replace("Z", "+00:00"))
+            latest = datetime.fromisoformat(checked.replace("Z", "+00:00"))
+            changed = (pending != old.get("pendingDraftStep") or row["email"] != old.get("email")
+                       or sequence.get("version") != (current.get("sequence") or {}).get("version"))
+            require(latest > prior if changed else latest >= prior,
+                    f"{row['id']} needs fresh mailbox readback before review.")
+        if (old.get("pendingDraftStep") != row.get("pendingDraftStep")
+                or old.get("nextDueAt") and not row.get("nextDueAt")):
+            for key in ("nextStep", "nextSend"):
+                if old.get(key) == row.get(key):
+                    row.pop(key, None)
+
+
 def handoff(data):
     if data.get("sequence"):
         return ("Verify the original page. For interactive work, reconcile review access and any approved monitoring "
@@ -113,6 +167,7 @@ def main():
         require(isinstance(embedded, dict) and embedded.get("schema") == SCHEMA,
                 f"Source page must embed {SCHEMA}.")
         data = prepare(request)
+        reconcile_reviews(embedded, data)
         payload = json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2).replace("<", "\\u003c")
         result = html[:start] + "\n" + payload + "\n  " + html[end:]
         args.out.parent.mkdir(parents=True, exist_ok=True)

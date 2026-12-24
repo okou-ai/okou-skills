@@ -115,6 +115,70 @@ class UpdateSequencePageTest(unittest.TestCase):
         self.assertEqual(parsed["sequence"]["steps"][1]["dayLabel"], "Day 5")
         self.assertEqual(self.cloned_html.read_text(encoding="utf-8"), self.base_html)
 
+    def test_only_checked_drafts_replace_check_dates_and_replays_are_stable(self):
+        def sync():
+            result = self.update()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            html = self.output_html.read_text()
+            self.cloned_html.write_text(html)
+            self.data = json.loads(DATA.search(html)[1])
+            return self.data["people"][0]
+
+        self.data["sequence"] = {"steps": [{"subject": "Hi", "body": "Talk?"},
+                                           {"subject": "Re: Hi", "body": "Outline?"}]}
+        row = sync()
+        self.assertNotIn("pendingDraftStep", row)
+        row.update(pendingDraftStep=1, lastCheckedAt="2026-04-01T01:00:00Z", nextStep="Review first draft")
+        row = sync()
+        self.assertEqual(row["pendingDraftStep"], 1)
+        self.assertFalse(row.get("stepsSent"))
+        row.update(status="In sequence", stepsSent=[1], nextDueAt="2026-04-05T01:00:00Z")
+        row = sync()
+        self.assertTrue({"pendingDraftStep", "nextStep"}.isdisjoint(row))
+        self.assertIn("nextDueAt", row)
+        row.update(pendingDraftStep=2, lastCheckedAt="2026-04-05T09:05:00+08:00", nextStep="Review reminder")
+        row = sync()
+        self.assertEqual(row["pendingDraftStep"], 2)
+        self.assertEqual(row["stepsSent"], [1])
+        self.assertNotIn("nextDueAt", row)
+        row["email"] = "new@example.org"
+        self.assertNotEqual(self.update().returncode, 0)
+        row["email"] = "lin@example.org"
+        snapshot = self.output_html.read_bytes()
+        row = sync()
+        self.assertEqual(snapshot, self.output_html.read_bytes())
+        row.pop("pendingDraftStep")
+        row = sync()
+        self.assertNotIn("nextStep", row)
+        self.assertEqual(row["stepsSent"], [1])
+
+    def test_stops_override_a_pending_review(self):
+        self.data["sequence"] = {"steps": [{"subject": "Hi", "body": "Talk?"}] * 2}
+        row = self.data["people"][0]
+        row.update(stepsSent=[1], pendingDraftStep=2, lastCheckedAt="2026-04-01T01:00:00Z")
+        for status in ("Paused", "Replied", "Positive", "OOO", "Bounced"):
+            with self.subTest(status=status):
+                row["status"] = status
+                result = self.update()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                actual = json.loads(DATA.search(self.output_html.read_text())[1])["people"][0]
+                self.assertNotIn("pendingDraftStep", actual)
+                self.assertEqual(actual["status"], status)
+
+    def test_invalid_draft_evidence_cannot_be_published(self):
+        self.data["sequence"] = {"steps": [{"subject": "Hi", "body": "Talk?"}] * 2}
+        for patch in ({"pendingDraftStep": True}, {"pendingDraftStep": 2}, {"pendingDraftStep": 3},
+                      {"lastCheckedAt": None}, {"lastCheckedAt": "2026-04-01T10:00:00"},
+                      {"previewNeedsReview": True}, {"emailStatus": "unverified"}):
+            with self.subTest(patch=patch):
+                row = self.data["people"][0].copy()
+                row.update(pendingDraftStep=1, lastCheckedAt="2026-04-01T10:00:00Z")
+                row.update(patch)
+                self.assertNotEqual(self.update({**self.data, "people": [row, self.data["people"][1]]}).returncode, 0)
+        self.data["sequence"]["previewOnly"] = True
+        self.data["people"][0].update(pendingDraftStep=1, lastCheckedAt="2026-04-01T10:00:00Z")
+        self.assertNotEqual(self.update().returncode, 0)
+
     def test_rejects_inconsistent_outreach_state_and_unsafe_paths(self):
         cases = [
             {"status": "Replied"},
