@@ -124,6 +124,24 @@ class PeopleArtifactTest(unittest.TestCase):
         self.assertEqual((report["added"], report["updated"], report["skipped"]), ([], [], ["b"]))
         self.assertEqual(retry, html)
 
+    def test_profile_correction_invalidates_only_the_affected_draft_prompt(self):
+        self.data["sequence"] = {"steps": [{"subject": "Invite", "body": "Talk?"}] * 2}
+        self.data["people"] = [
+            {"id": uid, "name": uid, "email": uid + "@example.org", "emailStatus": "verified",
+             "stepsSent": [1], "status": "In sequence", "evidence": "Original", "pendingDraftStep": 2,
+             "lastCheckedAt": "2026-01-01T10:00:00Z", "nextStep": "Review draft", "nextSend": "Review"}
+            for uid in ("a", "b")
+        ]
+        change = {"evidence": "Original", "links": [{"url": "https://example.org/another"}]}
+        _, sourced = self.refresh(self.current_page(), {"update": {"a": change}})
+        self.assertEqual(json.loads(DATA.search(sourced)[1])["people"][0]["pendingDraftStep"], 2)
+        _, updated = self.refresh(sourced, {"update": {"a": {**change, "evidence": "Corrected"}}})
+        first, second = json.loads(DATA.search(updated)[1])["people"]
+        self.assertTrue(first["previewNeedsReview"])
+        self.assertTrue({"pendingDraftStep", "nextStep", "nextSend"}.isdisjoint(first))
+        self.assertEqual(first["stepsSent"], [1])
+        self.assertEqual(second["pendingDraftStep"], 2)
+
     def test_refresh_recognizes_duplicate_profiles_and_verified_addresses(self):
         person = {"name": "Author", "evidence": "Talk", "links": [{"url": "https://www.linkedin.com/in/abc/"}]}
         rows = [

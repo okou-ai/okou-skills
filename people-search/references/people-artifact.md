@@ -79,7 +79,7 @@ For [continuous search](continuous-search.md#one-search-run), use the latest pri
 
 Give new people stable, unused IDs, evidence and direct sources. Include known profile facts, comparison keys, checked `email` and `emailStatus` when available, any gaps in `fields` and a localized review note in `nextStep`. The renderer appends them as `On hold` even with verified email. Only an explicit recipient selection can move them into outreach.
 
-Update existing people by exact ID only, with refreshed `evidence`, source `links` and changed research `fields`. Retain earlier relevant facts and user-edited values. Never reset notes, history or email status. Keep totals dynamic on growing lists by omitting fixed counts in titles and subtitles.
+Update existing people by exact ID only, with refreshed `evidence`, source `links` and changed research `fields`. Retain earlier relevant facts and user-edited values. Never reset notes, history or email status. Changing facts clears the affected draft prompt until outreach checks the copy again. A new source alone preserves the prompt. Keep totals dynamic on growing lists by omitting fixed counts in titles and subtitles.
 
 ```bash
 python3 "$S/scripts/render_people_artifact.py" "$D/changes.json" \
