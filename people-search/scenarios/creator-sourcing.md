@@ -7,9 +7,8 @@ Use for YouTube, TikTok, Instagram, X, Substack, or podcast creators, influencer
 - **Platform(s)**, **content niche/angle**, **creator scale** (subscriber/typical-view band sized for the niche and budget), **audience language/region**, and **collaboration goal** (breakout reach, niche authority, paid tutorial/sponsorship, or interview—only if it changes who to pick).
 - **Do NOT ask:** follower tiers or viral thresholds in a tiny specialist niche (caps hurt recall); niche/platform when reference creators were already given; list size up front.
 
-## Qualification & outlier rules
+## Qualification rules
 
-- **Outlier Score:** `recent hit views / median views of >= 8 baseline posts` (exclude pinned posts, posts older than 6 months, and posts under 2 days old). Flag `Outlier Score >= 3.0` as breakout momentum, and distinguish steady high-median creators from one-off viral spikes.
 - **Content-first check:** Read actual recent titles/posts to confirm niche fit; bios alone aren't enough.
 - **Contacts:** Check channel About pages, link-in-bio, personal sites, media kits, and newsletter footers for business, sponsorship, or agency emails (note when an address belongs to a talent agency).
 
@@ -20,4 +19,8 @@ Search the competitor's name, aliases, and use cases alongside niche terms using
 ## Deduplication & evidence
 
 - Deduplicate by canonical channel/handle URL (e.g., `youtube:@handle`).
-- Include representative or breakout video/post URLs with views vs. baseline.
+- Link a representative video or post for each creator. If reporting a score, link the scored post and show its views alongside the baseline median.
+
+### Outlier Score (optional)
+
+Calculate only when the user is looking for breakout posts or growth potential. Divide a recent post's views by the median views of the creator's other posts. Exclude pinned posts and those under 2 days or over 6 months old. Skip scoring if fewer than 8 baseline posts qualify or the median is zero. A score of 3× or higher flags a breakout post. One spike alone doesn't establish sustained growth.
