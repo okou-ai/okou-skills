@@ -28,7 +28,9 @@ class ShortlistFormTest(unittest.TestCase):
 
     def test_pre_search_alignment_confirms_criteria_in_chat_without_outreach_checklist(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("Confirm 2–4 key levers in chat", skill)
+        self.assertIn("align on the Target Persona in plain chat", skill)
+        self.assertIn("verify or enrich specific people", skill)
+        self.assertIn("wait for confirmation", skill)
         self.assertNotIn("next_step.py", skill)
         self.assertNotIn("outreach-checklist.md", skill)
         self.assertIn("https://raw.githubusercontent.com/okou-ai/okou-skills/main/people-outreach/SKILL.md", skill)
