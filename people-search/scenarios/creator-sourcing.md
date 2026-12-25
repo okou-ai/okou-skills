@@ -4,7 +4,7 @@ Use for YouTube, TikTok, Instagram, X, Substack, or podcast creators, influencer
 
 ## Key levers to confirm (when unlocked)
 
-- **Platform(s)**, **content niche/angle**, **creator scale** (subscriber/typical-view band sized for the niche and budget), **audience language/region**, and **collaboration goal** (breakout reach, niche authority, paid tutorial/sponsorship, or interview—only if it changes who to pick).
+- Start from the **collaboration goal and offering** (e.g., user acquisition, launch seeding, brand authority, creative production, or personal learning), then derive and confirm only the open levers: **platform(s)**, **content niche/angle**, **creator scale** (sized for the niche and goal), and **audience language/region**.
 - **Do NOT ask:** follower tiers or viral thresholds in a tiny specialist niche (caps hurt recall); niche/platform when reference creators were already given; list size up front.
 
 ## Qualification rules

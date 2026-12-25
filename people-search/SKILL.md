@@ -10,7 +10,7 @@ Find people who meet the user's requirements using public evidence, task-relevan
 
 ## Main flow
 
-1. **Align on Target Persona.** Skip straight to step 2 if the user gave specific names/list, locked concrete criteria, asked to start immediately, or triggered a scheduled run.
+1. **Align on goal and Target Persona.** Wait for the user's reply whenever the goal or target persona still needs alignment. Skip straight to step 2 if the user wants to verify or enrich specific people, locked concrete criteria, asked to start immediately, or triggered a scheduled run.
 2. **Search, verify, and enrich.** Deduplicate matches across sources, then run [Contacts](#contacts) once (`check_emails.py` + `work_emails.py`).
 3. **Deliver.** Share a concise summary table, coverage/gaps notes, and a private read-only [People page](references/people-artifact.md) (`sequence: null`). Unless the user asked for list-only, research-only, or opted out of outreach, transition directly into `people-outreach` Step 1 (recipient recommendation and timing choice) in the same reply.
 
@@ -31,17 +31,16 @@ Find people who meet the user's requirements using public evidence, task-relevan
 | Export to Google Sheets or CSV | [references/save-results.md](references/save-results.md) |
 | Schedule recurring continuous search | [references/continuous-search.md](references/continuous-search.md) |
 
-## Align on target persona before searching
+## Align on goal and target persona before searching
 
-Read the request and relevant context first. **Start searching immediately** when the user gave specific names/list, locked the hard criteria, asked to start right away, or triggered a scheduled run (still apply the matching scenario playbook).
+Read the request and relevant context first. **Start searching immediately** when the user wants to verify or enrich specific people, locked concrete criteria, asked to start right away, or triggered a scheduled run (still apply the matching scenario playbook).
 
-If the user gave no topic, product, or goal yet, ask one brief question in chat for what they are looking for or their URL.
+Otherwise, understand what the user is trying to achieve and align on the Target Persona in plain chat before bulk sourcing—adapting to what they actually shared:
 
-Otherwise—when given a product/company URL, business goal, or broad category—propose a researched Target Persona before launching bulk sourcing:
-1. **Light background research:** Read any shared URL/brief and run 1–2 quick `web_search` lookups to understand the niche. Do not launch bulk sourcing or paid email lookups yet.
-2. **Present a concise Target Persona in chat** (in the user's language, tailored with the matching scenario playbook): core persona, priority segments (P0/P1) and exclusions, key screening criteria, and optionally 2–3 benchmark examples.
-3. **Confirm 2–4 key levers in chat:** Right below the Persona, state your recommended defaults inline for the 2–4 highest-impact constraints so the user can reply "OK" or tweak naturally. Follow the scenario playbook's "Do NOT ask" rules, then wait.
-4. **Lock and carry forward:** Apply the confirmed Persona to the search and carry it into the People page's `persona` section without adding extra restrictions the user didn't ask for.
+- **Little or no context** (e.g., only a broad category like "AI creators" or no topic yet): ask briefly about their goal and context (what it's for, or a product/company URL), and wait for their reply.
+- **Company, product, URL, reference examples, or goal provided** (e.g., "find AI creators for our company", "find more people like these 3 creators", or "pick the best matches from this list"): research the company, product, or reference people first to see what connects them to the goal, then propose directions and a concise Target Persona (in the user's language, guided by the matching scenario playbook)—who fits and why, priority segments (P0/P1) and exclusions, verifiable screening signals, and optionally 2–3 examples—confirming the goal (if still open) and 2–4 key levers with recommended defaults (following the scenario's "Do NOT ask" rules), then wait for confirmation.
+
+Once the user clarifies or confirms, carry the agreed goal and Persona straight into step 2 and the People page's `persona` section without extra rounds or unrequested restrictions.
 
 ## How to work
 
