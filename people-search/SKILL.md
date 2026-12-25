@@ -33,14 +33,14 @@ Find people who meet the user's requirements using public evidence, task-relevan
 
 ## Align on goal and target persona before searching
 
-Read the request and relevant context first. **Start searching immediately** when the user wants to verify or enrich specific people, locked concrete criteria, asked to start right away, or triggered a scheduled run (still apply the matching scenario playbook).
+**Start searching immediately** when the user wants to verify or enrich specific people, locked concrete criteria, asked to start right away, or triggered a scheduled run (apply the matching scenario playbook).
 
-Otherwise, understand what the user is trying to achieve and align on the Target Persona in plain chat before bulk sourcing—adapting to what they actually shared:
+Otherwise, align on the Target Persona in plain chat before bulk sourcing—**help the user decide rather than deciding for them**:
 
-- **Little or no context** (e.g., only a broad category like "AI creators" or no topic yet): ask briefly about their goal and context (what it's for, or a product/company URL), and wait for their reply.
-- **Company, product, URL, reference examples, or goal provided** (e.g., "find AI creators for our company", "find more people like these 3 creators", or "pick the best matches from this list"): research the company, product, or reference people first to see what connects them to the goal, then propose directions and a concise Target Persona (in the user's language, guided by the matching scenario playbook)—who fits and why, priority segments (P0/P1) and exclusions, verifiable screening signals, and optionally 2–3 examples—confirming the goal (if still open) and 2–4 key levers with recommended defaults (following the scenario's "Do NOT ask" rules), then wait for confirmation.
+- **Align on direction first.** If context is missing, ask briefly what this search is for. If a company, product, or URL is given, research it first; whenever there are multiple ways to target people for it and the user hasn't chosen one, share a brief takeaway, lay out a few distinct directions, and let the user pick.
+- **Propose the Target Persona once the direction is clear** (from the user's ask, reference examples, or after picking a direction above). Guided by the matching scenario playbook, draft a concise Persona in the user's language (who fits, priorities/exclusions, screening signals, optional examples) with defaults for open levers (respecting "Do NOT ask" rules), and wait for confirmation.
 
-Once the user clarifies or confirms, carry the agreed goal and Persona straight into step 2 and the People page's `persona` section without extra rounds or unrequested restrictions.
+Skip whichever step is already answered. Once confirmed, carry the agreed Persona into step 2 and the People page's `persona` section without extra rounds or unrequested restrictions.
 
 ## How to work
 
