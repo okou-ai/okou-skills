@@ -485,13 +485,25 @@
     .status-cell { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
     .muted-cell, .subtext { color: var(--ink-secondary); }
     .subtext { font-size: 12px; margin-top: 3px; }
-    .comparison { table-layout: fixed; }
+    .comparison, .shortlist { table-layout: fixed; }
+    .shortlist th:first-child { width: 20%; }
+    .shortlist th[data-col="contact"] { width: 21%; }
+    .shortlist th[data-col="evidence"] { width: 25%; }
+    .shortlist th[data-col="match"] { width: 70px; }
+    .shortlist td { padding-block: 10px; }
+    .shortlist :is(td,th):not(:first-child) { padding-inline: 8px; }
+    .shortlist .field-cell { text-wrap: balance; }
+    .shortlist .person-role { margin-top: 3px; }
+    .contact-line { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+    .address { font-size: 12.5px; }
+    .shortlist .person-name { white-space: normal; }
+    .quiet-status { color: var(--ink-secondary); font-size: 12px; }
+    .address + .contact-line { margin-top: 3px; }
+    .contact-line .quiet-status + .quiet-status::before { content: "·"; margin-right: 8px; }
     [data-col="match"] { width: 8%; text-align: center; }
     th[data-col="status"] { width: 138px; }
     th[data-col="sequence"] { width: 13%; }
     th[data-col="email"] { width: 19%; }
-    th[data-col="evidence"] { width: 27%; }
-    th[data-col="evidence"]:not(:last-child) { width: 24%; }
     .step-badge { font-size: 12.5px; font-variant-numeric: tabular-nums; }
     .table-wrap .person-meta { max-width: 210px; }
     .table-wrap .person-role {
@@ -675,14 +687,19 @@
       flex-direction: column;
       gap: 18px;
     }
-    .drawer-label {
-      font-size: 11.5px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--ink-muted);
-      margin-bottom: 7px;
-    }
+    .drawer-label { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .drawer-body > div + div { border-top: 1px solid var(--border); padding-top: 16px; }
+    .drawer-body > div { flex: none; }
+    .drawer-body .contact-line { margin-top: 6px; }
+    .drawer-body .contact-details { font-size: 13.5px; }
+    .evidence-text { line-height: 1.65; }
+    .evidence-copy { white-space: pre-line; }
+    .evidence-copy.collapsed { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .evidence-text button { margin-top: 4px; }
+    .evidence-text + .contact-links { margin-top: 12px; }
+    .link-chip.named { width: auto; padding-inline: 8px; }
+    .link-chip.named svg { flex: none; }
+    .link-chip.named:hover::after, .link-chip.named:focus-visible::after { display: none; }
     .drawer-box {
       padding: 12px 14px;
       border-radius: var(--radius-md);
@@ -706,8 +723,6 @@
     .tl-row.done { background: var(--surface); }
     .tl-row.stopped { opacity: 0.55; }
 
-    .link-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
-    .contact-location { color: var(--ink-secondary); font-size: 12.5px; margin-right: auto; }
     .contact-links { display: flex; flex-wrap: wrap; gap: 7px; max-width: 100%; }
     .link-chip {
       display: inline-flex;
@@ -823,7 +838,7 @@
       .workspace { padding: 20px; }
       .stats-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
-    @media (max-width: 980px) {
+    @media (max-width: 1180px) {
       .shell { display: block; }
       .shell:not(.rail-open) .rail { display: none; }
       .rail-open .rail {
@@ -846,10 +861,21 @@
       .tabs button .ico { display: none; }
       .toolbar { margin: 14px 0; gap: 8px; }
       .toolbar .search-box { flex: 1 0 100%; }
+      .toolbar:not(:has(#email-filter.hidden)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+      .toolbar:not(:has(#email-filter.hidden)) .search-box { grid-column: 1 / -1; }
+      .toolbar:has(#clear-filters:not(.hidden)) .search-box { grid-column-end: 3; min-width: 0; }
+      .toolbar:not(:has(#email-filter.hidden)) select { min-width: 0; max-width: 100%; }
+      #clear-filters { grid-area: 1 / 3; white-space: nowrap; }
       .toolbar select { max-width: 48%; font-size: 12px; padding-left: 8px; }
       #status-filter:not(.filters-inline) { max-width: 100%; }
       #table-count-label { margin-left: 0; font-size: 12px; }
+    }
+    @media (max-width: 920px) {
       .table-wrap { max-height: none; overflow: visible; }
+      .shortlist td:not(:first-child) { padding: 0; }
+      .shortlist td[data-col="contact"] { width: 100%; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+      .shortlist td[data-col="contact"] .contact-line { margin-top: 0; }
+      .address { max-width: 100%; }
       table, tbody { display: block; min-width: 0; }
       thead { display: none; }
       tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; padding: 14px 0; }
@@ -1136,11 +1162,17 @@
         return links;
       }
 
-      function linkHtml(link) {
+      function linkHtml(link, _, links) {
         const attrs = `href="${esc(link.url)}" target="_blank" rel="noopener noreferrer"`;
         if (!link.icon) return `<a class="link-chip" ${attrs}>${esc(link.title)} ↗</a>`;
-        return `<a class="link-chip platform-icon" ${attrs} aria-label="${esc(link.hint)}">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${icons[link.icon]}</svg>
+        // Distinguish multiple works on one platform without requiring a hover.
+        const peers = links.filter(other => other.icon === link.icon);
+        const duplicates = peers.filter(other => other.hint === link.hint);
+        const number = duplicates.length > 1 ? ` ${duplicates.indexOf(link) + 1}` : "";
+        const label = link.hint === link.title ? link.title : link.label;
+        const named = peers.length > 1;
+        return `<a class="link-chip platform-icon${named ? " named" : ""}" ${attrs} aria-label="${esc(link.hint + number)}">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${icons[link.icon]}</svg>${named ? esc(label + number) : ""}
         </a>`;
       }
 
@@ -1160,22 +1192,28 @@
         ));
       }
 
+      const numberFormat = new Intl.NumberFormat(document.documentElement.lang, { maximumSignificantDigits: 17 });
+      function displayValue(value) {
+        if (typeof value === "boolean") return value ? "Yes" : "No";
+        return typeof value === "number" && Math.abs(value) >= 10000 ? numberFormat.format(value) : String(value ?? "");
+      }
+
       function columnValue(p, key) {
-        if (Object.hasOwn(p.fields, key)) return String(p.fields[key]);
+        if (Object.hasOwn(p.fields, key)) return p.fields[key];
         return ["company", "role", "location"].includes(key) ? p[key] : "";
       }
 
       function cardSubtitle(p) {
-        const values = comparisonColumns.map(c => columnValue(p, c.key)).filter(Boolean);
+        const values = comparisonColumns.map(c => displayValue(columnValue(p, c.key))).filter(Boolean);
         return values.length ? joinParts([...new Set(values)].slice(0, 2)) : joinParts([p.role, p.company]);
       }
 
       function detailsHtml(p) {
         const keys = Object.keys(p.fields);
         if (!keys.length) return "";
-        const rows = keys.map(key => `<dt>${esc(fieldLabel(key))}</dt><dd>${esc(p.fields[key])}</dd>`);
+        const rows = keys.map(key => `<dt>${esc(fieldLabel(key))}</dt><dd>${esc(displayValue(p.fields[key]))}</dd>`);
         return `<div><div class="drawer-label">Details</div>
-          <dl class="drawer-box contact-details">${rows.join("")}</dl></div>`;
+          <dl class="contact-details">${rows.join("")}</dl></div>`;
       }
 
       // Normalize records so optional fields never produce undefined/NaN
@@ -1377,10 +1415,9 @@
       }
 
       function emailStatusPill(emailStatus) {
-        if (emailStatus === "bounced") return `<span class="pill pill-danger">${emailNames.bounced}</span>`;
-        if (emailStatus === "verified") return `<span class="pill pill-ok">${emailNames.verified}</span>`;
-        if (emailStatus === "unverified") return `<span class="pill pill-warn">${emailNames.unverified}</span>`;
-        return `<span class="pill pill-neutral">${emailNames.missing}</span>`;
+        const label = emailNames[emailStatus];
+        if (emailStatus === "verified") return `<span class="quiet-status">${label}</span>`;
+        return `<span class="pill pill-${emailStatus === "bounced" ? "danger" : "warn"}">${label}</span>`;
       }
 
       function statusColor(status) {
@@ -1685,6 +1722,7 @@
       }
 
       const stepName = n => `Step ${n}`;
+      const stepTitle = st => st.name === stepName(st.step) ? "" : st.name;
 
       const reviewCopy = "Profile updated. Review the draft against the new details before sending.";
       function previewMessage(p, step, heading) {
@@ -1731,9 +1769,9 @@
                 const rightMeta = hasOutreach
                   ? `<span class="tabular" style="font-weight:500;color:var(--ink-muted);white-space:nowrap;">${sentCount} sent</span>`
                   : "";
-                const subMeta = hasOutreach
-                  ? `${esc(st.name)} · ${replyCount} human ${replyCount === 1 ? "reply" : "replies"}`
-                  : joinParts([esc(st.name), esc(st.threading)]);
+                const subMeta = joinParts([esc(stepTitle(st)), hasOutreach
+                  ? `${replyCount} human ${replyCount === 1 ? "reply" : "replies"}`
+                  : esc(st.threading)]);
                 return `
                   <button type="button" class="seq-tab ${st.step === stepObj.step ? "active" : ""}" data-seq-step="${st.step}">
                     <div class="seq-tab-top">
@@ -1753,7 +1791,7 @@
             <div class="template-note">${esc(sequence.templateNote || "Preview only. Nothing has been sent.")}</div>` : `
           <div class="template-preview">
             <div class="template-meta-bar">
-              <span><strong>${stepName(stepObj.step)} ·</strong> ${esc(stepObj.name)}</span>
+              <span><strong>${esc(joinParts([stepName(stepObj.step), stepTitle(stepObj)]))}</strong></span>
               ${stepObj.dayLabel ? `<span>·</span><span>${esc(stepObj.dayLabel)}</span>` : ""}
               ${stepObj.threading ? `<span>·</span><span>${esc(stepObj.threading)}</span>` : ""}
             </div>
@@ -1789,10 +1827,10 @@
           if (!terms.length) return true;
           if (exactName) return nameOf(p) === query;
           if (exactProject) return projects(p).includes(query);
-          const text = [p.name, p.role, p.company, p.location, p.email, p.status, statusLabel(p.status),
+          const text = [p.name, p.role, p.company, p.location, p.email, p.status, statusLabel(p.status), emailNames[p.emailStatus],
             p.doNotContact ? "do not contact" : "",
             p.nextStep, p.lastActivity, p.evidence, p.notes, p.replySummary, p.bounceReason, p.oooNote,
-            ...Object.entries(p.fields).flatMap(([key, value]) => [key, fieldLabel(key), value]),
+            ...Object.entries(p.fields).flatMap(([key, value]) => [key, fieldLabel(key), value, displayValue(value)]),
             ...p.links.flatMap(link => [link.title, link.label, link.url])]
             .join(" ").toLowerCase();
           return terms.every(term => text.includes(term));
@@ -1817,8 +1855,9 @@
 
       function activityFor(p) {
         const events = p.stepsSent.map(step => {
-          const name = sequence?.steps[step - 1]?.name;
-          return { type: "sent", at: p.sentAtByStep?.[step], summary: joinParts(["Step " + step, name]) };
+          const st = sequence?.steps[step - 1];
+          return { type: "sent", at: p.sentAtByStep?.[step], summary: joinParts([stepName(step), st?.name]),
+            display: joinParts([stepName(step), st && stepTitle(st)]) };
         });
         // Older snapshots can contain retries of an event.
         const seen = new Set();
@@ -1836,7 +1875,8 @@
           events.push({ type: outcome, summary: detail || p.lastActivity || statusLabel(p.status) });
         }
         return events.map(e => ({
-          p, time: timestamp(e.at), label: eventTypes[e.type][0], color: eventTypes[e.type][1], detail: e.summary
+          p, time: timestamp(e.at), label: eventTypes[e.type][0], color: eventTypes[e.type][1], detail: e.summary,
+          display: e.type === "sent" ? e.display : e.summary
         }));
       }
 
@@ -1867,14 +1907,14 @@
           : "Confirmed emails, replies and notes will appear here.";
         const count = records.length;
         const unit = plan ? "follow-up" : "event";
-        const item = ({ p, time, detail, label, color, review }) => {
+        const item = ({ p, time, detail, display, label, color, review }) => {
           const stamp = review ? `<span class="tabular">Step ${p.pendingDraftStep}</span>`
             : Number.isFinite(time)
             ? `<time datetime="${new Date(time).toISOString()}">${plan ? `<strong>${planDate.format(time)}</strong>` : ""}${clock.format(time)}</time>`
             : '<span class="tabular">—</span>';
           return `<div class="agenda-row" data-open-id="${esc(p.id)}">
             ${stamp}${identity(p, p.company || p.role)}
-            <div class="agenda-detail">${esc(detail)}</div>
+            <div class="agenda-detail">${esc(display ?? detail)}</div>
             ${plan ? statusPill(p) : `<span class="pill pill-${color}">${label}</span>`}
           </div>`;
         };
@@ -1941,25 +1981,34 @@
         if (p.doNotContact) {
           return `<span class="pill status-cell pill-danger"><span class="dot"></span>Do not contact</span>`;
         }
-        const color = { "In sequence": "blue", Positive: "ok", Bounced: "danger", Ready: "warn", OOO: "purple", Replied: "teal" }[p.status] || "neutral";
+        if (p.status === "Ready" || p.status === "On hold") {
+          return `<span class="quiet-status">${esc(statusLabel(p.status))}</span>`;
+        }
+        const color = { "In sequence": "blue", Positive: "ok", Bounced: "danger", OOO: "purple", Replied: "teal" }[p.status] || "neutral";
         return `<span class="pill status-cell pill-${color}"><span class="dot"></span>${esc(statusLabel(p.status))}</span>`;
+      }
+
+      function contactState(p) {
+        const deliveryFailed = p.emailStatus === "bounced" && p.status === "Bounced" && !p.doNotContact;
+        return `<div class="contact-line">${deliveryFailed ? "" : emailStatusPill(p.emailStatus)}${statusPill(p)}</div>`;
       }
 
       function renderTable(rows) {
         const thead = byId("table-head");
         const outreach = peopleMode === "outreach";
         const showSteps = outreach && hasOutreach;
-        const tail = [
-          showSteps ? '<th data-col="sequence">Sequence</th>' : '<th data-col="email">Email</th>',
-          !outreach && '<th data-col="evidence">Match evidence</th>',
-          '<th data-col="status">Status</th>',
-          showSteps && "<th>Last activity</th>",
-          outreach && "<th>Next step</th>"
-        ].filter(Boolean).join("");
+        const tail = outreach ? [
+          showSteps ? `<th data-col="sequence">Sequence</th>` : `<th data-col="email">Email</th>`,
+          `<th data-col="status">Status</th>`,
+          showSteps && `<th>Last activity</th>`,
+          `<th>Next step</th>`
+        ].filter(Boolean).join("") : `<th data-col="evidence">Why selected</th>
+          <th data-col="contact">Email &amp; status</th>`;
         const table = thead.closest("table");
         table.classList.toggle("comparison", comparisonColumns.length > 0);
-        table.style.setProperty("--table-width",
-          Math.max(780, 216 + tableColumns.length * 104 + (hasMatchScores ? 84 : 0) + 492) + "px");
+        table.classList.toggle("shortlist", !outreach);
+        const minWidth = outreach ? 708 + tableColumns.length * 104 + (hasMatchScores ? 84 : 0) : 0;
+        table.style.setProperty("--table-width", minWidth + "px");
         thead.innerHTML = `<tr>
           ${sortHeading("name", "Name")}
           ${tableColumns.map(c => sortHeading("field:" + c.key, c.label, c.right ? 'class="align-right"' : "")).join("")}
@@ -1970,11 +2019,20 @@
           const subtitle = tableColumns.some(c => c.key === "company") ? p.role : [p.role, p.company].filter(Boolean).join("\n");
           const nameCell = `<td>${identity(p, subtitle)}</td>
             ${tableColumns.map(c => {
-              const value = esc(columnValue(p, c.key) || "—");
+              const value = esc(displayValue(columnValue(p, c.key)) || "—");
               return `<td data-label="${esc(c.label)}" class="${c.right ? "align-right" : ""}"><div class="field-cell" title="${value}">${value}</div></td>`;
             }).join("")}
             ${hasMatchScores ? `<td class="tabular" data-col="match" data-label="Match">${p.match !== null ? p.match + "%" : "—"}</td>` : ""}`;
-          const reminder = awaitingReview(p) || due(p) ? p.nextSend : "";
+          if (!outreach) {
+            const reminder = awaitingReview(p) || due(p) ? p.nextSend : "";
+            return `<tr data-row-id="${esc(p.id)}">${nameCell}
+              <td data-col="evidence"><div class="evidence-cell">${esc(p.evidence || "—")}</div></td>
+              <td data-col="contact">
+                ${p.email ? `<div class="address" title="${esc(p.email)}">${esc(p.email)}</div>` : ""}
+                ${contactState(p)}
+                ${reminder ? `<div class="subtext">${esc(reminder)}</div>` : ""}
+              </td></tr>`;
+          }
           let progress = "";
           if (showSteps) {
             const step = p.currentStep ? `Step ${p.currentStep}/${sequence?.steps.length || p.currentStep}` : "Not started";
@@ -1985,11 +2043,9 @@
           const cells = [
             nameCell,
             progress || `<td>${emailStatusPill(p.emailStatus)}<div class="subtext">${esc(p.email)}</div></td>`,
-            !outreach && `<td data-col="evidence"><div class="evidence-cell">${esc(p.evidence || "—")}</div></td>`,
-            `<td data-col="status">${statusPill(p)}
-              ${!outreach && reminder ? `<div class="subtext">${esc(reminder)}</div>` : ""}</td>`,
+            `<td data-col="status">${statusPill(p)}</td>`,
             showSteps && `<td class="muted-cell" data-col="info" data-label="Last activity">${esc(p.lastActivity || "—")}</td>`,
-            outreach && `<td data-col="info" data-label="Next step">${esc(p.nextStep || "—")}</td>`
+            `<td data-col="info" data-label="Next step">${esc(p.nextStep || "—")}</td>`
           ];
           return `<tr data-row-id="${esc(p.id)}">${cells.filter(Boolean).join("")}</tr>`;
         }).join("");
@@ -2193,15 +2249,36 @@
         drawerTrigger = null;
       }
 
+      function evidenceHtml(p) {
+        if (!p.evidence && !p.links.length) return "";
+        const text = String(p.evidence).trim();
+        // Keep the original evidence accessible without burying the links and email.
+        return `<div>
+          <div class="drawer-label">${text ? "Why selected" : "Links"}</div>
+          ${text ? `<div class="evidence-text">
+            <div id="evidence-copy" class="evidence-copy collapsed">${esc(text)}</div>
+            <button type="button" class="section-link hidden" id="expand-evidence" aria-controls="evidence-copy" aria-expanded="false">Show more</button>
+          </div>` : ""}
+          ${p.links.length ? `<div class="contact-links">${p.links.map(linkHtml).join("")}</div>` : ""}
+        </div>`;
+      }
+
+      function syncEvidenceToggle() {
+        const copy = byId("evidence-copy");
+        if (copy?.classList.contains("collapsed")) {
+          byId("expand-evidence").classList.toggle("hidden", copy.scrollHeight <= copy.clientHeight);
+        }
+      }
+      window.addEventListener("resize", syncEvidenceToggle);
+
       function renderDrawer() {
         const p = people.find((x) => x.id === selectedId);
         if (!p) return;
 
         document.getElementById("drawer-person-head").innerHTML = `
-          ${identity(p, joinParts([p.role, p.company, p.match !== null ? `${p.match}%` : ""]))}
+          ${identity(p, joinParts([p.role, p.company, p.location, p.match !== null ? `${p.match}%` : ""]))}
         `;
 
-        const emailBadge = emailStatusPill(p.emailStatus);
         let timelineSection = "";
         let previewSection = "";
 
@@ -2229,12 +2306,12 @@
               } else if (p.status === "In sequence" && st.step === p.currentStep + 1) {
                 badge = `<span class="pill pill-warn">${esc(p.nextSend)}</span>`;
               } else if (p.status === "Ready" && st.step === 1) {
-                badge = `<span class="pill pill-warn">${p.previewNeedsReview ? "Check details" : "Ready"}</span>`;
+                badge = p.previewNeedsReview ? `<span class="pill pill-warn">Check details</span>` : statusPill(p);
               }
               return `
                 <div class="tl-row ${isSent ? "done" : ""} ${!isSent && stopped ? "stopped" : ""}">
                   <div>
-                    <strong>${stepName(st.step)} · ${esc(st.name)}</strong>
+                    <strong>${esc(joinParts([stepName(st.step), stepTitle(st)]))}</strong>
                     ${st.dayLabel ? `<span style="color:var(--ink-muted)">(${esc(st.dayLabel)})</span>` : ""}
                   </div>
                   ${badge}
@@ -2272,18 +2349,18 @@
           }
         }
 
-        const secondSummaryCol =
-          (hasSequence || hasOutreach) && p.nextStep
-            ? `<div>
-                 <div class="drawer-label">Next step</div>
-                 <div class="drawer-box" style="padding:9px 12px;">${esc(p.nextStep)}</div>
-               </div>`
-            : `<div>
-                 <div class="drawer-label">Email readiness</div>
-                 <div class="drawer-box" style="padding:9px 12px;">${emailBadge}</div>
-               </div>`;
-
+        const researching = activeView === "overview" || (activeView === "people" && peopleMode !== "outreach");
+        const evidence = evidenceHtml(p);
+        const contact = `<div>
+          <div class="drawer-label">Contact</div>
+          ${p.email ? `<div class="contact-line">
+            <span style="font-weight:500">${esc(p.email)}</span>
+            <button type="button" class="icon-btn" id="btn-copy-email" style="height:28px;padding:0 8px;font-size:12px;">Copy</button>
+          </div>` : ""}
+          ${contactState(p)}
+        </div>`;
         document.getElementById("drawer-body").innerHTML = `
+          ${researching ? evidence + contact : ""}
           ${personalPreview ? `<div>
             <div class="drawer-label">Email preview · Not sent</div>
             ${p.previewNeedsReview ? `<div class="drawer-box">${reviewCopy}</div>` : `
@@ -2291,51 +2368,35 @@
               ${sequence.steps.map(step => previewMessage(p, step, joinParts([step.dayLabel, step.name]))).join("")}
               <div class="template-note">${esc(joinParts([sequence.stopRules, sequence.templateNote]))}</div>`}
           </div>` : ""}
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-            <div>
-              <div class="drawer-label">Status</div>
-              <div class="drawer-box" style="padding:9px 12px;">
-                ${statusPill(p)}
-              </div>
-            </div>
-            ${secondSummaryCol}
-          </div>
-
+          ${!researching ? contact : ""}
+          ${(hasSequence || hasOutreach) && p.nextStep ? `<div>
+            <div class="drawer-label">Next step</div>${esc(p.nextStep)}</div>` : ""}
           ${Number.isFinite(checkTime(p)) ? `<div><div class="drawer-label">Planned check</div>
             <div class="drawer-box">${planDate.format(checkTime(p))} ${clock.format(checkTime(p))} · ${esc(timeZone)}</div></div>` : ""}
           ${Number.isFinite(timestamp(p.lastCheckedAt)) ? `<div><div class="drawer-label">Mailbox checked</div>
             <div class="drawer-box">${planDate.format(timestamp(p.lastCheckedAt))} ${clock.format(timestamp(p.lastCheckedAt))} · ${esc(timeZone)}</div></div>` : ""}
           ${timelineSection}
 
-          <div>
-            <div class="drawer-label">Contact</div>
-            <div class="drawer-box">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                <span style="font-weight:500;">${p.email ? esc(p.email) : "No email on file"}</span>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  ${emailBadge}
-                  ${p.email ? `<button type="button" class="icon-btn" id="btn-copy-email" style="height:25px;padding:0 8px;font-size:12px;">Copy</button>` : ""}
-                </div>
-              </div>
-              ${p.location || p.links.length
-                ? `<div class="link-chips">
-                    ${p.location ? `<span class="contact-location">${esc(p.location)}</span>` : ""}
-                    ${p.links.length ? `<div class="contact-links">${p.links.map(linkHtml).join("")}</div>` : ""}
-                  </div>`
-                : ""}
-            </div>
-          </div>
-
+          ${!researching ? evidence : ""}
           ${detailsHtml(p)}
           ${p.replySummary ? `<div><div class="drawer-label">Latest reply</div><div class="drawer-box">${esc(p.replySummary)}</div></div>` : ""}
           ${p.oooNote ? `<div><div class="drawer-label">Auto-reply</div><div class="drawer-box">${esc(p.oooNote)}</div></div>` : ""}
           ${p.bounceReason ? `<div><div class="drawer-label">Delivery issue</div><div class="drawer-box" style="background:var(--danger-soft);border-color:#f5c2c2;color:var(--danger);">${esc(p.bounceReason)}</div></div>` : ""}
-          ${p.evidence ? `<div><div class="drawer-label">Match evidence</div><div class="drawer-box">${esc(p.evidence)}</div></div>` : ""}
           ${previewSection}
           ${p.notes ? `<div><div class="drawer-label">Notes</div><div class="drawer-box">${esc(p.notes)}</div></div>` : ""}
         `;
 
-        for (const icon of drawer.querySelectorAll(".platform-icon")) {
+        const evidenceCopy = byId("evidence-copy");
+        if (evidenceCopy) {
+          const expand = byId("expand-evidence");
+          syncEvidenceToggle();
+          expand.onclick = () => {
+            const collapsed = evidenceCopy.classList.toggle("collapsed");
+            expand.setAttribute("aria-expanded", String(!collapsed));
+            expand.textContent = collapsed ? "Show more" : "Show less";
+          };
+        }
+        for (const icon of drawer.querySelectorAll(".platform-icon:not(.named)")) {
           const alignTip = () => {
             const x = icon.getBoundingClientRect().left - drawer.getBoundingClientRect().left;
             icon.classList.toggle("tip-left", x < 90);
@@ -2422,7 +2483,7 @@
       const views = document.querySelectorAll("#rail [data-view]");
       const viewKeys = ["people", ...Array.from(views, btn => btn.dataset.view)];
       const shell = document.querySelector(".shell");
-      const narrow = matchMedia("(max-width: 980px)");
+      const narrow = matchMedia("(max-width: 1180px)");
       const railToggle = byId("toggle-rail");
       const rail = byId("rail");
 
