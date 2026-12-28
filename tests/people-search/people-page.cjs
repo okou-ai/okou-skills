@@ -96,6 +96,63 @@ async function test() {
       await page.reload();
       assert(await page.isVisible('#view-' + view));
     }
+
+    // Show human-readable facts in the shortlist but keep the CSV values intact.
+    await page.goto('about:blank');
+    const evidence = 'The published work matches the brief. '.repeat(18) + 'End of the full evidence.';
+    Object.assign(data, {
+      title: 'Creator shortlist',
+      tableColumns: [{ key: 'tier', label: 'Priority' }, { key: 'platform', label: 'Platform' }, { key: 'scale', label: 'Audience' }],
+      people: [
+        { id: 'a', name: 'Ana Lee', email: 'ana@example.org', emailStatus: 'verified', status: 'Ready', match: 92, evidence,
+          fields: { tier: 'P0', platform: 'YouTube', scale: 125000, breakout: false, views: 0 },
+          links: ['a', 'b'].map(id => ({ label: 'Featured video', url: 'https://www.youtube.com/watch?v=' + id })) },
+        { id: 'b', name: 'Bo', status: 'On hold', fields: { breakout: true } }
+      ]
+    });
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await render();
+    assert(await page.locator('#people-table-wrap').evaluate(el => el.scrollWidth <= el.clientWidth));
+    const row = page.locator('[data-row-id="a"]');
+    assert.match(await row.innerText(), /125,000.*Verified.*Ready/s);
+    assert.equal(await row.locator('.pill').count(), 0);
+    assert.match(await page.innerText('[data-row-id="b"]'), /Missing/);
+    await row.press('Enter');
+    assert(await page.getByRole('dialog', { name: 'Contact details' }).isVisible());
+    const drawer = page.locator('#drawer-body');
+    const text = await drawer.innerText();
+    assert(text.indexOf('Why selected') >= 0 && text.indexOf('Why selected') < text.indexOf('Contact'));
+    assert.match(text, /Breakout\s+No/);
+    assert.match(text, /Views\s+0/);
+    assert.match(text, /Featured video 1.*Featured video 2/s);
+    await page.getByRole('button', { name: 'Show more' }).click();
+    assert.equal(await page.innerText('#evidence-copy'), evidence);
+    assert(await page.getByRole('button', { name: 'Show less' }).isVisible());
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const top = () => page.locator('#people-table-wrap').evaluate(el => el.getBoundingClientRect().top);
+    const start = await top();
+    await page.selectOption('#email-filter', 'verified');
+    assert.equal(await top(), start);
+    assert.deepEqual(await ids(), ['a']);
+    const exported = page.waitForEvent('download');
+    await page.click('#btn-export-csv');
+    const shortlistCsv = fs.readFileSync(await (await exported).path(), 'utf8');
+    assert(shortlistCsv.includes(evidence));
+    assert.match(shortlistCsv, /"Ready".*"verified".*"125000","false","0"/);
+    assert(!shortlistCsv.includes('"Bo"'));
+    await page.click('#clear-filters');
+    await page.selectOption('#status-filter', 'On hold');
+    assert.deepEqual(await ids(), ['b']);
+    await page.goto('about:blank');
+    data.sequence = { steps: [{ subject: 'Intro', body: 'Question' }, { subject: 'Follow up', body: 'Any thoughts?' }] };
+    await render();
+    await page.click('[data-people-mode="outreach"]');
+    await row.press('Enter');
+    const timeline = await drawer.innerText();
+    assert(timeline.indexOf('Sequence timeline') >= 0 && timeline.indexOf('Sequence timeline') < timeline.indexOf('Why selected'));
+    assert.match(timeline, /Step 2\s+Not sent/);
+    assert.doesNotMatch(timeline, /Step 1 · Step 1/);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
