@@ -81,6 +81,18 @@ that every slide's final state still matches the original.
 /plugin install slides-motion@vm0-skills
 ```
 
+## Slides redesign
+
+[slides-redesign](slides-redesign/SKILL.md) transforms uploaded presentations
+(`.pptx`, `.ppt`, `.pdf`, or slide images) into polished, editable PowerPoint decks.
+It preserves original facts and assets, previews 3 custom visual tones derived from
+the deck's content on 2–3 representative slides, and rebuilds the deck with built-in
+content-adaptive expressions rather than fixed templates.
+
+```bash
+/plugin install slides-redesign@vm0-skills
+```
+
 ## Event flyer pack
 
 [event-flyer-pack](event-flyer-pack/SKILL.md) creates coordinated event flyers,

@@ -168,6 +168,15 @@
       "skills": [
         "./slides-motion"
       ]
+    },
+    {
+      "name": "slides-redesign",
+      "description": "Redesign an uploaded presentation (.pptx, .ppt, .pdf, or slide images) into an editable PowerPoint (.pptx): generate 3 custom visual tones from the deck's content on representative slides, then rebuild the full deck with built-in content-adaptive expressions.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./slides-redesign"
+      ]
     }
   ]
 }

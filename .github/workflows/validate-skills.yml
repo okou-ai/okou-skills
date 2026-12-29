@@ -9,7 +9,9 @@ on:
       - "office/**"
       - "extract-template/**"
       - "slides-motion/**"
+      - "slides-redesign/**"
       - "tests/slides-motion/**"
+      - "tests/slides-redesign/**"
       - "tests/people-search/**"
       - "tests/people-outreach/**"
       - ".github/workflows/validate-skills.yml"
@@ -23,7 +25,9 @@ on:
       - "office/**"
       - "extract-template/**"
       - "slides-motion/**"
+      - "slides-redesign/**"
       - "tests/slides-motion/**"
+      - "tests/slides-redesign/**"
       - "tests/people-search/**"
       - "tests/people-outreach/**"
       - ".github/workflows/validate-skills.yml"
@@ -158,6 +162,10 @@ jobs:
           python3 -m unittest discover -s tests/slides-motion -v
           node --check slides-motion/templates/motion.js
           python3 -m compileall -q slides-motion/scripts
+      - name: Slides redesign tests
+        run: |
+          python3 -m unittest discover -s tests/slides-redesign -v
+          python3 -m compileall -q slides-redesign/scripts
 
   presentation-syntax:
     runs-on: ubuntu-latest
