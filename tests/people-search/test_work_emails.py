@@ -94,6 +94,43 @@ class WaterfallTest(unittest.TestCase):
         self.assertCountEqual([p["name"] for t, p in self.calls if t == work.LOOKUP], [f"Person {i}" for i in range(1, 8)])
         self.assertCountEqual([p["name"] for t, p in self.calls if t == work.FALLBACK], ["Person 2", "Person 2", "Person 5", "Person 6"])
 
+    def test_profile_lookup_replaces_one_domain_lookup_and_holds_matches_for_review(self):
+        self.available.add(work.LOOKUP)
+        profile = "https://www.linkedin.com/in/person-1"
+
+        def answer(tool, payload):
+            if tool == work.BATCH:
+                return done([{"index": i, "status": "mismatch"} for i in range(2)])
+            self.assertEqual(tool, work.LOOKUP)
+            if "linkedinUrl" in payload:
+                self.assertEqual(payload, {"linkedinUrl": profile})
+                return done([{"index": 0, "status": "valid", "email": "p1@group.example"}])
+            self.assertEqual(payload, person(2))
+            return done([{"index": 0, "status": "valid", "email": "p2@company.example"}])
+
+        self.answer = answer
+        candidate, known = work.resolve([person(1, linkedinUrl=profile), person(2)], {})
+        self.assertEqual(candidate["lookup"], "needs_review")
+        self.assertEqual(candidate["reviewEmail"], "p1@group.example")
+        self.assertNotIn("email", candidate)
+        self.assertNotIn("source", candidate)
+        self.assertEqual(known["email"], "p2@company.example")
+        self.assertEqual([t for t, _ in self.calls], [work.BATCH, work.LOOKUP, work.LOOKUP])
+
+    def test_profile_miss_or_rejected_address_keeps_domain_checks_on_later_stages(self):
+        self.available.add(work.LOOKUP)
+        profile = "https://www.linkedin.com/in/person-1"
+        for lookup in ({"status": "miss"}, {"status": "valid", "email": "old@group.example"}):
+            def answer(tool, payload):
+                if tool == work.BATCH: return done([{"index": 0, "status": "mismatch"}])
+                if tool == work.LOOKUP: return done([{"index": 0, **lookup}])
+                self.assertEqual((payload["domain"], payload["linkedinUrl"]), (DOMAIN, profile))
+                return done([{"index": 0, "status": "valid", "email": "p1@company.example"}])
+            self.answer = answer
+            row, = work.resolve([person(1, linkedinUrl=profile)], {"old@group.example": "invalid"})
+            self.assertEqual(row["source"], "fallback")
+            self.assertNotIn("reviewEmail", row)
+
     def test_pending_or_lost_lookup_never_buys_the_next_stage(self):
         self.available.add(work.LOOKUP)
         for failure in ("pending", "read_failed"):

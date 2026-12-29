@@ -1,6 +1,6 @@
 # Creator & KOL Sourcing
 
-Use for YouTube, TikTok, Instagram, X, Substack, or podcast creators, influencers, and brand ambassadors. Follow the Persona alignment flow in `SKILL.md` with these domain rules.
+Use for YouTube, TikTok, Instagram, X, LinkedIn, Threads, Substack, or podcast creators, influencers, and brand ambassadors. Follow the Persona alignment flow in `SKILL.md` with these domain rules.
 
 ## Key levers to confirm (when unlocked)
 
@@ -9,7 +9,7 @@ Use for YouTube, TikTok, Instagram, X, Substack, or podcast creators, influencer
 
 ## Qualification rules
 
-- **Content-first check:** Read actual recent titles/posts to confirm niche fit; bios alone aren't enough.
+- **Content-first check.** Read recent original work. For [Threads and LinkedIn](../references/tool-evidence.md#social-data), follow relevant posts or comments to the author's profile and check their own posts before counting them as a creator.
 - **Contacts:** Check channel About pages, link-in-bio, personal sites, media kits, and newsletter footers for business, sponsorship, or agency emails (note when an address belongs to a talent agency).
 
 ### Creators featuring a competitor

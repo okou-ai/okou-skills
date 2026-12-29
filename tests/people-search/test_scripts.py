@@ -84,6 +84,59 @@ class ScriptsTest(unittest.TestCase):
         listing = self.view({"success": True, "videos": [], "channels": [channel]})
         self.assertIn("[1] Example Studio @examplestudio —  | 9.38K followers\n    Weekly tutorials on containers.", listing)
 
+    def social_view(self, platform, operation, output, *, state="COMPLETED", more=False, item=None):
+        job = {"platform": platform, "operation": operation, "jobId": "page-2",
+               "status": "done" if state else "submitted",
+               "collection": {"sourceJobId": "page-1", "continuationAvailable": more},
+               "result": {"status": 200, "body": {"status": state, "output": output}} if state else None}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, "social.json")
+            path.write_text(json.dumps(job))
+            return self.compact["view"](str(path), "social_data_get", None, item)[0]
+
+    def test_threads_keeps_author_and_only_offers_the_current_job_for_pagination(self):
+        link = "https://www.threads.com/@demo_rae/post/abc"
+        output = {"posts": [{"author_name": "Demo Rae", "author_username": "demo_rae",
+                             "posted_at": "2026-12-20T11:00:00Z", "url": link, "text": "Our latest review"}],
+                  "next_page_token": "provider-cursor"}
+        for more in (True, False):
+            listing = self.social_view("threads", "search", output, more=more)
+            self.assertIn(f"Demo Rae @demo_rae — {link}", listing)
+            self.assertIn("2026-12-20", listing)
+            self.assertNotIn("provider-cursor", listing)
+            self.assertNotIn("page-1", listing)
+            self.assertEqual("social_data_quote_continuation with jobId page-2" in listing, more)
+
+    def test_linkedin_comment_keeps_author_profile_separate_from_post(self):
+        post, profile = "https://www.linkedin.com/posts/example", "https://www.linkedin.com/in/demo-kai"
+        output = {"comments": [{"author": "Demo Kai", "author_url": profile, "post_url": post,
+                                "text": "We need an interpreter.", "posted_at": "2026-12-21"}]}
+        for item in (None, 1):
+            result = self.social_view("linkedin", "comments", output, item=item)
+            for value in ("Demo Kai", profile, post, "We need an interpreter.", "2026-12-21"):
+                self.assertIn(value, result)
+
+    def test_social_empty_pending_and_failed_are_distinct(self):
+        empty = self.social_view("threads", "search", {"posts": []})
+        self.assertIn("0 results", empty)
+        self.assertNotIn("not finished", empty)
+        pending = self.social_view("threads", "search", None, state=None)
+        self.assertIn("social_data_get", pending)
+        self.assertNotIn("0 results", pending)
+        failed = self.social_view("linkedin", "comments", None, state="FAILED", more=True)
+        self.assertIn("FAILED", failed)
+        self.assertNotIn("0 results", failed)
+        self.assertNotIn("continuation", failed)
+
+    def test_threads_inspect_keeps_original_post_over_replies(self):
+        post = {"author_name": "Demo Rae", "author_username": "demo_rae", "text": "Our release",
+                "replies": [{"author": "Another account", "text": "Nice!"}]}
+        for output in (post, {"data": post}):
+            result = self.social_view("threads", "inspect", output)
+            self.assertIn("Demo Rae @demo_rae", result)
+            self.assertIn("Our release", result)
+            self.assertNotIn("Another account", result)
+
     def test_single_account_reads_list_the_account(self):
         bio = "Platform engineer writing tutorials about build systems and containers."
         related = {"edges": [{"node": {"username": f"other{i}"}} for i in range(50)]}

@@ -19,7 +19,7 @@ Use for B2B customers, sales prospects, partnership decision-makers, or accounts
 
 ### Buying signals
 
-Combine the category or competitor with buyer language (alternatives, switching, specific pain points) using `web_search` with recency filters and `linkedin_company_posts`. Open original sources, check dates, and exclude vendor pitches, reposts, and stale events. Group independent signals by company, prioritize explicit recent requests over indirect clues, trace to a current owner, and keep unattributed threads as leads. On [repeat searches](../references/continuous-search.md), compare event dates and URLs to avoid repeating old announcements.
+Combine the category or competitor with buyer language (alternatives, switching, specific pain points) using `web_search` with recency filters, `linkedin_company_posts` or [Threads posts and LinkedIn comments](../references/tool-evidence.md#social-data) when relevant. Check the original author and date, and exclude vendor pitches, reposts, and stale events. Group independent signals by company, prioritize explicit recent requests over indirect clues, trace to a current owner, and keep unattributed threads as leads. On [repeat searches](../references/continuous-search.md), compare event dates and URLs to avoid repeating old announcements.
 
 ## Deduplication & evidence
 

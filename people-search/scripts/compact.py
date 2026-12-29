@@ -6,13 +6,13 @@
 """
 import hashlib, json, os, re, subprocess, sys, tempfile
 import urllib.error, urllib.parse, urllib.request
-NAME = ("fullName", "full_name", "name", "nickname", "title", "channelName", "username", "handle")
-HANDLE = ("handle", "username", "screen_name", "uniqueId", "unique_id")
-LINK = ("url", "profileUrl", "profile_url", "linkedinUrl", "linkedin_url", "link", "channelUrl", "website", "external_url", "share_url")
+NAME = ("fullName", "full_name", "name", "nickname", "title", "channelName", "author_name", "author_username", "username", "handle", "author")
+HANDLE = ("handle", "author_username", "username", "screen_name", "uniqueId", "unique_id")
+LINK = ("url", "profileUrl", "profile_url", "linkedinUrl", "linkedin_url", "link", "channelUrl", "website", "external_url", "share_url", "post_url", "permalink", "author_url")
 META = ("title", "headline", "position", "jobTitle", "currentTitle", "company", "companyName", "organization", "employer", "location", "country", "author", "channelName",
-        "publishedDate", "published_date", "publishedTime", "publishedTimeText", "date", "last_updated", "followerCount", "followers", "followers_count", "edge_followed_by",
+        "publishedDate", "published_date", "publishedTime", "publishedTimeText", "posted_at", "date", "last_updated", "followerCount", "followers", "followers_count", "edge_followed_by",
         "subscriberCount", "subscriberCountText", "viewCountText", "business_email", "duration", "lengthText", "create_time_utc", "created_at")
-TEXT = ("summary", "highlights", "snippet", "description", "text", "content", "about", "bio", "biography", "signature", "abstract")
+TEXT = ("summary", "highlights", "snippet", "description", "text", "content", "about", "bio", "biography", "signature", "abstract", "comment")
 ACCOUNT = ("biography", "signature", "followers_count", "edge_followed_by", "subscriberCount")  # marks the account in a single-profile read
 OWNER = ("channel", "author", "owner", "user")  # the account behind a video or post
 NOISE = ("price", "billing", "hints", "warnings", "statuses", "tools", "queries", "usage", "reasoning", "text_format")
@@ -33,7 +33,7 @@ def strings(x, key="", out=None, depth=0):
             if k not in NOISE and not SKIP.search(k): strings(v, k, out, depth + 1)
     elif isinstance(x, list):
         for v in x: strings(v, key, out, depth + 1)
-    elif isinstance(x, str) and len(x) >= 40 and not re.match(r"https?://\S+$", x.strip()):
+    elif isinstance(x, str) and (len(x) >= 40 or (key in ("text", "comment") and x.strip())) and not re.match(r"https?://\S+$", x.strip()):
         out.append(clean(x))
     return out
 def texts(r):
@@ -83,6 +83,8 @@ def head(i, r):
     label, link = first(r, NAME), first(r, LINK) or (str(r.get("id")) if str(r.get("id", "")).startswith("http") else "")
     owner = next((r[k] for k in OWNER if isinstance(r.get(k), dict) and first(r[k], NAME)), None)
     meta = [named(owner)] if owner else []
+    author_url = first(r, ("author_url",))
+    if author_url and author_url != link: meta.append(author_url)
     for k in META:
         v = r.get(k)
         if isinstance(v, dict): v = v.get("count")  # Instagram counts, such as edge_followed_by: {count: n}
@@ -219,21 +221,44 @@ def view(path, tool, rx, item, full=False):
     with open(path, encoding="utf-8", errors="replace") as f: raw = f.read()
     try: d = json.loads(raw)
     except Exception: return raw[:3000], len(raw)
+    social = isinstance(d, dict) and all(d.get(k) for k in ("jobId", "platform", "operation"))
+    if social:
+        job = d["jobId"]
+        if d.get("status") == "submitted":
+            return f"job {job} is still running. Read with social_data_get --refresh", len(raw)
+        result = d.get("result")
+        http = result.get("status") if isinstance(result, dict) else None
+        body = result.get("body") if isinstance(result, dict) else None
+        state = body.get("status") if isinstance(body, dict) else None
+        if d.get("status") != "done" or http not in range(200, 300) or state != "COMPLETED":
+            return f"job {job} · HTTP {http} · {state or 'unknown outcome'} · inspect saved response {path}", len(raw)
     try: content, cache = download(path, d)
     except (OSError, ValueError, urllib.error.URLError) as e:
         reason = f"HTTP {e.code}" if isinstance(e, urllib.error.HTTPError) else "invalid JSON" if isinstance(e, json.JSONDecodeError) else str(e) if type(e) is ValueError else type(e).__name__
         return f"{tool or 'response'}: download failed ({reason}); full response {path}; no paid query was retried", len(raw)
-    recs = records(content)
+    # An inspected post can include a list of replies. The post itself is the result.
+    record = None
+    if social and d["operation"] == "inspect":
+        record = content if cache else body.get("output")
+        if isinstance(record, dict) and isinstance(record.get("data"), dict):
+            record = record["data"]
+    recs = [record] if isinstance(record, dict) and (first(record, NAME + LINK) or texts(record)) else records(content)
     if item:
         if not 1 <= item <= len(recs): return f"no result {item}; this response has {len(recs)}", len(raw)
         return detail(item, recs[item - 1], rx, full), len(raw)
     c, status = cost(d), find(d, re.compile(r"^status$"))
     top = [f"{tool or 'response'}: {len(recs)} results" + (f" · ${c:g}" if isinstance(c, (int, float)) else "") + f" · full response {path}"]
     if cache: top.append(f"downloaded response {cache}")
-    nxt = find(content, re.compile(r"scroll_?token|next_?(page_?)?(token|cursor)|^cursor$|continuation_?token|pagination_?token|^max_?(cursor|id)$", re.I))
-    if type(nxt) in (str, int) and nxt not in ("", 0): top.append(f"next page token: {nxt}")
-    job, reader = find(d, re.compile(r"^jobId$")), find(d, re.compile(r"^readWith$"))
-    if not recs and job and not cache: top.append(f"status {status}; job {job} is not finished; read it with {reader or 'the matching *_get tool'}")
+    if social:
+        # The router's job ID is the only supported way to request another page.
+        collection = d.get("collection")
+        if isinstance(collection, dict) and collection.get("continuationAvailable") is True:
+            top.append(f"next page available: social_data_quote_continuation with jobId {job}")
+    else:
+        job, reader = find(d, re.compile(r"^jobId$")), find(d, re.compile(r"^readWith$"))
+        nxt = find(content, re.compile(r"scroll_?token|next_?(page_?)?(token|cursor)|^cursor$|continuation_?token|pagination_?token|^max_?(cursor|id)$", re.I))
+        if type(nxt) in (str, int) and nxt not in ("", 0): top.append(f"next page token: {nxt}")
+        if not recs and job and not cache and status != "done": top.append(f"status {status}; job {job} is not finished; read it with {reader or 'the matching *_get tool'}")
     err = find(content, re.compile(r"^error$"))
     if err: top.append("error: " + short(json.dumps(err, ensure_ascii=False) if not isinstance(err, str) else err, 400))
     body = [entry(i, r, rx) for i, r in enumerate(recs, 1)]

@@ -11,7 +11,7 @@ Find people who meet the user's requirements using public evidence, task-relevan
 ## Main flow
 
 1. **Align on goal and Target Persona.** Wait for the user's reply whenever the goal or target persona still needs alignment. Skip straight to step 2 if the user wants to verify or enrich specific people, locked concrete criteria, asked to start immediately, or triggered a scheduled run.
-2. **Search, verify, and enrich.** Deduplicate matches across sources, then run [Contacts](#contacts) once (`check_emails.py` + `work_emails.py`).
+2. **Search, verify, and enrich.** Deduplicate matches and run [Contacts](#contacts) once for the selected people. Before delivery, follow up on missing details that matter to the user while useful sources and budget remain.
 3. **Deliver.** Share a concise summary table, coverage/gaps notes, and a private read-only [People page](references/people-artifact.md) (`sequence: null`). Unless the user asked for list-only, research-only, or opted out of outreach, transition directly into `people-outreach` Step 1 (recipient recommendation and timing choice) in the same reply.
 
 - **Scope boundary:** Never draft emails, access mailboxes, or create outreach workflows inside this skill.
@@ -44,21 +44,21 @@ Skip whichever step is already answered. Once confirmed, carry the agreed Person
 
 ## How to work
 
-1. **Plan directions:** Map role titles/synonyms (including local languages), target orgs, publications, platforms, and regions. Search complementary sources such as profiles, original work, and organization pages. Exclude previously delivered people on follow-ups.
+1. **Plan directions.** Search related role titles, local terms, profiles, original work and organization pages. Exclude past results when finding more people. When filling gaps, keep the same people and reuse verified facts.
 2. **Search and skim:** Skim titles, links, and snippets first; open full pages only for promising matches. For large API responses, `python3 "$S/scripts/compact.py" call <tool> '<input JSON>'` keeps output concise and lets you inspect specific items (`--item <n> --terms '...'`) without dumping raw JSON.
 3. **Confirm with public evidence:** Count a person only when public evidence proves each hard requirement—including organization-level criteria (the person's own profile counts when describing their current role). A title or keyword alone is not enough. Keep the link and a short supporting quote; list partially verified prospects separately as leads with what is missing.
-4. **Control paid calls:** Paid search tools bill per record or per page—start around 10 records where a limit is exposed and page further only while results stay relevant. Stop when directions are covered or new queries mostly repeat existing matches.
+4. **Track coverage.** Paid tools bill per record or page. Start around 10 records where possible. Count distinct qualified people toward the user's target. While short, follow promising pages or change sources within budget. Stop at the goal or when sources run dry. Distinguish failed searches from empty results.
 
 ## Tools
 
-Run `okou data tools` and `okou data describe <tool>` before using a tool, passing only schema-supported inputs. See [references/tool-evidence.md](references/tool-evidence.md) for platform tools, saved jobs, and the email waterfall.
+Run `okou data tools` and `okou data describe <tool>` before use. See [tool guidance](references/tool-evidence.md) for platform inputs, saved jobs and email lookup. When reading the hosted guide, fetch needed files relative to it and preserve the folder structure under `$S`.
 
 | To | Use |
 | --- | --- |
 | Find people from a description | `people_search`, `people_search_semantic` |
 | Filter people by exact criteria | `people_search_structured` (bills per record, pages via `scrollToken`), `contact_search` (previews only) |
 | Find people through their work | `web_search` |
-| Find people on social / niche platforms | Platform tools in [tool-evidence.md](references/tool-evidence.md#platform-tools) |
+| Find people through social posts or comments | [Threads search, LinkedIn posts and comments, other platforms](references/tool-evidence.md#platform-tools) |
 | Read a profile or page | `linkedin_profile`, `web_contents` (1–20 URLs), `web_scrape` |
 | Find organizations | `company_search`, `company_profile` |
 | Enrich one selected person | `contact_enrich` (selected people only) |
@@ -71,11 +71,11 @@ Capture the specifics that help the user compare and reach each person—actual 
 
 ## Contacts
 
-Delivering an email is best-effort: by default, try to find a verified professional email for each confirmed person, and keep qualified people even when none is found. Start with published professional, business, booking, or agency emails on current pages, bios, or papers (note when an address is an agency or shared inbox). Never guess addresses.
+Respect opt-outs and contact budgets throughout. Start with published professional, booking or agency emails on current pages, bios or papers. Identify shared inboxes and agencies. Never guess addresses.
 
 1. **Verify published addresses** once per batch using `$S` (this skill's folder): `python3 "$S/scripts/check_emails.py" people.md --fix > checks.json`. Only `valid` settles a verified address; `accept_all`, `unknown`, or unchecked stays unverified; invalid addresses are removed.
-2. **Run the [work email waterfall](references/tool-evidence.md#work-email-waterfall)** once for selected people still missing a verified email who have a confirmed name and current employer domain (unless the user opted out or budget limits apply): `python3 "$S/scripts/work_emails.py" selected.json checks.json`. Never upload private lists or notes.
-3. **Keep unverified addresses clearly labeled** and include alternative public channels (contact page, booking form, LinkedIn) when unresolved. Actual outreach requires separate user approval.
+2. **Run the [work email waterfall](references/tool-evidence.md#work-email-waterfall)** once for selected people with a confirmed name and employer domain who still need an email. Use `python3 "$S/scripts/work_emails.py" selected.json checks.json`. Never upload private lists or notes.
+3. **Review remaining gaps before delivery.** [Check a different source](references/tool-evidence.md#review-missing-contacts) for the same person, such as a confirmed profile or a staff directory. Resolve `reviewEmail` candidates before counting verified contacts. Label uncertain addresses and provide public alternatives where possible. Outreach requires separate approval.
 
 ## Deliver
 
