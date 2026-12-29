@@ -20,8 +20,7 @@ Modern studio-grade decks look unmistakably refined because they rely on **tonal
    - Light/regular display typography (`Noto Serif` 400, `Lato` 300/400, `Noto Sans Display` 300/400) with tightened headline tracking (`-0.02em` to `-0.045em`) and subtly widened micro-uppercase tracking (`+0.08em` to `+0.2em`) feels architectural and contemporary.
    - Reserve heavier weight (`600`–`700`) sparingly for micro-labels or one focal figure—never set an entire slide in heavy bold.
 3. **Eliminate decorative visual noise:**
-   - **Badges mark exceptions only**—never place solid loud pill badges on normal states or headers.
-   - **No colored left-border accent bars** on cards or lists, no double borders, no thick `3px–4px` bright frames, and no oversized colored pin circles—use hairline `1px` tonal borders, crisp elevation, or whitespace grouping.
+   - Replace chrome with typography, `1px` tonal hairlines, subtle elevation, and open whitespace; enforce every item in the **Hard Rejections** ban list below before delivering any explore board or final `.pptx`.
 4. **Anchor bespoke imagery in physical CMF materials & lighting:**
    Match the deck's domain to real tactile craft rather than generic stock scenes, and follow these **AI visual prompt controls** when calling `okou generate image --provider built-in`:
    - **Material & lighting anchor:** name one concrete CMF finish and light quality (see table below) to eliminate plastic CG gloss.
@@ -52,6 +51,27 @@ Modern studio-grade decks look unmistakably refined because they rely on **tonal
 | **Smoked Obsidian** | `#111317` | `#181B21` | `#292E38` | `#4A5263` / `#8591A6` | `#DCE3F0` | `#F3F5F8` | `#0B0D10` (text `#F3F5F8`, accent `#9BB0D4`) |
 
 If the uploaded deck already has a recognizable company brand color, derive one of the 3 directions as a **refined tonal ladder built from that exact brand hue**, and offer two contrasting high-taste alternatives.
+
+## Hard Rejections (Anti-AI-Slop Ban List)
+
+Check every explore direction and final slide against these explicit rejections—telling the layout what to refuse eliminates cheap AI-template drift faster than abstract style adjectives.
+
+### Visual & Decoration Rejections
+- **No cyber-SaaS effects:** ban purple-blue / cyan-purple / pink-purple gradients, gradient text (`background-clip: text`), neon outer glow, decorative background glow orbs, frosted glassmorphism (`backdrop-filter: blur`), heavy drop shadows, and pure `#000000` / `#FFFFFF` harsh collisions.
+- **No emoji-as-icons or SaaS icon boxes:** never use emoji (`🚀`, `✨`, `💡`, `🔥`, `🎯`) as slide icons, and ban the cliché of pairing every bullet item with a tiny colored rounded icon box.
+- **No decorative chrome or normal-state badges:** ban floating eyebrow pill badges above headlines (`✨ Introducing…`, `🚀 AI-Powered…`), colored badges on normal/healthy states (reserve badges strictly for exceptions, risks, or drop-offs), colored left-border accent strips (`border-left: 3–4px solid`), double borders, thick bright frames, and oversized colored pin circles.
+- **No fake decorative visuals or clashing media:** never invent crude hand-drawn SVG clip-art or fake placeholder dashboards when real imagery is absent—use pure typography, verified data charts, or restrained geometry instead. Keep photo aspect ratios, tone, and corner treatments consistent on a slide, and never place text over a focal subject's face or gaze.
+- **Never encode meaning by color alone:** pair red/green or positive/negative status colors with explicit text labels, signs (`+`/`−`), or symbols so grayscale and color-blind readers read the distinction unambiguously.
+
+### Layout & Spatial Rejections
+- **No uniform card-grid inertia:** ban card-inside-card nesting, wrapping every block in bordered shadow boxes, forced Bento Grid filler, and repeating identical multi-column card grids on consecutive slides—group by whitespace and `1px` hairlines first.
+- **No prose paragraphs inside tables:** use `<table>` only when readers must scan/compare short values or phrases across rows and columns. Reject tables for multi-sentence explanations, root-cause analyses, or recommendations (use numbered lists, transformation strips, or editorial columns instead).
+- **No sloppy geometry or silent font-shrinking:** snap spacing and radii to a `4px / 8px` rhythm, merge stray vertical alignment edges, keep nested corners concentric (`inner_radius = outer_radius − padding`), and never shrink body text below readable slide scale (`< 14px` on `1600×900`) to cram overcrowded copy—restructure or split the slide instead, without enforcing rigid cross-language word-count caps.
+
+### Copy & Content Rejections
+- **No AI marketing fluff:** never inject empty buzzwords in any language (e.g., *Elevate, Seamless, Unlock, Next-gen, Supercharge, Game-changer*, or their non-English equivalents) or polite filler welcome/intro subtitles absent from the source deck.
+- **No fabricated facts or filler blocks:** never invent placeholder statistics (`99.9%`, `10x`), fake testimonials/quotes, fake logo walls, or unrequested summary/KPI cards.
+- **No duplicated or raw-token UI labels:** never repeat the same KPI, status, or badge twice on one slide; never expose raw code tokens (`true`, `null`, `snake_case`) or inconsistent mixed-language labels when polishing headings.
 
 ## Explore Manifest Schema (`scripts/compose_board.py explore`)
 

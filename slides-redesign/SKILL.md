@@ -11,9 +11,10 @@ Core rule: **do not restyle the old boxes; rethink how each slide makes its poin
 
 ## Guardrails
 
-- **Truth first:** preserve the user's original wording intent, figures, units, time periods, denominators, caveats, attributions, tables, chart values, and real media unless the user asks to edit or cut copy.
+- **Truth first:** preserve the user's original wording intent, figures, units, time periods, denominators, caveats, attributions, tables, chart values, and real media unless the user asks to edit or cut copy—never inject AI marketing buzzwords, fabricated benchmarks, or unrequested filler sections.
 - **Keep private material hidden:** `scripts/inspect_source.py` skips hidden slides and hidden shapes; never bring hidden draft material back onto redesigned slides.
 - **3 truly different directions, not 3 color skins:** when exploring styles on 2–3 representative slides, each direction must have its own **visual world, composition geometry, typography voice, imagery/texture treatment, and color harmony**—never the exact same layout recolored three times.
+- **Enforce the Hard Rejections ban list:** before showing explore boards or final slides, reject every AI-slop cliché listed in [references/tone-craft.md](references/tone-craft.md#hard-rejections-anti-ai-slop-ban-list) (cyber gradients/glow/glass, emoji-as-icons, colored icon boxes per bullet, floating headline pills, colored left-border bars, card-in-card nesting, forced Bento Grids, and prose paragraphs crammed into tables).
 - **Author expressive PPTX-safe HTML/CSS/SVG directly:** compose every slide on a `1600px × 900px` `.slide` canvas using Flexbox, Grid, crisp SVG data visuals/diagrams, real source crops, and selective bespoke imagery—then verify with `scripts/lint_deck.py`, `okou presentation convert --verify --json`, and rendered `.pptx` screenshots.
 
 ## Workflow
@@ -102,8 +103,8 @@ okou presentation screenshot --input <work>/before-after.html --out <work>/befor
 ```
 
 5. Visually inspect `<work>/before-after/page-001.png` (and any individual `<work>/final-pages/page-NNN.png` that needs closer checking) using a **60-second visual check**:
-   - **Squint test:** the main claim, focal number, or visual hero jumps out first—never borders, boxes, or badges.
-   - **Whitespace test:** removing half the dividers would still leave grouping clear (group gap ≥ 2× item gap, ≥ 35% breathing room, zero colored left-border bars or normal-state badges).
-   - **Contrast & fidelity check:** lightest footnotes remain crisp (no opacity-washed grey), zero orphan single-word wraps, aligned spotlight crops, and intact source numbers/caveats.
+   - **Squint test:** the main claim, focal number, or visual hero jumps out first—never borders, boxes, emoji icons, or floating pills.
+   - **Whitespace & ban-list test:** removing half the dividers still leaves grouping clear (group gap ≥ 2× item gap, ≥ 35% breathing room, aligned vertical rails, zero colored left-border bars, zero normal-state badges, zero card-in-card nesting, zero prose-filled tables).
+   - **Contrast & fidelity check:** lightest footnotes stay ≥ 4.5:1 AA (no opacity-washed grey), status is never encoded by color alone, zero orphan single-word wraps, text never collides with focal subjects, spotlight crops align, and all source numbers/caveats stay intact.
    If defects appear, batch-fix `<work>/deck.html`, re-convert, and re-verify once.
 6. Upload `<work>/redesigned.pptx` and `<work>/before-after/page-001.png` via `okou web upload-file`, and summarize the redesign concisely.

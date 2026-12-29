@@ -6,11 +6,10 @@ Author every slide directly on a `1600px × 900px` `.slide` stage using PPTX-saf
 
 - **Safe & native in PowerPoint (`okou presentation convert`):** Flexbox, CSS Grid, `linear-gradient`, solid & opaque blended hex colors, crisp `box-shadow`, `border-radius`, CSS dashed borders (`border-left: 2px dashed ...`), semantic `<table>`, minimal non-dashed `<svg>` (solid lines, arrows, circles, polygons), and local `<img>`.
 - **Keep 100% of text editable:** never put `<text>` inside `<svg>` and avoid SVG `stroke-dasharray` (both cause `dom-to-pptx` to freeze the SVG as a non-editable vector picture). Place all chart values, benchmark labels, and diagram box copy as positioned HTML elements so every word and number remains native editable PowerPoint text.
-- **Avoid:** `backdrop-filter`, `conic-gradient`, `mix-blend-mode`, `filter: blur()`, fractional `opacity` on container `<div>`s (causes `group-opacity` warnings—use opaque blended hex colors instead), and `rgba()` inside `<td>` backgrounds (use opaque blended hex tints).
-- **Anti-clutter & spatial order:**
-  - **Badges mark exceptions only** (anomalies, drop-offs, risks)—never decorate normal states or headers with colored pill badges.
-  - **Ban cheap decoration:** no colored left-border accent strips on cards/lists, no double borders, no heavy drop shadows, and no marketing-fluff filler subtitles.
-  - **Gestalt proximity:** keep group gaps ≥ 2× inner item spacing; group via whitespace before adding dividers; maintain ≥ 35% open canvas, ≤ 2 font families per slide, and check headings for awkward single-word trailing widows.
+- **Avoid:** `backdrop-filter`, `conic-gradient`, `mix-blend-mode`, `filter: blur()`, `background-clip: text`, fractional `opacity` on container `<div>`s (causes `group-opacity` warnings—use opaque blended hex colors instead), and `rgba()` inside `<td>` backgrounds (use opaque blended hex tints).
+- **Anti-clutter & spatial order** (full ban list in [tone-craft.md](tone-craft.md#hard-rejections-anti-ai-slop-ban-list)):
+  - **Gestalt proximity & 4/8px scale:** snap spacing to a `4px / 8px` rhythm, keep group gaps ≥ 2× inner item spacing, merge stray vertical alignment lines, keep nested radii concentric (`inner_radius = outer_radius − padding`), group via whitespace before adding dividers, maintain ≥ 35% open canvas, use ≤ 2 font families per slide, and check headings for awkward single-word trailing widows.
+  - **Zero AI-slop chrome:** no emoji-as-icons, no colored icon boxes per bullet, no floating headline eyebrow pills, no normal-state badges, no colored left-border bars, no card-inside-card nesting, no forced Bento Grid filler, and never encode status by color alone or place text over a visual subject's focal point.
 - **Fonts:** use locally installed fonts so Chromium and PowerPoint/LibreOffice wrap identically (`Noto Serif`, `Liberation Serif`, `Lato`, `Noto Sans Display`, `Noto Sans`, `Noto Sans Mono`, plus `Noto Serif CJK SC` / `Noto Sans CJK SC` fallbacks).
 
 ---
@@ -39,7 +38,7 @@ When the uploaded slide shows a tiny unreadable UI screenshot, architecture diag
 ### 4. Visual Shift Scorecard (Upgrading Boring Before→After Tables)
 Do not leave 3–5 dramatic Before→After improvements trapped inside a dull spreadsheet grid:
 - Render bold horizontal **Transformation Strips** where each row pairs: `[Dimension label]  [Muted Legacy Value] ━━━▸ [Monumental Accented New Value]  [Concrete impact note]`.
-- Reserve native HTML `<table>` for genuinely dense multi-entity matrices (4+ columns × 4+ rows) where exact cross-cell lookup is essential—and style it with a high-contrast header band, opaque alternating row tint, and a bold accented focus row.
+- Reserve native HTML `<table>` strictly for scannable multi-entity matrices where cells hold short values or phrases compared across rows/columns—never cram multi-sentence explanations, root-cause analyses, or recommendations into table cells (use structured lists or editorial columns instead). Style tables with a high-contrast header band, opaque alternating row tint, and one subtle accented focus row.
 
 ### 5. Architectural Continuity & Telemetry Timeline (Progressive Reveal)
 Turn flat numbered lists of rollout phases, workflows, or pipelines into a real visual system:

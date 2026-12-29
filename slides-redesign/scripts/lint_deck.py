@@ -53,7 +53,9 @@ class _DeckParser(HTMLParser):
         self.images: list[str] = []
         self.styles: list[str] = []
         self.inline_styles: list[tuple[str, str]] = []
+        self.text_chunks: list[str] = []
         self._in_style = False
+        self._in_script = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attr_map = dict(attrs)
@@ -64,16 +66,22 @@ class _DeckParser(HTMLParser):
             self.images.append(attr_map["src"] or "")
         if tag == "style":
             self._in_style = True
+        if tag == "script":
+            self._in_script = True
         if attr_map.get("style"):
             self.inline_styles.append((tag, attr_map["style"] or ""))
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "style":
             self._in_style = False
+        if tag == "script":
+            self._in_script = False
 
     def handle_data(self, data: str) -> None:
         if self._in_style:
             self.styles.append(data)
+        elif not self._in_script:
+            self.text_chunks.append(data)
 
 
 UNSAFE_CSS_PATTERNS = [
@@ -81,7 +89,12 @@ UNSAFE_CSS_PATTERNS = [
     ("conic-gradient", re.compile(r"conic-gradient\s*\(", re.I), "conic-gradient is unsupported in native PPTX; use SVG arcs or linear-gradient."),
     ("mix-blend-mode", re.compile(r"mix-blend-mode\s*:", re.I), "mix-blend-mode does not translate reliably to PowerPoint."),
     ("filter-blur", re.compile(r"filter\s*:\s*[^;]*blur\(", re.I), "CSS filter: blur() may rasterize or fail in PPTX; bake soft lighting into an image or linear-gradient."),
+    ("background-clip-text", re.compile(r"(?:-webkit-)?background-clip\s*:\s*text\b", re.I), "Gradient text (background-clip: text) fails in native PPTX and reads as AI-slop; use solid tonal ink."),
 ]
+
+DECORATIVE_EMOJI_RE = re.compile(
+    r"[\U0001F300-\U0001FAFF\u2728\u26A1\u2705\u274C]"
+)
 
 
 def lint_html_deck(html_path: Path) -> dict:
@@ -142,6 +155,29 @@ def lint_html_deck(html_path: Path) -> dict:
             "Found SVG stroke-dasharray; use CSS dashed borders (`border-left: 2px dashed ...`) instead so shapes stay native PowerPoint vectors."
         )
 
+    # Check anti-slop hard rejections
+    if re.search(r"border-left\s*:\s*(?:[3-9]|\d{2,})px\s+solid\b", all_css, re.I):
+        warnings.append(
+            "Found thick solid border-left accent bar (>=3px); avoid colored left-border strips on cards or lists—use whitespace or 1px tonal hairlines."
+        )
+
+    tiny_fonts = [
+        m.group(1)
+        for m in re.finditer(r"font-size\s*:\s*([0-9]+(?:\.[0-9]+)?)px\b", all_css, re.I)
+        if float(m.group(1)) <= 10.0
+    ]
+    if tiny_fonts:
+        warnings.append(
+            f"Found unreadable tiny font-size ({', '.join(sorted(set(tiny_fonts)))}px) on a 1600x900 slide stage; keep slide text >= 12px (body >= 14px)."
+        )
+
+    visible_text = "".join(parser.text_chunks)
+    emoji_hits = sorted(set(DECORATIVE_EMOJI_RE.findall(visible_text)))
+    if emoji_hits:
+        warnings.append(
+            f"Found decorative emoji/symbol(s) in slide text ({''.join(emoji_hits[:8])}); avoid using emoji as UI/bullet icons unless required by source copy."
+        )
+
     # Extract :root CSS variables and validate key contrast pairs if hex
     vars_map: dict[str, str] = {}
     for m in re.finditer(r"(--[a-zA-Z0-9_-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\b", css_blob):
@@ -149,7 +185,7 @@ def lint_html_deck(html_path: Path) -> dict:
 
     pairs = [
         ("--ink vs --bg", "--ink", "--bg", 4.5),
-        ("--muted vs --bg", "--muted", "--bg", 3.5),
+        ("--muted vs --bg", "--muted", "--bg", 4.5),
         ("--anchor-ink vs --anchor-bg", "--anchor-ink", "--anchor-bg", 4.5),
         ("--contrast-text vs --accent", "--contrast-text", "--accent", 3.5),
     ]
