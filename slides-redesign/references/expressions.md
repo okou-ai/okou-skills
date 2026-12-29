@@ -50,7 +50,7 @@ Use `"expression": "section"` for chapter dividers and `"expression": "close"` f
 
 ## 2. `hero-metric` (Leading Number + Adaptive Breakdown)
 
-Use when one decisive figure anchors the slide. Keep period, denominator, and caveats beside the number. Adapts cleanly from **0 to 4** breakdown items (with optional proportional `share` bars `0..100`).
+Use when one decisive figure anchors the slide. Keep period, denominator, and caveats beside the number. Renders as a full-bleed split canvas (`anchorBg` gradient for the monumental number + open canvas for the breakdown) by default; pass `"canvasMode": "open"` for a single open canvas. Adapts cleanly from **0 to 4** breakdown items (with optional proportional `share` bars `0..100`).
 
 ```json
 {

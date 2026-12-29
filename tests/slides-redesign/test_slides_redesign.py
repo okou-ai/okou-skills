@@ -349,6 +349,9 @@ class RenderDeckTests(unittest.TestCase):
             # Same content plan rendered into two genuinely distinct visual systems
             self.assertIn("#F6F2EA", html_a)
             self.assertIn("#11151E", html_b)
+            self.assertIn("--anchor-bg:", html_a)
+            self.assertIn("--accent2:", html_a)
+            self.assertIn("slide-bleed", html_a)
             self.assertNotEqual(html_a, html_b)
 
 
