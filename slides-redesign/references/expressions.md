@@ -52,7 +52,7 @@ When original text, customer quotes, or legal/policy nuance cannot be cut:
 
 ### 7. High-Signal Data Story (Data-Ink Ratio & Outlier Focus)
 Draw clean HTML/CSS + non-dashed `<svg>` charts directly from verified source numbers (exact labels & units, zero 3D effects or heavy gridlines):
-- **Maximize data-ink ratio & highlight outliers only:** mute routine series into the middle of the tonal ladder and reserve the focal accent solely for the key inflection, leader, or gap.
+- **Maximize data-ink ratio & highlight outliers only:** mute routine series into the middle of the tonal ladder and reserve the focal accent solely for the key inflection, leader, or gap. Place reference-line labels cleanly at the top of dashed guides or in open whitespace—never cutting across curves or bars—and keep decimal precision consistent across one chart.
 - **Small Multiples:** when comparing multiple trends or cohorts, render side-by-side miniature plots on one shared scale instead of cramming overlapping lines onto one noisy chart.
 - **Ranked Lollipop / Horizontal Bars / Bridge / Tonal Heat Matrix / Inline Sparklines:** choose the minimal geometry that reveals ranking, variance, or concentration immediately, paired with one concise takeaway stating *why the numbers matter*.
 

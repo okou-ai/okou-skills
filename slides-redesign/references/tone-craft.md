@@ -16,9 +16,10 @@ Modern studio-grade decks look unmistakably refined because they rely on **tonal
      - `ink` (deepest dark shade of that same hue)
      - `inverted-bg` (optional deep anchor canvas in that exact hue family for covers or key cadence slides, paired with soft pale text and a desaturated highlight tint)
    - **Never fake muted hierarchy with CSS opacity** (`/50`, `/60`) that pushes text below WCAG AA (`≥ 4.5:1` body, `≥ 3:1` display/indicators); always specify calibrated opaque hex stops.
-2. **Prefer light-to-medium display weights (`300`–`500`) over shouting heavy bold (`800`–`900`):**
-   - Light/regular display typography (`Noto Serif` 400, `Lato` 300/400, `Noto Sans Display` 300/400) with tightened headline tracking (`-0.02em` to `-0.045em`) and subtly widened micro-uppercase tracking (`+0.08em` to `+0.2em`) feels architectural and contemporary.
-   - Reserve heavier weight (`600`–`700`) sparingly for micro-labels or one focal figure—never set an entire slide in heavy bold.
+2. **Match typography emotion to each direction and polish micro-typography (`300`–`500` display weights):**
+   - Give each of the 3 directions its own distinct typographic voice across headlines, body, and numerals (e.g., editorial serif + serif numerals for print warmth, architectural sans + monospace for precision lab clarity, serif headline + light sans numerals for dark cinema contrast)—never reuse the exact same font combination across all 3 worlds.
+   - Prefer light-to-medium display weights (`300`–`500`) with tightened headline tracking (`-0.02em` to `-0.045em`) and subtly widened micro-uppercase tracking (`+0.08em` to `+0.2em`). Reserve heavier weight (`600`–`700`) sparingly for micro-labels or one focal figure—never set an entire slide in heavy bold.
+   - **Micro-typography discipline:** use `lining-nums tabular-nums` on figures, separate large numerals from their units (`g`, `°C`, `%`) in size and weight, optically tighten full-width CJK punctuation (`：`, `，`) in large titles, never apply faux CSS italics to CJK text, and protect quantity+unit pairs (`15 g`, `92 °C`, `3 min`) with `&nbsp;` to prevent broken units and trailing single-character widows.
 3. **Eliminate decorative visual noise:**
    - Replace chrome with typography, `1px` tonal hairlines, subtle elevation, and open whitespace; enforce every item in the **Hard Rejections** ban list below before delivering any explore board or final `.pptx`.
 4. **Anchor bespoke imagery in physical CMF materials & lighting:**
@@ -33,12 +34,9 @@ Modern studio-grade decks look unmistakably refined because they rely on **tonal
 | **SaaS, AI, Cloud, Architecture** | Vertical fluted glass, frosted translucent diffusion, architectural concrete, crisp linear louver shadows, dark surface elevation |
 | **Finance, Strategy, Publishing** | Warm celadon ceramic glaze, tactile archival cotton paper, diffused gallery skylight, wabi-sabi minimalism, subtle chiaroscuro |
 | **Consumer, Luxury, Brand** | Matte glazed stoneware, soft silk/velvet folds with warm directional rim light, warm travertine stone shadows |
-5. **Make the 3 Explore Directions genuinely distinct in mood, structure, and temperature:**
-   - Offer 3 completely different refined worlds—for example:
-     - **Celadon Quietude** (soft organic celadon-green tonal ladder + `Noto Serif` 400 + calm airy open margins)
-     - **Glacier Precision** (crisp ice-blue monochrome ladder + `Lato` Light/Regular + architectural split precision)
-     - **Bordeaux Monograph** (warm champagne cream & deep merlot tonal ladder + `Noto Serif` 400 + luxury editorial cadence)
-   - Never offer 3 recolored copies of the same layout—vary composition geometry, data visualization form, and cover staging across all 3 directions.
+5. **Make the 3 Explore Directions genuinely distinct and carry cover DNA into every inner slide:**
+   - Offer 3 completely different refined worlds—varying temperature, typography voice, photography treatment, and data-visualization form—never 3 recolored copies of the same layout.
+   - **Cover-to-content continuity:** KPI, parameter, chart, and process slides must sustain the exact same editorial, photographic, and typographic polish as the cover—never pair a magazine-grade cover with flat whiteboard inner slides.
 
 ## Reference Tonal Ladders (Adapt to Each Deck's Brand or Domain)
 
@@ -59,17 +57,17 @@ Check every explore direction and final slide against these explicit rejections�
 ### Visual & Decoration Rejections
 - **No cyber-SaaS effects:** ban purple-blue / cyan-purple / pink-purple gradients, gradient text (`background-clip: text`), neon outer glow, decorative background glow orbs, frosted glassmorphism (`backdrop-filter: blur`), heavy drop shadows, and pure `#000000` / `#FFFFFF` harsh collisions.
 - **No emoji-as-icons or SaaS icon boxes:** never use emoji (`🚀`, `✨`, `💡`, `🔥`, `🎯`) as slide icons, and ban the cliché of pairing every bullet item with a tiny colored rounded icon box.
-- **No decorative chrome or normal-state badges:** ban floating eyebrow pill badges above headlines (`✨ Introducing…`, `🚀 AI-Powered…`), colored badges on normal/healthy states (reserve badges strictly for exceptions, risks, or drop-offs), colored left-border accent strips (`border-left: 3–4px solid`), double borders, thick bright frames, and oversized colored pin circles.
-- **No fake decorative visuals or clashing media:** never invent crude hand-drawn SVG clip-art or fake placeholder dashboards when real imagery is absent—use pure typography, verified data charts, or restrained geometry instead. Keep photo aspect ratios, tone, and corner treatments consistent on a slide, and never place text over a focal subject's face or gaze.
+- **No decorative chrome, master-slide bars, or normal-state badges:** ban full-width header/footer horizontal rule bars across every slide (use quiet frameless folios, micro accent dots, and open whitespace instead), floating eyebrow pill badges above headlines (`✨ Introducing…`, `🚀 AI-Powered…`), colored badges on normal/healthy states (reserve badges strictly for exceptions, risks, or drop-offs), colored left-border accent strips (`border-left: 3–4px solid`), double borders, thick bright frames, and oversized colored pin circles.
+- **No fake decorative visuals or unsafe text-over-photo overlap:** never invent crude hand-drawn SVG clip-art or fake placeholder dashboards when real imagery is absent—use pure typography, verified data charts, or restrained geometry instead. Keep photo aspect ratios, tone, and corner treatments consistent on a slide; keep headlines, page numbers, and folios strictly inside clean gradient/solid safe zones, never colliding with bright photo regions or a subject's face/gaze.
 - **Never encode meaning by color alone:** pair red/green or positive/negative status colors with explicit text labels, signs (`+`/`−`), or symbols so grayscale and color-blind readers read the distinction unambiguously.
 
 ### Layout & Spatial Rejections
 - **No uniform card-grid inertia:** ban card-inside-card nesting, wrapping every block in bordered shadow boxes, forced Bento Grid filler, and repeating identical multi-column card grids on consecutive slides—group by whitespace and `1px` hairlines first.
 - **No prose paragraphs inside tables:** use `<table>` only when readers must scan/compare short values or phrases across rows and columns. Reject tables for multi-sentence explanations, root-cause analyses, or recommendations (use numbered lists, transformation strips, or editorial columns instead).
-- **No sloppy geometry or silent font-shrinking:** snap spacing and radii to a `4px / 8px` rhythm, merge stray vertical alignment edges, keep nested corners concentric (`inner_radius = outer_radius − padding`), and never shrink body text below readable slide scale (`< 14px` on `1600×900`) to cram overcrowded copy—restructure or split the slide instead, without enforcing rigid cross-language word-count caps.
+- **No sloppy geometry, half-pixel escapes, or silent font-shrinking:** snap spacing and radii to a `4px / 8px` rhythm, use clean integer font sizes (no `.5px` escapes), merge stray vertical alignment edges, keep nested corners concentric (`inner_radius = outer_radius − padding`), and never shrink body text below readable slide scale (`< 14px` on `1600×900`) to cram overcrowded copy—restructure or split the slide instead, without enforcing rigid cross-language word-count caps.
 
 ### Copy & Content Rejections
-- **No AI marketing fluff:** never inject empty buzzwords in any language (e.g., *Elevate, Seamless, Unlock, Next-gen, Supercharge, Game-changer*, or their non-English equivalents) or polite filler welcome/intro subtitles absent from the source deck.
+- **No AI marketing fluff or gratuitous decorative English:** never inject empty buzzwords in any language (e.g., *Elevate, Seamless, Unlock, Next-gen, Supercharge, Game-changer*, or their non-English equivalents), polite filler welcome/intro subtitles absent from the source deck, or invented English sub-labels/numbered badges (`STAGE 01`, `01 · DOSE`, `UNIVERSAL START`) that compete with non-English core copy.
 - **No fabricated facts or filler blocks:** never invent placeholder statistics (`99.9%`, `10x`), fake testimonials/quotes, fake logo walls, or unrequested summary/KPI cards.
 - **No duplicated or raw-token UI labels:** never repeat the same KPI, status, or badge twice on one slide; never expose raw code tokens (`true`, `null`, `snake_case`) or inconsistent mixed-language labels when polishing headings.
 

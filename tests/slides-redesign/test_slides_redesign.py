@@ -210,6 +210,7 @@ class LintDeckTests(unittest.TestCase):
                 :root { --bg: #FFFFFF; --ink: #DDDDDD; --muted: #999999; }
                 .card { backdrop-filter: blur(8px); border-left: 4px solid #3b82f6; }
                 .grad { -webkit-background-clip: text; font-size: 9px; }
+                .sub { font-size: 13.5px; }
                 </style></head><body><section class="slide"><div style="opacity:0.5"><img src="missing.png" />🚀 Introducing</div><svg><line stroke-dasharray="4 4" /><text>x</text></svg></section></body></html>""",
                 encoding="utf-8",
             )
@@ -219,7 +220,8 @@ class LintDeckTests(unittest.TestCase):
             self.assertTrue(any("backdrop-filter" in w for w in bad_rep["warnings"]))
             self.assertTrue(any("background-clip-text" in w for w in bad_rep["warnings"]))
             self.assertTrue(any("border-left" in w for w in bad_rep["warnings"]))
-            self.assertTrue(any("font-size" in w for w in bad_rep["warnings"]))
+            self.assertTrue(any("unreadable tiny font-size" in w for w in bad_rep["warnings"]))
+            self.assertTrue(any("fractional pixel font-size" in w for w in bad_rep["warnings"]))
             self.assertTrue(any("emoji" in w for w in bad_rep["warnings"]))
             self.assertTrue(any("opacity" in w for w in bad_rep["warnings"]))
             self.assertTrue(any("Low contrast (--ink vs --bg)" in w for w in bad_rep["warnings"]))

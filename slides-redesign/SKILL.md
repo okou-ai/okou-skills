@@ -58,19 +58,13 @@ python3 scripts/crop_detail.py <work>/media/slide-03-img-01.png \
    - One core metric or comparison slide
    - One hard/visual slide (dense UI screenshot, multi-step system, or wall-of-text quote)
 2. Design **3 genuinely different, restrained aesthetic worlds** following [references/tone-craft.md](references/tone-craft.md)—build each around a **single-hue tonal ladder** (never clashing complementary colors), light-to-medium display weights (`300–500`), quiet `1px` hairlines, generous whitespace, and distinct composition geometry across all 3 directions.
-3. When the uploaded deck lacks photography or editorial artwork, generate **1 bespoke studio visual per direction** (parallel, max 3 concurrent) with `okou generate image --provider built-in` following the **CMF material & AI prompt-control rules** in [references/tone-craft.md](references/tone-craft.md) (anchored physical material, single light direction, converged tonal palette, generous negative space for typography, zero watermarks or plastic CG gloss):
-
-```bash
-okou generate image --provider built-in --raw-prompt "<art-directed prompt>" --size 1536x1024 --quality medium --wait --json
-okou generate get <generation-id> --out <work>/assets/<direction>-hero.png
-```
-
-4. Author one clean, PPTX-safe HTML file per direction (`<work>/explore/<dir-id>.html`), choosing expressive, content-driven layouts from [references/expressions.md](references/expressions.md) so each direction interprets the 2–3 real slides through its own spatial and visual grammar.
-5. Lint and screenshot all 3 directions, then build the Before vs. 3 Directions board:
+3. When the uploaded deck lacks photography or editorial artwork, source **1–2 cohesive high-resolution visuals per direction**—either via an available image connector (`okou generate image`) following the **CMF material & prompt controls** in [references/tone-craft.md](references/tone-craft.md), or authentic editorial photography from a connected media source (e.g., Pexels) matched to the direction's lighting and tonal palette. When no photography/image tool is available, rely on pure typography, verified charts, and clean geometry—never crude SVG clip-art.
+4. Author one clean, PPTX-safe HTML file per direction (`<work>/explore/<dir-id>.html`), choosing expressive, content-driven layouts from [references/expressions.md](references/expressions.md) so each direction interprets the 2–3 real slides through its own spatial, typographic, and visual grammar—carrying the cover's craft DNA directly into data and process slides (no magazine cover + whiteboard inner slide drop-off).
+5. Lint and screenshot all 3 directions (always pass `--slides ".slide"` for authored HTML decks), then build the Before vs. 3 Directions board:
 
 ```bash
 python3 scripts/lint_deck.py <work>/explore/<dir-id>.html
-okou presentation screenshot --input <work>/explore/<dir-id>.html --out <work>/explore/<dir-id>-pages
+okou presentation screenshot --input <work>/explore/<dir-id>.html --out <work>/explore/<dir-id>-pages --slides ".slide"
 python3 scripts/compose_board.py explore --manifest <work>/explore-manifest.json --out <work>/explore-board.html
 okou presentation screenshot --input <work>/explore-board.html --out <work>/explore-board --slides none --width <W> --height <H>
 ```
@@ -103,8 +97,8 @@ okou presentation screenshot --input <work>/before-after.html --out <work>/befor
 ```
 
 5. Visually inspect `<work>/before-after/page-001.png` (and any individual `<work>/final-pages/page-NNN.png` that needs closer checking) using a **60-second visual check**:
-   - **Squint test:** the main claim, focal number, or visual hero jumps out first—never borders, boxes, emoji icons, or floating pills.
-   - **Whitespace & ban-list test:** removing half the dividers still leaves grouping clear (group gap ≥ 2× item gap, ≥ 35% breathing room, aligned vertical rails, zero colored left-border bars, zero normal-state badges, zero card-in-card nesting, zero prose-filled tables).
-   - **Contrast & fidelity check:** lightest footnotes stay ≥ 4.5:1 AA (no opacity-washed grey), status is never encoded by color alone, zero orphan single-word wraps, text never collides with focal subjects, spotlight crops align, and all source numbers/caveats stay intact.
+   - **Squint & continuity test:** the main claim, focal number, or visual hero jumps out first—never borders, boxes, emoji icons, or floating pills—and data/process slides feel as refined as the cover.
+   - **Whitespace & ban-list test:** removing half the dividers still leaves grouping clear (group gap ≥ 2× item gap, ≥ 35% breathing room, aligned vertical rails, zero full-width header/footer rule bars, zero colored left-border bars, zero normal-state badges, zero card-in-card nesting, zero prose-filled tables).
+   - **Micro-typography & fidelity check:** lightest footnotes stay ≥ 4.5:1 AA (no opacity-washed grey), numerals and units have distinct scale/weight (`lining-nums tabular-nums`), quantity+unit pairs stay unbroken with zero orphan single-word/character widows, status is never encoded by color alone, folios and text stay strictly inside clean safe zones away from bright photo subjects, spotlight crops align, and all source numbers/caveats stay intact.
    If defects appear, batch-fix `<work>/deck.html`, re-convert, and re-verify once.
 6. Upload `<work>/redesigned.pptx` and `<work>/before-after/page-001.png` via `okou web upload-file`, and summarize the redesign concisely.

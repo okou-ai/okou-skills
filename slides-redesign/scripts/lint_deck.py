@@ -171,6 +171,15 @@ def lint_html_deck(html_path: Path) -> dict:
             f"Found unreadable tiny font-size ({', '.join(sorted(set(tiny_fonts)))}px) on a 1600x900 slide stage; keep slide text >= 12px (body >= 14px)."
         )
 
+    fractional_fonts = [
+        m.group(1)
+        for m in re.finditer(r"font-size\s*:\s*([0-9]+\.[0-9]+)px\b", all_css, re.I)
+    ]
+    if fractional_fonts:
+        warnings.append(
+            f"Found fractional pixel font-size ({', '.join(sorted(set(fractional_fonts)))}px); snap typography to clean integer pixel steps."
+        )
+
     visible_text = "".join(parser.text_chunks)
     emoji_hits = sorted(set(DECORATIVE_EMOJI_RE.findall(visible_text)))
     if emoji_hits:
