@@ -7,23 +7,33 @@ Modern studio-grade decks look unmistakably refined because they rely on **tonal
 ## 5 Laws of High-Taste Color & Typography
 
 1. **Use a single-hue tonal ladder—never clashing complementary colors:**
-   - **Avoid:** forest green + orange, bright red + black + dark blue, cyan + coral, Tailwind blue + grey, dark navy + neon amber.
-   - **Build every palette as a 6-step tonal ladder within ONE hue family** (or tightly adjacent warm/cool temperature):
+   - **Avoid:** forest green + orange, bright red + black + dark blue, cyan + coral, Tailwind blue + grey, dark navy + neon amber, or pure `#000000` / `#FFFFFF` harsh collisions.
+   - **Build every palette as a calibrated 6-step tonal ladder within ONE hue family** (monochromatic restraint / low-saturation greyed tones, high-key light or low-key dark):
      - `bg` (airy low-saturation tint, e.g. `#F2F5F0`, `#F3F6FC`, `#FAF3EB`)
-     - `surface` (subtle tonal step, 4–6% deeper or pure crisp white)
-     - `rule` (`1px` quiet hairline at ~18% ink blend—never harsh black)
-     - `series-3` → `series-2` → `accent` (three ascending intensities of the *same* hue for charts, segments, and hierarchy)
-     - `ink` (deepest dark shade of that same hue—never flat pure `#000000`)
-     - `inverted-bg` (optional deep anchor canvas in that exact hue family for covers or focal moments, paired with whisper-soft pale text and a desaturated highlight tint)
+     - `surface` (subtle tonal step; on dark canvases use **surface elevation**—slightly lighter stepped surfaces rather than bright borders—to separate depth)
+     - `rule` (`1px` quiet hairline at ~18% opaque ink blend—never harsh black)
+     - `series-3` → `series-2` → `accent` (three ascending intensities of the *same* hue for charts, segments, and outlier emphasis)
+     - `ink` (deepest dark shade of that same hue)
+     - `inverted-bg` (optional deep anchor canvas in that exact hue family for covers or key cadence slides, paired with soft pale text and a desaturated highlight tint)
+   - **Never fake muted hierarchy with CSS opacity** (`/50`, `/60`) that pushes text below WCAG AA (`≥ 4.5:1` body, `≥ 3:1` display/indicators); always specify calibrated opaque hex stops.
 2. **Prefer light-to-medium display weights (`300`–`500`) over shouting heavy bold (`800`–`900`):**
-   - Light/regular display typography (`Noto Serif` 400, `Lato` 300/400, `Noto Sans Display` 300/400) with crisp tight tracking (`-0.03em` to `-0.045em`) immediately feels architectural and contemporary.
+   - Light/regular display typography (`Noto Serif` 400, `Lato` 300/400, `Noto Sans Display` 300/400) with tightened headline tracking (`-0.02em` to `-0.045em`) and subtly widened micro-uppercase tracking (`+0.08em` to `+0.2em`) feels architectural and contemporary.
    - Reserve heavier weight (`600`–`700`) sparingly for micro-labels or one focal figure—never set an entire slide in heavy bold.
 3. **Eliminate decorative visual noise:**
-   - **No solid loud pill badges** scattered across headers (use quiet inline typographic labels or a subtle tonal wash instead).
-   - **No thick `3px–4px` bright borders** around boxes or screenshots—use hairline `1px` tonal borders and clean elevation or generous negative space.
-   - **No oversized colored pin circles or heavy drop shadows**—use crisp refined `1px` callout markers and subtle atmospheric shadows.
-4. **Keep bespoke imagery tonal and quiet:**
-   - When generating cover or spread artwork via `okou generate image --provider built-in`, lock the image's exact hue family to the slide's tonal ladder (e.g., misty pale celadon ceramic, cool translucent fluted glass, warm champagne architectural shadow) so photography and typography breathe as one continuous surface.
+   - **Badges mark exceptions only**—never place solid loud pill badges on normal states or headers.
+   - **No colored left-border accent bars** on cards or lists, no double borders, no thick `3px–4px` bright frames, and no oversized colored pin circles—use hairline `1px` tonal borders, crisp elevation, or whitespace grouping.
+4. **Anchor bespoke imagery in physical CMF materials & lighting:**
+   Match the deck's domain to real tactile craft rather than generic stock scenes, and follow these **AI visual prompt controls** when calling `okou generate image --provider built-in`:
+   - **Material & lighting anchor:** name one concrete CMF finish and light quality (see table below) to eliminate plastic CG gloss.
+   - **Single light direction & converged spectrum:** lock one consistent light angle across all generated visuals and restrict the image to the slide's 2–3 tonal hues.
+   - **Subject proportion & single focus:** keep the sculptural subject in ~40–50% of the frame, leaving a clean negative-space zone for typography; ban all text, watermarks, fake UI overlays, and neon glow.
+
+| Deck Domain | CMF Material & Architectural Lighting Cues |
+|---|---|
+| **Hardware, Robotics, Deep Tech** | Bead-blasted anodized aluminium, subtle CNC chamfer rim glint, brushed matte steel, Braun functional restraint |
+| **SaaS, AI, Cloud, Architecture** | Vertical fluted glass, frosted translucent diffusion, architectural concrete, crisp linear louver shadows, dark surface elevation |
+| **Finance, Strategy, Publishing** | Warm celadon ceramic glaze, tactile archival cotton paper, diffused gallery skylight, wabi-sabi minimalism, subtle chiaroscuro |
+| **Consumer, Luxury, Brand** | Matte glazed stoneware, soft silk/velvet folds with warm directional rim light, warm travertine stone shadows |
 5. **Make the 3 Explore Directions genuinely distinct in mood, structure, and temperature:**
    - Offer 3 completely different refined worlds—for example:
      - **Celadon Quietude** (soft organic celadon-green tonal ladder + `Noto Serif` 400 + calm airy open margins)

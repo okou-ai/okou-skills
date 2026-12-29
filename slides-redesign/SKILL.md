@@ -57,7 +57,7 @@ python3 scripts/crop_detail.py <work>/media/slide-03-img-01.png \
    - One core metric or comparison slide
    - One hard/visual slide (dense UI screenshot, multi-step system, or wall-of-text quote)
 2. Design **3 genuinely different, restrained aesthetic worlds** following [references/tone-craft.md](references/tone-craft.md)—build each around a **single-hue tonal ladder** (never clashing complementary colors), light-to-medium display weights (`300–500`), quiet `1px` hairlines, generous whitespace, and distinct composition geometry across all 3 directions.
-3. When the uploaded deck lacks photography or editorial artwork, generate **1 bespoke studio visual per direction** (parallel, max 3 concurrent) with `okou generate image --provider built-in` matching each direction's material world (tactile stone/paper/light, bold graphic abstraction, moody architectural glass—never stock-photo clichés):
+3. When the uploaded deck lacks photography or editorial artwork, generate **1 bespoke studio visual per direction** (parallel, max 3 concurrent) with `okou generate image --provider built-in` following the **CMF material & AI prompt-control rules** in [references/tone-craft.md](references/tone-craft.md) (anchored physical material, single light direction, converged tonal palette, generous negative space for typography, zero watermarks or plastic CG gloss):
 
 ```bash
 okou generate image --provider built-in --raw-prompt "<art-directed prompt>" --size 1536x1024 --quality medium --wait --json
@@ -101,5 +101,9 @@ python3 scripts/compose_board.py compare --before <work>/originals --after <work
 okou presentation screenshot --input <work>/before-after.html --out <work>/before-after --slides none --width <W> --height <H>
 ```
 
-5. Visually inspect `<work>/before-after/page-001.png` (and any individual `<work>/final-pages/page-NNN.png` that needs closer checking). Confirm zero overlap/clipping, razor-sharp typography, aligned spotlight crops, intact data/caveats, and genuine visual craft. If anything feels flat or imperfect, batch-fix `<work>/deck.html`, re-convert, and re-verify once.
+5. Visually inspect `<work>/before-after/page-001.png` (and any individual `<work>/final-pages/page-NNN.png` that needs closer checking) using a **60-second visual check**:
+   - **Squint test:** the main claim, focal number, or visual hero jumps out first—never borders, boxes, or badges.
+   - **Whitespace test:** removing half the dividers would still leave grouping clear (group gap ≥ 2× item gap, ≥ 35% breathing room, zero colored left-border bars or normal-state badges).
+   - **Contrast & fidelity check:** lightest footnotes remain crisp (no opacity-washed grey), zero orphan single-word wraps, aligned spotlight crops, and intact source numbers/caveats.
+   If defects appear, batch-fix `<work>/deck.html`, re-convert, and re-verify once.
 6. Upload `<work>/redesigned.pptx` and `<work>/before-after/page-001.png` via `okou web upload-file`, and summarize the redesign concisely.

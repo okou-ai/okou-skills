@@ -7,6 +7,10 @@ Author every slide directly on a `1600px × 900px` `.slide` stage using PPTX-saf
 - **Safe & native in PowerPoint (`okou presentation convert`):** Flexbox, CSS Grid, `linear-gradient`, solid & opaque blended hex colors, crisp `box-shadow`, `border-radius`, CSS dashed borders (`border-left: 2px dashed ...`), semantic `<table>`, minimal non-dashed `<svg>` (solid lines, arrows, circles, polygons), and local `<img>`.
 - **Keep 100% of text editable:** never put `<text>` inside `<svg>` and avoid SVG `stroke-dasharray` (both cause `dom-to-pptx` to freeze the SVG as a non-editable vector picture). Place all chart values, benchmark labels, and diagram box copy as positioned HTML elements so every word and number remains native editable PowerPoint text.
 - **Avoid:** `backdrop-filter`, `conic-gradient`, `mix-blend-mode`, `filter: blur()`, fractional `opacity` on container `<div>`s (causes `group-opacity` warnings—use opaque blended hex colors instead), and `rgba()` inside `<td>` backgrounds (use opaque blended hex tints).
+- **Anti-clutter & spatial order:**
+  - **Badges mark exceptions only** (anomalies, drop-offs, risks)—never decorate normal states or headers with colored pill badges.
+  - **Ban cheap decoration:** no colored left-border accent strips on cards/lists, no double borders, no heavy drop shadows, and no marketing-fluff filler subtitles.
+  - **Gestalt proximity:** keep group gaps ≥ 2× inner item spacing; group via whitespace before adding dividers; maintain ≥ 35% open canvas, ≤ 2 font families per slide, and check headings for awkward single-word trailing widows.
 - **Fonts:** use locally installed fonts so Chromium and PowerPoint/LibreOffice wrap identically (`Noto Serif`, `Liberation Serif`, `Lato`, `Noto Sans Display`, `Noto Sans`, `Noto Sans Mono`, plus `Noto Serif CJK SC` / `Noto Sans CJK SC` fallbacks).
 
 ---
@@ -47,12 +51,11 @@ When original text, customer quotes, or legal/policy nuance cannot be cut:
 - Create unmistakable editorial tension: e.g., a dramatic full-bleed dark/colored left column (or bespoke textured editorial plate) carrying an oversized optical quotation mark and pull-quote in serif, paired with open magazine columns on the right.
 - Add a **visual contrast callout** inside the prose column when the text makes a sharp trade-off (e.g., `10-min auditable review` vs. `1-click black box`) and anchor sample sizes / exceptions cleanly in structured bottom marginalia.
 
-### 7. Bespoke Data Story (SVG Slope, Ranked Bars, Diverging, Bridge)
-Draw clean inline `<svg>` + HTML/Flex charts directly from verified source numbers (exact labels & units, zero guesswork):
-- **Ranked Horizontal Bars / Dot-Lollipop** with a single decisive accent on the top driver and companion hue on secondary drivers.
-- **Waterfall / Bridge** showing positive/negative contributors from start to finish.
-- **Paired Slope / Before-After Dots** showing shift magnitude across segments.
-- Always pair the plot with one bold anchor takeaway card stating *why the numbers matter*.
+### 7. High-Signal Data Story (Data-Ink Ratio & Outlier Focus)
+Draw clean HTML/CSS + non-dashed `<svg>` charts directly from verified source numbers (exact labels & units, zero 3D effects or heavy gridlines):
+- **Maximize data-ink ratio & highlight outliers only:** mute routine series into the middle of the tonal ladder and reserve the focal accent solely for the key inflection, leader, or gap.
+- **Small Multiples:** when comparing multiple trends or cohorts, render side-by-side miniature plots on one shared scale instead of cramming overlapping lines onto one noisy chart.
+- **Ranked Lollipop / Horizontal Bars / Bridge / Tonal Heat Matrix / Inline Sparklines:** choose the minimal geometry that reveals ranking, variance, or concentration immediately, paired with one concise takeaway stating *why the numbers matter*.
 
 ### 8. Bespoke Visual Metaphor & Structural Diagram
 When an abstract mechanism (bottleneck, flywheel, iceberg, 2×2 trade-off, layered architecture) beats prose:
