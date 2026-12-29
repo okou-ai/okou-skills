@@ -180,9 +180,10 @@ class ScriptsTest(unittest.TestCase):
         self.assertEqual(calls[1][-1], "--refresh")  # a job read must not return the saved pending answer
         self.assertIn("job job-1 is not finished; read it with social_lookup_get", out.getvalue())
 
-    def test_coordinator_runs_best_effort_email_waterfall_once(self):
+    def test_coordinator_requires_contact_effort_for_every_selected_person(self):
         instructions = (ROOT / "SKILL.md").read_text()
-        self.assertIn("best-effort", instructions)
+        self.assertRegex(instructions, r"must make every effort .*\(#contacts\).*every selected person")
+        self.assertIn("#review-missing-contacts", instructions)
         self.assertIn("work_emails.py", instructions)
         self.assertNotIn("okou subagent", instructions)
         self.assertNotIn("tick.py", instructions)
