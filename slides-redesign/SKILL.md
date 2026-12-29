@@ -56,7 +56,7 @@ python3 scripts/crop_detail.py <work>/media/slide-03-img-01.png \
    - Cover / opening thesis
    - One core metric or comparison slide
    - One hard/visual slide (dense UI screenshot, multi-step system, or wall-of-text quote)
-2. Design **3 genuinely different aesthetic worlds** following [references/tone-craft.md](references/tone-craft.md)—varying **composition grid, typographic scale/voice, imagery/texture, surface craft, and multi-hue color harmony** (never generic Tailwind blue or dark-navy/amber defaults).
+2. Design **3 genuinely different, restrained aesthetic worlds** following [references/tone-craft.md](references/tone-craft.md)—build each around a **single-hue tonal ladder** (never clashing complementary colors), light-to-medium display weights (`300–500`), quiet `1px` hairlines, generous whitespace, and distinct composition geometry across all 3 directions.
 3. When the uploaded deck lacks photography or editorial artwork, generate **1 bespoke studio visual per direction** (parallel, max 3 concurrent) with `okou generate image --provider built-in` matching each direction's material world (tactile stone/paper/light, bold graphic abstraction, moody architectural glass—never stock-photo clichés):
 
 ```bash
