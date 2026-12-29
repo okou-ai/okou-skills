@@ -6,7 +6,8 @@
 selected.json is an array of {name, domain, emails?, linkedinUrl?}. Include only
 confirmed current employers and optional public linkedin.com/in/ profile URLs.
 Optional published addresses stay local and must have been checked by
-check_emails.py. Pass its JSON output as checks.json.
+check_emails.py. Pass its JSON output as checks.json. A reviewEmail requires
+independent confirmation of the person, current employer and mail domain.
 """
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
@@ -128,7 +129,7 @@ def lookup(tool, payload, size):
     return [by_index.get(i, failed[i]) for i in range(size)]
 
 
-def apply(person, stage, row, statuses):
+def apply(person, stage, row, statuses, *, profile_only=False):
     status = row.get("status")
     if not isinstance(status, str) or status not in UNRESOLVED | {"valid", "blocked", "pending", "read_failed"}:
         status = "error"
@@ -136,10 +137,14 @@ def apply(person, stage, row, statuses):
         address = row.get("email")
         if not isinstance(address, str) or not EMAIL.fullmatch(address):
             status = "error"
-        elif address.lower().split("@")[1] != person["domain"]:
-            status = "mismatch"
         elif statuses.get(address.lower()) in REJECTED:
             status = "invalid"
+        elif profile_only:
+            # Deliverability alone cannot tie a profile lookup to the current employer.
+            person["reviewEmail"] = address
+            status = "needs_review"
+        elif address.lower().split("@")[1] != person["domain"]:
+            status = "mismatch"
         else:
             person.update(email=address, source=stage)
     if row.get("jobId"): person["jobId"] = row["jobId"]
@@ -185,10 +190,12 @@ def resolve(rows, checks):
 
     def run_followup(group, stage, tool, allow_linkedin=True, fallback_from=None):
         def call_one(p):
-            payload = enrich_identity(p, allow_linkedin)
+            # Change the input of the existing lookup only after a completed mismatch.
+            profile_only = tool == LOOKUP and p["batch"] == "mismatch" and "linkedinUrl" in p
+            payload = {"linkedinUrl": p["linkedinUrl"]} if profile_only else enrich_identity(p, allow_linkedin)
             if fallback_from:
                 payload.update(fields=["work-email"], fallbackFrom=fallback_from)
-            apply(p, stage, lookup(tool, payload, 1)[0], statuses)
+            apply(p, stage, lookup(tool, payload, 1)[0], statuses, profile_only=profile_only)
 
         with ThreadPoolExecutor(4) as pool:
             list(pool.map(call_one, group))
