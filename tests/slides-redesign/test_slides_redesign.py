@@ -25,13 +25,13 @@ def _load_module(name: str):
 
 inspect_source = _load_module("inspect_source")
 crop_detail = _load_module("crop_detail")
-render_deck = _load_module("render_deck")
+lint_deck = _load_module("lint_deck")
 compose_board = _load_module("compose_board")
 
 
 def _make_sample_pptx(path: Path) -> None:
     """Create a minimal valid PPTX with 2 visible slides, 1 hidden slide,
-    a hidden shape, a table, a cached chart, speaker notes, and a tiny PNG."""
+    a hidden shape, a table, a cached chart, and a tiny PNG."""
     tiny_png = (
         b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x04\x00\x00\x00\x02"
         b"\x08\x02\x00\x00\x00\xfd\xd4\x9a\x73\x00\x00\x00\x12IDATx\x9cc`f`"
@@ -146,73 +146,6 @@ def _make_sample_pptx(path: Path) -> None:
         zf.writestr("ppt/media/image1.png", tiny_png)
 
 
-SAMPLE_TONE_A = {
-    "id": "warm-editorial",
-    "name": "Warm Editorial",
-    "tagline": "Serif authority on warm paper",
-    "palette": {
-        "bg": "#F6F2EA",
-        "bgAlt": "#1D242B",
-        "bgAltInk": "#F6F2EA",
-        "surface": "#EFE9DC",
-        "surfaceAlt": "#FAF7F1",
-        "ink": "#1C1B19",
-        "muted": "#5C574F",
-        "accent": "#B84227",
-        "accentSoft": "rgba(184, 66, 39, 0.11)",
-        "contrastText": "#FFFFFF",
-        "rule": "rgba(28, 27, 25, 0.16)",
-    },
-    "typography": {
-        "displayFont": "Noto Serif Display",
-        "bodyFont": "Lato",
-        "monoFont": "Noto Sans Mono",
-        "displayWeight": 700,
-        "eyebrowStyle": "rule-prefix",
-    },
-    "character": {
-        "surfaceStyle": "editorial-rules",
-        "coverStyle": "editorial",
-        "radius": "0px",
-        "accentBar": "none",
-        "chromeStyle": "editorial",
-    },
-}
-
-SAMPLE_TONE_B = {
-    "id": "obsidian-signal",
-    "name": "Obsidian Signal",
-    "tagline": "High-contrast dark keynote with amber focus",
-    "palette": {
-        "bg": "#11151E",
-        "bgAlt": "#182030",
-        "bgAltInk": "#F3F6FA",
-        "surface": "#19202E",
-        "surfaceAlt": "#202A3D",
-        "ink": "#F3F6FA",
-        "muted": "#9AA6BC",
-        "accent": "#F59E0B",
-        "accentSoft": "rgba(245, 158, 11, 0.15)",
-        "contrastText": "#11151E",
-        "rule": "rgba(243, 246, 250, 0.14)",
-    },
-    "typography": {
-        "displayFont": "Lato",
-        "bodyFont": "Noto Sans",
-        "monoFont": "Noto Sans Mono",
-        "displayWeight": 900,
-        "eyebrowStyle": "mono-tag",
-    },
-    "character": {
-        "surfaceStyle": "dark-luminous",
-        "coverStyle": "asymmetric",
-        "radius": "12px",
-        "accentBar": "top",
-        "chromeStyle": "index",
-    },
-}
-
-
 class InspectSourceTests(unittest.TestCase):
     def test_inspect_pptx_skips_hidden_and_extracts_all_parts(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -251,131 +184,74 @@ class InspectSourceTests(unittest.TestCase):
                 inspect_source.inspect_pptx(bad_pptx, Path(tmp) / "out")
 
 
-class RenderDeckTests(unittest.TestCase):
-    def test_contrast_validation(self):
-        self.assertEqual(render_deck.validate_tone(SAMPLE_TONE_A), [])
-        self.assertEqual(render_deck.validate_tone(SAMPLE_TONE_B), [])
-        bad_tone = {"palette": {"bg": "#FFFFFF", "ink": "#CCCCCC", "muted": "#DDDDDD", "accent": "#EEEEEE", "contrastText": "#FFFFFF"}}
-        warnings = render_deck.validate_tone(bad_tone)
-        self.assertTrue(len(warnings) >= 3)
-
-    def test_all_eight_expressions_and_multi_tone_rendering(self):
-        plan = {
-            "deck": {"title": "Test Redesign", "footer": "Confidential", "date": "2026"},
-            "slides": [
-                {"expression": "cover", "eyebrow": "REVIEW", "headline": "Main Title", "subhead": "Subtitle", "meta": [{"label": "Team", "value": "Product"}]},
-                {
-                    "expression": "hero-metric",
-                    "headline": "Activation surged",
-                    "metric": {"value": "84.2", "unit": "%", "delta": "+21 pp", "context": "Within 48h", "caveat": "n=18,420"},
-                    "breakdown": [
-                        {"label": "SMB", "value": "88%", "share": 88, "detail": "Top gain", "highlight": True},
-                        {"label": "Mid", "value": "79%", "share": 79, "detail": "Steady"},
-                    ],
-                },
-                {
-                    "expression": "visual-contrast",
-                    "mode": "split",
-                    "headline": "Old vs New",
-                    "left": {"title": "Old", "points": [{"criterion": "Lag", "value": "6h"}]},
-                    "right": {"title": "New", "points": [{"criterion": "Lag", "value": "40ms"}]},
-                    "takeaway": "Zero reconciliation tickets",
-                },
-                {
-                    "expression": "visual-contrast",
-                    "mode": "table",
-                    "headline": "Pricing Matrix",
-                    "table": {"headers": ["Plan", "Cost"], "rows": [["Starter", "$10"], ["Pro", "$40"]], "highlightRow": 1},
-                },
-                {
-                    "expression": "spotlight-zoom",
-                    "headline": "Checkout CTA missed",
-                    "sourceImage": "orig.png",
-                    "cropImage": "crop.png",
-                    "sourceAspect": 1.7778,
-                    "region": {"x": 0.5, "y": 0.5, "w": 0.4, "h": 0.35},
-                    "callouts": [{"label": "CTA", "detail": "Below fold"}],
-                },
-                {
-                    "expression": "progressive-reveal",
-                    "headline": "Step 2 Shadow Read",
-                    "steps": [{"title": "Dual Write"}, {"title": "Shadow Read", "metric": "99.9%"}, {"title": "Cutover"}],
-                    "activeStep": 1,
-                    "focusPoints": ["Zero latency penalty"],
-                },
-                {
-                    "expression": "editorial-spread",
-                    "headline": "Why teams keep spreadsheets",
-                    "pullQuote": "We need lineage, not magic.",
-                    "attribution": "VP Finance",
-                    "paragraphs": ["Paragraph one.", "Paragraph two."],
-                    "marginNotes": [{"label": "Sample", "value": "19 controllers"}],
-                },
-                {
-                    "expression": "data-story",
-                    "chartType": "hbar",
-                    "headline": "Ticket Drivers",
-                    "unit": "%",
-                    "highlightIndex": 0,
-                    "items": [{"label": "SSO", "value": 44}, {"label": "CSV", "value": 27}],
-                    "insights": [{"label": "Lever", "text": "30-day alerts"}],
-                },
-                {
-                    "expression": "visual-metaphor",
-                    "diagram": "funnel",
-                    "headline": "Activation Funnel",
-                    "nodes": [{"title": "Visit", "metric": "10k"}, {"title": "Active", "metric": "2.4k", "highlight": True}],
-                },
-                {
-                    "expression": "visual-metaphor",
-                    "diagram": "flywheel",
-                    "headline": "Growth Loop",
-                    "centerLabel": "Loop",
-                    "nodes": [{"title": "A"}, {"title": "B"}, {"title": "C"}],
-                },
-            ],
-        }
+class LintDeckTests(unittest.TestCase):
+    def test_lint_passes_clean_deck_and_flags_issues(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            html_a = render_deck.render_html_deck(plan, SAMPLE_TONE_A, tmp_path, tmp_path)
-            html_b = render_deck.render_html_deck(plan, SAMPLE_TONE_B, tmp_path, tmp_path)
+            img = tmp_path / "ok.png"
+            img.write_bytes(b"png")
 
-            self.assertIn("84.2", html_a)
-            self.assertIn("n=18,420", html_a)
-            self.assertIn("<table class=\"clean-table\">", html_a)
-            self.assertIn("left:50.00%;top:50.00%;width:40.00%;height:35.00%", html_a)
-            self.assertIn("Warm Editorial", html_a)
-            self.assertIn("Obsidian Signal", html_b)
-            # Same content plan rendered into two genuinely distinct visual systems
-            self.assertIn("#F6F2EA", html_a)
-            self.assertIn("#11151E", html_b)
-            self.assertIn("--anchor-bg:", html_a)
-            self.assertIn("--accent2:", html_a)
-            self.assertIn("slide-bleed", html_a)
-            self.assertNotEqual(html_a, html_b)
+            clean = tmp_path / "clean.html"
+            clean.write_text(
+                """<!doctype html><html><head><style>
+                :root { --bg: #F4EFE6; --ink: #16211F; --muted: #53635E; --anchor-bg: #122923; --anchor-ink: #F4EFE6; --accent: #D45D2F; --contrast-text: #FFFFFF; }
+                .slide { width: 1600px; height: 900px; }
+                </style></head><body><section class="slide"><img src="ok.png" /></section></body></html>""",
+                encoding="utf-8",
+            )
+            rep = lint_deck.lint_html_deck(clean)
+            self.assertTrue(rep["ok"])
+            self.assertEqual(rep["slides"], 1)
+            self.assertEqual(rep["warnings"], [])
+
+            bad = tmp_path / "bad.html"
+            bad.write_text(
+                """<!doctype html><html><head><style>
+                :root { --bg: #FFFFFF; --ink: #DDDDDD; }
+                .card { backdrop-filter: blur(8px); }
+                </style></head><body><section class="slide"><div style="opacity:0.5"><img src="missing.png" /></div><svg><line stroke-dasharray="4 4" /><text>x</text></svg></section></body></html>""",
+                encoding="utf-8",
+            )
+            bad_rep = lint_deck.lint_html_deck(bad)
+            self.assertFalse(bad_rep["ok"])
+            self.assertTrue(any("missing.png" in e for e in bad_rep["errors"]))
+            self.assertTrue(any("backdrop-filter" in w for w in bad_rep["warnings"]))
+            self.assertTrue(any("opacity" in w for w in bad_rep["warnings"]))
+            self.assertTrue(any("Low contrast" in w for w in bad_rep["warnings"]))
+            self.assertTrue(any("<text> inside <svg>" in w for w in bad_rep["warnings"]))
+            self.assertTrue(any("stroke-dasharray" in w for w in bad_rep["warnings"]))
 
 
 class CropAndBoardTests(unittest.TestCase):
-    def test_crop_detail_if_ffmpeg_available(self):
+    def test_crop_detail_and_spotlight_overview_if_ffmpeg_available(self):
         if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
             self.skipTest("ffmpeg/ffprobe unavailable")
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             src = tmp_path / "src.png"
             out = tmp_path / "crop.png"
+            spot = tmp_path / "spot.png"
             subprocess.run(
                 ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=navy:s=400x200", "-frames:v", "1", str(src)],
                 check=True,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
-            meta = crop_detail.crop_image(src, out, region=(0.25, 0.25, 0.5, 0.5))
+            meta = crop_detail.crop_image(
+                src,
+                out,
+                region=(0.25, 0.25, 0.5, 0.5),
+                spotlight_out=spot,
+                border_color="#D45D2F",
+            )
             self.assertTrue(out.exists())
+            self.assertTrue(spot.exists())
             self.assertEqual(meta["sourceWidth"], 400)
             self.assertEqual(meta["sourceHeight"], 200)
             self.assertEqual(meta["cropWidth"], 200)
             self.assertEqual(meta["cropHeight"], 100)
             self.assertEqual(meta["sourceAspect"], 2.0)
+            self.assertEqual(meta["spotlightImage"], str(spot))
 
     def test_compose_explore_and_compare_boards(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -386,13 +262,13 @@ class CropAndBoardTests(unittest.TestCase):
                 "title": "Explore Test",
                 "originals": [{"label": "Slide 1", "image": str(p1)}],
                 "directions": [
-                    {"id": "d1", "name": "Warm Editorial", "tagline": "Paper & serif", "swatches": ["#F6F2EA", "#B84227"], "images": [str(p1)]},
-                    {"id": "d2", "name": "Obsidian Signal", "tagline": "Dark keynote", "swatches": ["#11151E", "#F59E0B"], "images": [str(p1)]},
+                    {"id": "d1", "name": "Tactile Editorial", "tagline": "Sunlit travertine & pine", "swatches": ["#122923", "#D45D2F"], "images": [str(p1)]},
+                    {"id": "d2", "name": "Swiss Poster", "tagline": "Bold exhibition type", "swatches": ["#141518", "#DC3824"], "images": [str(p1)]},
                 ],
             }
             doc, w, h = compose_board.build_explore_html(manifest, tmp_path, tmp_path)
-            self.assertIn("Warm Editorial", doc)
-            self.assertIn("Obsidian Signal", doc)
+            self.assertIn("Tactile Editorial", doc)
+            self.assertIn("Swiss Poster", doc)
             self.assertGreater(w, 800)
             self.assertGreater(h, 600)
 

@@ -1,253 +1,59 @@
-# Built-in Advanced Expressions Reference
+# Built-in Advanced Expressions Playbook
 
-Every slide in `sample-plan.json` or `deck-plan.json` uses one of the 8 built-in expressions rendered by `scripts/render_deck.py`. Choose the expression that makes the slide's **content relationship** clearest—never force content into an arbitrary box count.
+Author every slide directly on a `1600px × 900px` `.slide` stage using PPTX-safe HTML, CSS, and crisp inline SVG. **Never trap content in generic bullet lists or uniform card grids.** Pick the visual expression that makes each slide's core argument unmistakable in under 2 seconds.
 
-## Plan Envelope
+## PPTX-Safe Authoring Contract
 
-```json
-{
-  "deck": {
-    "title": "Deck Title",
-    "footer": "Optional running footer",
-    "date": "Q4 2026",
-    "lang": "en"
-  },
-  "slides": [
-    { "expression": "cover", "...": "..." }
-  ]
-}
-```
-
-Common optional fields on all content slides (`hero-metric`, `visual-contrast`, `spotlight-zoom`, `progressive-reveal`, `editorial-spread`, `data-story`, `visual-metaphor`):
-- `eyebrow`: short section/topic label
-- `headline`: concise claim or slide title
-- `subhead`: optional one-line framing
-- `source` / `footnote`: attribution, sample size, or caveat shown in the footer
+- **Safe & native in PowerPoint (`okou presentation convert`):** Flexbox, CSS Grid, `linear-gradient`, solid & opaque blended hex colors, crisp `box-shadow`, `border-radius`, CSS dashed borders (`border-left: 2px dashed ...`), semantic `<table>`, minimal non-dashed `<svg>` (solid lines, arrows, circles, polygons), and local `<img>`.
+- **Keep 100% of text editable:** never put `<text>` inside `<svg>` and avoid SVG `stroke-dasharray` (both cause `dom-to-pptx` to freeze the SVG as a non-editable vector picture). Place all chart values, benchmark labels, and diagram box copy as positioned HTML elements so every word and number remains native editable PowerPoint text.
+- **Avoid:** `backdrop-filter`, `conic-gradient`, `mix-blend-mode`, `filter: blur()`, fractional `opacity` on container `<div>`s (causes `group-opacity` warnings—use opaque blended hex colors instead), and `rgba()` inside `<td>` backgrounds (use opaque blended hex tints).
+- **Fonts:** use locally installed fonts so Chromium and PowerPoint/LibreOffice wrap identically (`Noto Serif`, `Liberation Serif`, `Lato`, `Noto Sans Display`, `Noto Sans`, `Noto Sans Mono`, plus `Noto Serif CJK SC` / `Noto Sans CJK SC` fallbacks).
 
 ---
 
-## 1. `cover` / `section` / `close` (Ritual Framing)
+## The 8 Studio Expressions
 
-Sets mood without clutter. Layout automatically adapts to the tone's `character.coverStyle` (`editorial`, `asymmetric`, or `band`).
+### 1. Sculptural Cover & Section Rituals
+Never settle for plain centered text on a flat box. Give the deck immediate authority:
+- **Editorial Full-Bleed Image + Architectural Scrim:** pair a bespoke studio visual (`okou generate image --provider built-in`) with an intentional asymmetric dark/warm scrim (`linear-gradient`) and refined display serif + tracked uppercase kicker + crisp bottom metadata rail.
+- **Swiss Typographic Poster:** monumental cropped display typography (e.g., `220px` ghosted or bold `Q4` / chapter numeral), dramatic asymmetric color-blocking (e.g., 58/42 split), hairline registration marks, and crisp geometric rhythm.
+- **Dark Cinema Stage:** deep atmospheric canvas with a subtle studio light image or fine radial/linear edge light, razor-sharp oversized display headline, and minimal luminous metadata.
 
-```json
-{
-  "expression": "cover",
-  "eyebrow": "PRODUCT REVIEW · 2026",
-  "headline": "Rebuilding Checkout Conversion",
-  "subhead": "What changed after simplifying the three-step payment flow",
-  "image": "media/slide-01-img-01.png",
-  "meta": [
-    { "label": "Prepared for", "value": "Executive Committee" },
-    { "label": "Scope", "value": "142k checkout sessions" }
-  ]
-}
-```
+### 2. Hero Metric + Visual Proof (Beyond Plain Progress Bars)
+When one decisive number leads the slide, give it monumental scale (`160px–240px`) **and** pair it with a real visual reading of the supporting breakdown:
+- **Benchmark Skyline / Lollipop Chart (inline SVG):** plot segment figures against a dashed overall average line (e.g., `84.2%` baseline) so outliers above and below the line jump out visually instead of reading like identical bars.
+- **Slope / Leap Graphic (inline SVG):** when a YoY or Before→After delta (`+21.4 pp`) is the story, draw the actual upward slope from baseline (`62.8%`) to current (`84.2%`) with crisp endpoints and annotations.
+- Always keep **time period, sample size (`n=...`), and exclusions/caveats** visibly anchored beside the figure.
 
-Use `"expression": "section"` for chapter dividers and `"expression": "close"` for closing/Q&A slides.
+### 3. Product & Detail Spotlight Teardown (Apple / Linear Style)
+When the uploaded slide shows a tiny unreadable UI screenshot, architecture diagram, or map:
+1. Run `scripts/crop_detail.py` with **both** `--out` (high-res zoom crop) and `--spotlight-out` (dimmed overview where only the focal zone glows at 100% brightness).
+2. Frame the spotlight overview inside a minimal sleek browser/device bezel (3 small dots + clean bar + soft elevation shadow).
+3. Connect the glowing ROI to a large, elevated **Magnified Loupe Card** via a crisp SVG leader line or directional bridge.
+4. Place **numbered pin callouts (`①`, `②`)** visually anchored to the exact offending/highlighted elements inside the magnified crop, paired with concise explanations and the impact metric badge (e.g., `34% drop-off`).
 
----
+### 4. Visual Shift Scorecard (Upgrading Boring Before→After Tables)
+Do not leave 3–5 dramatic Before→After improvements trapped inside a dull spreadsheet grid:
+- Render bold horizontal **Transformation Strips** where each row pairs: `[Dimension label]  [Muted Legacy Value] ━━━▸ [Monumental Accented New Value]  [Concrete impact note]`.
+- Reserve native HTML `<table>` for genuinely dense multi-entity matrices (4+ columns × 4+ rows) where exact cross-cell lookup is essential—and style it with a high-contrast header band, opaque alternating row tint, and a bold accented focus row.
 
-## 2. `hero-metric` (Leading Number + Adaptive Breakdown)
+### 5. Architectural Continuity & Telemetry Timeline (Progressive Reveal)
+Turn flat numbered lists of rollout phases, workflows, or pipelines into a real visual system:
+- Draw a continuous horizontal **SVG backbone rail** connecting circular milestone nodes across the top (identical pixel coordinates across consecutive slides if split into multi-page progressive reveal).
+- Highlight the active stage with a bold high-contrast card and expand its real mechanism below—e.g., a crisp **SVG data-flow mini-diagram** (`Live Traffic → Primary + Shadow → Async Diff <0.01% → Circuit Breaker`) beside a precision telemetry readout (`99.994%`) instead of plain bullet text.
 
-Use when one decisive figure anchors the slide. Keep period, denominator, and caveats beside the number. Renders as a full-bleed split canvas (`anchorBg` gradient for the monumental number + open canvas for the breakdown) by default; pass `"canvasMode": "open"` for a single open canvas. Adapts cleanly from **0 to 4** breakdown items (with optional proportional `share` bars `0..100`).
+### 6. Editorial Magazine Spread (For Dense Non-Negotiable Text & Quotes)
+When original text, customer quotes, or legal/policy nuance cannot be cut:
+- Create unmistakable editorial tension: e.g., a dramatic full-bleed dark/colored left column (or bespoke textured editorial plate) carrying an oversized optical quotation mark and pull-quote in serif, paired with open magazine columns on the right.
+- Add a **visual contrast callout** inside the prose column when the text makes a sharp trade-off (e.g., `10-min auditable review` vs. `1-click black box`) and anchor sample sizes / exceptions cleanly in structured bottom marginalia.
 
-```json
-{
-  "expression": "hero-metric",
-  "eyebrow": "CORE OUTCOME",
-  "headline": "Onboarding completion rose sharply after field removal",
-  "metric": {
-    "value": "84.2",
-    "unit": "%",
-    "delta": "+21.4 pp YoY",
-    "context": "New workspaces finishing first task within 48 hours",
-    "caveat": "n = 18,420 signups, Oct–Nov 2026; excludes enterprise SSO imports"
-  },
-  "breakdown": [
-    { "label": "Self-serve SMB", "value": "88%", "share": 88, "detail": "Biggest gain after removing billing step", "highlight": true },
-    { "label": "Mid-market", "value": "79%", "share": 79, "detail": "Stable after team-invite shortcut" },
-    { "label": "Mobile web", "value": "64%", "share": 64, "detail": "Still constrained by small-screen upload" }
-  ],
-  "source": "Product analytics cohort export, Nov 2026"
-}
-```
+### 7. Bespoke Data Story (SVG Slope, Ranked Bars, Diverging, Bridge)
+Draw clean inline `<svg>` + HTML/Flex charts directly from verified source numbers (exact labels & units, zero guesswork):
+- **Ranked Horizontal Bars / Dot-Lollipop** with a single decisive accent on the top driver and companion hue on secondary drivers.
+- **Waterfall / Bridge** showing positive/negative contributors from start to finish.
+- **Paired Slope / Before-After Dots** showing shift magnitude across segments.
+- Always pair the plot with one bold anchor takeaway card stating *why the numbers matter*.
 
----
-
-## 3. `visual-contrast` (Structured Comparison)
-
-Choose `mode` based on the real evidence shape:
-- **`split`**: Two sides with aligned criteria rows; highlight the decisive side once (`"highlightSide": "left" | "right" | "none"`).
-- **`image-pair`**: Before/after or A/B real images side by side with captions and metric tags.
-- **`table`**: Multi-dimension comparisons (4+ rows × 3+ columns) rendered as a **native editable PowerPoint table**.
-
-```json
-{
-  "expression": "visual-contrast",
-  "mode": "split",
-  "eyebrow": "ARCHITECTURE SHIFT",
-  "headline": "Moving validation to write time cuts silent failures",
-  "highlightSide": "right",
-  "left": {
-    "title": "Legacy Batch Check",
-    "metric": "6h lag",
-    "points": [
-      { "criterion": "Detection", "value": "Overnight cron after customer impact" },
-      { "criterion": "Recovery", "value": "Manual backfill across 3 tables" }
-    ]
-  },
-  "right": {
-    "title": "Inline Guardrail",
-    "metric": "< 40ms",
-    "points": [
-      { "criterion": "Detection", "value": "Blocked at API boundary with clear error" },
-      { "criterion": "Recovery", "value": "Zero dirty rows written to production" }
-    ]
-  },
-  "takeaway": "Eliminated 100% of billing reconciliation tickets over the last 60 days."
-}
-```
-
-`mode: "table"` shape:
-```json
-{
-  "expression": "visual-contrast",
-  "mode": "table",
-  "headline": "Vendor Capability & Cost Comparison",
-  "table": {
-    "headers": ["Criterion", "Option A", "Option B", "Current"],
-    "rows": [
-      ["Annual cost", "$42k", "$68k", "$55k"],
-      ["Latency P95", "180ms", "95ms", "410ms"]
-    ],
-    "highlightRow": 1
-  },
-  "takeaway": "Option B meets the sub-100ms SLA required by enterprise accounts."
-}
-```
-
-`mode: "image-pair"` uses `left`/`right` objects with `label`, `image`, `metric` (optional), and `caption`.
-
----
-
-## 4. `spotlight-zoom` (Overview Locator + Magnified Detail Crop)
-
-Use when the original slide shows a dense screenshot, map, UI, or diagram where the audience cannot read the crucial region. Always produce `cropImage` and exact `sourceAspect` + `region` via `scripts/crop_detail.py`.
-
-```json
-{
-  "expression": "spotlight-zoom",
-  "eyebrow": "INTERFACE DIAGNOSTIC",
-  "headline": "Users missed the secondary confirmation button below the fold",
-  "sourceImage": "media/slide-05-img-01.png",
-  "cropImage": "crops/slide-05-zoom.png",
-  "sourceAspect": 1.7778,
-  "region": { "x": 0.52, "y": 0.56, "w": 0.42, "h": 0.36 },
-  "overviewCaption": "Full checkout screen (1440×900 desktop capture)",
-  "zoomLabel": "Magnified Footer Action Zone",
-  "zoomBadge": "34% drop-off",
-  "detailCaption": "Low-contrast grey text blended into the legal disclaimer directly beneath.",
-  "callouts": [
-    { "label": "Hidden CTA", "detail": "Required scroll on 13-inch laptops." },
-    { "label": "Competing links", "detail": "Three equal-weight links sat beside Submit." }
-  ]
-}
-```
-
----
-
-## 5. `progressive-reveal` (Anchored Continuity Sequence)
-
-Use for multi-step processes, architectures, or phased rollouts (2–6 steps):
-- **Unified single slide** (`"activeStep": "all"`): displays the entire ordered flow cleanly on one page.
-- **Consecutive spotlight slides** (`"activeStep": 0`, then `1`, then `2`...): locks the top overview rail in identical pixel coordinates across adjacent slides while expanding only the active stage below.
-
-```json
-{
-  "expression": "progressive-reveal",
-  "eyebrow": "MIGRATION SEQUENCE",
-  "headline": "Phase 2 shifts live read traffic with instant rollback",
-  "steps": [
-    { "title": "Dual Write", "metric": "Week 1", "summary": "Mirror writes to new store" },
-    { "title": "Shadow Read", "metric": "Week 2", "summary": "Compare payloads at 100% traffic" },
-    { "title": "Cutover", "metric": "Week 3", "summary": "Promote primary & keep fallback" }
-  ],
-  "activeStep": 1,
-  "focusHeadline": "Shadow reads verify parity before users see a single change",
-  "focusPoints": [
-    "Diffs logged asynchronously with zero latency penalty",
-    "Automated circuit breaker reverts if mismatch exceeds 0.01%"
-  ],
-  "focusMetric": "99.994%",
-  "focusMetricNote": "Payload parity verified across 4.2M requests"
-}
-```
-
----
-
-## 6. `editorial-spread` (Magazine-Grade Longform & Quotes)
-
-Use when original text is dense and must be kept verbatim (strategy memos, customer quotes, policy terms, nuanced findings). Lifts an authentic line into the lead pull-quote, sets body paragraphs in readable measures, and keeps caveats/facts in structured margin notes.
-
-```json
-{
-  "expression": "editorial-spread",
-  "eyebrow": "CUSTOMER RESEARCH",
-  "headline": "Why finance leads kept spreadsheets beside the ERP",
-  "pullQuote": "“We don't distrust the numbers—we distrust not knowing which adjustment changed them.”",
-  "attribution": "VP Finance, Series C Logistics Customer (Interview #14)",
-  "paragraphs": [
-    "Across 19 interviews, teams exported monthly closes into Excel primarily to annotate exceptions before board review.",
-    "Auditability mattered more than automation speed: controllers preferred a 10-minute review with visible lineage over a 1-click black box."
-  ],
-  "marginNotes": [
-    { "label": "Sample", "value": "19 controllers, 200–1,500 FTE" },
-    { "label": "Exception", "value": "Teams under 50 people used ERP reports directly" }
-  ]
-}
-```
-
----
-
-## 7. `data-story` (PPTX-Safe Data Visual + Takeaway Rail)
-
-Use when numbers tell a ranking, series comparison, or bridge story. Renders crisp vector bars + editable text without external chart libraries.
-- `chartType: "hbar"` — ranked horizontal bars (`items: [{label, value, displayValue?, note?, highlight?}]`, `highlightIndex`)
-- `chartType: "grouped"` — grouped series (`categories: [...]`, `series: [{name, values:[...]}]`)
-- `chartType: "bridge"` — waterfall/bridge (`items: [{label, value, isTotal?}]`)
-
-```json
-{
-  "expression": "data-story",
-  "chartType": "hbar",
-  "eyebrow": "SUPPORT DRIVERS",
-  "headline": "Two failure modes drive 71% of escalated tickets",
-  "unit": "%",
-  "highlightIndex": 0,
-  "items": [
-    { "label": "SSO metadata expiry", "value": 44, "note": "Unannounced certificate rotation" },
-    { "label": "CSV encoding mismatch", "value": 27 },
-    { "label": "Webhook timeout", "value": 16 },
-    { "label": "Other", "value": 13 }
-  ],
-  "insights": [
-    { "label": "Immediate Lever", "text": "30-day expiry alerts eliminate nearly half of P1 escalations." },
-    { "label": "Scope", "text": "Measured across 1,280 enterprise tickets in Q3." }
-  ]
-}
-```
-
----
-
-## 8. `visual-metaphor` (Structural Diagram or Bespoke Metaphor)
-
-Use when an abstract relationship reads far faster spatially than as bullets. Supported `diagram` values:
-- `funnel` — staged capacity/conversion drop-off (`nodes: [{title, detail?, metric?, highlight?}]`)
-- `layers` — architectural stack from top to foundation (`nodes: [{title, detail?, highlight?}]`)
-- `flywheel` — 3–5 reinforcing cycle nodes (`centerLabel`, `nodes: [{title, detail?}]`)
-- `matrix` — 2×2 trade-off quadrants (`xAxis`, `yAxis`, `nodes: [{tag, title, detail?, highlight?}]` × 4)
-- `iceberg` — visible symptoms vs. root drivers (`aboveLabel`, `belowLabel`, `nodes` with `zone: "above" | "below"`)
-- `custom-image` — pairs a source or purpose-made visual metaphor `image` with structured `takeaways`
-
-Optional right rail `takeaways: [{label, text}]` works with any diagram.
+### 8. Bespoke Visual Metaphor & Structural Diagram
+When an abstract mechanism (bottleneck, flywheel, iceberg, 2×2 trade-off, layered architecture) beats prose:
+- Build crisp geometric SVG diagrams (concentric rings, tapered funnel bands, waterline iceberg, plotted 2×2 quadrant) **or** generate one restrained conceptual editorial illustration via `okou generate image --provider built-in` that visually embodies the slide's thesis while keeping literal facts in a clean structured rail.

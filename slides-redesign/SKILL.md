@@ -1,109 +1,97 @@
 ---
 name: slides-redesign
-description: Redesign and polish an uploaded presentation (.pptx, .ppt, .pdf, or slide images) into an editable PowerPoint (.pptx). Use when a user uploads an existing or ugly slide deck and asks to improve its visual style, find the right tone and layout, beautify it, or restyle it without losing original facts and assets.
+description: Redesign and polish an uploaded presentation (.pptx, .ppt, .pdf, or slide images) into a studio-grade editable PowerPoint (.pptx). Use when a user uploads an existing or ugly slide deck and asks to improve its visual style, find the right tone and layout, beautify it, or restyle it without losing original facts and assets.
 ---
 
 # Slides Redesign
 
-Transform an uploaded presentation by separating **what each slide says**, **how it is expressed**, and **the visual tone that carries it**.
+Turn an uploaded presentation into a **studio-grade, editable PowerPoint** by redesigning **both** its visual world (**tone**) and how every slide communicates (**expression**)—without trapping the user's deck inside a fixed template library or rigid JSON boxes.
 
-Core principle: **fit the visual system to the user's deck, not the user's deck to a fixed template.** Use the bundled advanced expressions so every slide's layout grows out of its real content, and generate **3 custom visual tones** tailored directly to this presentation's subject and audience instead of relying on fixed template libraries.
+Core rule: **do not restyle the old boxes; rethink how each slide makes its point visually, and craft 3 genuinely distinct design worlds directly from the deck's content and audience.**
 
-## Defaults & Guardrails
+## Guardrails
 
-- **Preserve truth by default:** keep the user's original wording, figures, units, time periods, denominators, caveats, attributions, tables, chart values, and slide intent unless the user asks to edit or condense copy.
-- **Respect privacy:** `scripts/inspect_source.py` skips hidden slides and hidden shapes automatically; never re-introduce hidden draft material.
-- **Show before committing:** unless the user already specified a concrete visual direction or explicitly asked to skip style exploration, preview **2–3 representative real slides** across **3 distinct custom tones** before redesigning the entire deck.
-- **Verify the actual `.pptx`:** always convert via `okou presentation convert --verify --json` and visually inspect the rendered PowerPoint pages (`okou presentation screenshot`) before delivery.
+- **Truth first:** preserve the user's original wording intent, figures, units, time periods, denominators, caveats, attributions, tables, chart values, and real media unless the user asks to edit or cut copy.
+- **Keep private material hidden:** `scripts/inspect_source.py` skips hidden slides and hidden shapes; never bring hidden draft material back onto redesigned slides.
+- **3 truly different directions, not 3 color skins:** when exploring styles on 2–3 representative slides, each direction must have its own **visual world, composition geometry, typography voice, imagery/texture treatment, and color harmony**—never the exact same layout recolored three times.
+- **Author expressive PPTX-safe HTML/CSS/SVG directly:** compose every slide on a `1600px × 900px` `.slide` canvas using Flexbox, Grid, crisp SVG data visuals/diagrams, real source crops, and selective bespoke imagery—then verify with `scripts/lint_deck.py`, `okou presentation convert --verify --json`, and rendered `.pptx` screenshots.
 
 ## Workflow
 
-Use one working directory `<work>` per redesign job. Resolve script paths relative to this skill directory.
+Use one working directory `<work>` per job. Resolve script paths relative to this skill directory.
 
-### 1. Inspect the Uploaded Deck
+### 1. Inspect the Uploaded Deck & Prepare Real Visual Assets
 
-Run source extraction and visual page capture in parallel:
+Run structured extraction and original page rendering in parallel:
 
 ```bash
 python3 scripts/inspect_source.py <uploaded.pptx> --out <work>
 okou presentation screenshot --input <uploaded.pptx> --out <work>/originals
 ```
 
-Build a single overview contact sheet of the originals and inspect it alongside `<work>/source.json`:
+Generate a single contact sheet of the originals and review it alongside `<work>/source.json`:
 
 ```bash
 python3 scripts/compose_board.py contact --dir <work>/originals --out <work>/orig-board.html --title "Original Uploaded Deck"
-# Capture using the width/height printed by compose_board.py:
 okou presentation screenshot --input <work>/orig-board.html --out <work>/orig-board --slides none --width <W> --height <H>
 ```
 
-Open individual `<work>/originals/page-NNN.png` files only when a screenshot, diagram, or cropped visual needs closer reading.
+Open individual `<work>/originals/page-NNN.png` files when a screenshot, chart, or diagram needs close inspection.
 
-Diagnose in a brief internal pass:
-1. **Audience & occasion** (board review, customer pitch, technical postmortem, conference talk, internal proposal).
-2. **Per-slide expression upgrade** — match each slide's content relationship to one of the 8 built-in expressions in [references/expressions.md](references/expressions.md):
-   - `cover` / `section` / `close` — ritual framing
-   - `hero-metric` — one decisive number with caveats and 0–4 adaptive breakdown items
-   - `visual-contrast` — `split`, `image-pair`, or native editable `table`
-   - `spotlight-zoom` — overview with pixel-aligned locator box + real cropped detail magnification
-   - `progressive-reveal` — anchored multi-step track across 1 unified slide or 2–4 consecutive spotlight slides
-   - `editorial-spread` — magazine-grade pull-quote + readable columns for non-negotiable dense text
-   - `data-story` — PPTX-safe horizontal bars (`hbar`), grouped series (`grouped`), or waterfall (`bridge`) + takeaways
-   - `visual-metaphor` — `funnel`, `layers`, `flywheel`, `matrix`, `iceberg`, or `custom-image`
-
-When a slide contains a dense UI screenshot, diagram, or map that needs magnification, extract a real high-resolution crop with `scripts/crop_detail.py`:
+For any dense UI screenshot, map, or diagram that needs magnification, generate **both** a crisp high-resolution detail crop AND a **spotlight-dimmed overview** (darkening everything outside the focal region so it glows in PowerPoint):
 
 ```bash
-python3 scripts/crop_detail.py <work>/media/slide-05-img-01.png \
-  --region 0.50,0.18,0.42,0.48 \
-  --out <work>/crops/slide-05-zoom.png
+python3 scripts/crop_detail.py <work>/media/slide-03-img-01.png \
+  --region 0.56,0.66,0.42,0.30 \
+  --out <work>/crops/slide-03-zoom.png \
+  --spotlight-out <work>/crops/slide-03-spotlight.png \
+  --border-color "#D46233"
 ```
 
-Pass the returned `sourceAspect` and clamped `region` directly into the `spotlight-zoom` slide object so the overview locator box matches the crop to the pixel.
+### 2. Explore 3 Distinct Visual Worlds on 2–3 Representative Real Slides
 
-### 2. Explore 3 Custom Tones on 2–3 Real Slides
+*(Skip to Step 3 only when the user already locked a concrete style or asked for a direct full-deck pass.)*
 
-*(Skip to Step 3 only when the user already locked a style or explicitly asked for a direct full-deck pass.)*
-
-1. Pick **2–3 representative real slides** from the uploaded deck:
-   - The cover / opening thesis
-   - One core quantitative or comparison slide (`hero-metric`, `data-story`, or `visual-contrast`)
-   - One hard/rich slide (`spotlight-zoom`, `editorial-spread`, `progressive-reveal`, or `visual-metaphor`)
-2. Write `<work>/sample-plan.json` using the real content and chosen built-in expressions.
-3. Craft **3 genuinely distinct custom Tone Specs** in `<work>/tones.json` following [references/tone-craft.md](references/tone-craft.md). Vary **palette, surface character (`editorial-rules`, `elevated-cards`, `tonal-blocks`, `dark-luminous`), cover architecture, typography pairing, and chrome** — never just swap accent colors.
-4. Render all 3 directions from the same content plan:
+1. Select **2–3 representative real slides** from the uploaded deck:
+   - Cover / opening thesis
+   - One core metric or comparison slide
+   - One hard/visual slide (dense UI screenshot, multi-step system, or wall-of-text quote)
+2. Design **3 genuinely different aesthetic worlds** following [references/tone-craft.md](references/tone-craft.md)—varying **composition grid, typographic scale/voice, imagery/texture, surface craft, and multi-hue color harmony** (never generic Tailwind blue or dark-navy/amber defaults).
+3. When the uploaded deck lacks photography or editorial artwork, generate **1 bespoke studio visual per direction** (parallel, max 3 concurrent) with `okou generate image --provider built-in` matching each direction's material world (tactile stone/paper/light, bold graphic abstraction, moody architectural glass—never stock-photo clichés):
 
 ```bash
-python3 scripts/render_deck.py --plan <work>/sample-plan.json --tones <work>/tones.json --out-dir <work>/explore
+okou generate image --provider built-in --raw-prompt "<art-directed prompt>" --size 1536x1024 --quality medium --wait --json
+okou generate get <generation-id> --out <work>/assets/<direction>-hero.png
 ```
 
-Fix any `contrastWarnings` reported by `render_deck.py`.
-
-5. Screenshot each rendered direction (`okou presentation screenshot --input <work>/explore/<tone-id>.html --out <work>/explore/<tone-id>-pages`), write `<work>/explore-manifest.json`, and build the Before vs. 3 Directions board:
+4. Author one clean, PPTX-safe HTML file per direction (`<work>/explore/<dir-id>.html`), choosing expressive, content-driven layouts from [references/expressions.md](references/expressions.md) so each direction interprets the 2–3 real slides through its own spatial and visual grammar.
+5. Lint and screenshot all 3 directions, then build the Before vs. 3 Directions board:
 
 ```bash
+python3 scripts/lint_deck.py <work>/explore/<dir-id>.html
+okou presentation screenshot --input <work>/explore/<dir-id>.html --out <work>/explore/<dir-id>-pages
 python3 scripts/compose_board.py explore --manifest <work>/explore-manifest.json --out <work>/explore-board.html
 okou presentation screenshot --input <work>/explore-board.html --out <work>/explore-board --slides none --width <W> --height <H>
 ```
 
-6. Inspect `<work>/explore-board/page-001.png`, upload it (`okou web upload-file`), and present the 3 directions briefly (name, visual feel, why it fits this audience). Ask the user to pick a direction or request a quick blend (for example, "Direction 2's typography with Direction 1's light canvas").
+6. Inspect `<work>/explore-board/page-001.png`, fix any visual flaw before showing the user, upload it via `okou web upload-file`, and present the 3 directions briefly so the user can choose one (or blend elements from two).
 
-### 3. Redesign the Full Deck & Deliver Editable PPTX
+### 3. Rebuild the Full Deck & Deliver Verified Editable PPTX
 
-1. Save the chosen (or blended) Tone Spec to `<work>/chosen-tone.json` and author `<work>/deck-plan.json` covering every non-hidden slide from the uploaded deck.
-2. Render the complete HTML deck and check `contrastWarnings`:
+1. Author the complete deck `<work>/deck.html` covering every non-hidden slide from the uploaded deck using the chosen visual world and the strongest expression for each slide's real content (see [references/expressions.md](references/expressions.md)). Vary visual cadence across adjacent slides—alternate bold full-bleed dark/imagery moments, graphic data stories, airy gallery spreads, and crisp structured views.
+2. Lint before conversion:
 
 ```bash
-python3 scripts/render_deck.py --plan <work>/deck-plan.json --tone <work>/chosen-tone.json --out <work>/deck.html
+python3 scripts/lint_deck.py <work>/deck.html
 ```
 
-3. Convert to an editable native PowerPoint file with verification diagnostics:
+3. Convert to an editable native PowerPoint file and inspect the JSON diagnostics:
 
 ```bash
 okou presentation convert --input <work>/deck.html --out <work>/redesigned.pptx --verify --json
 ```
 
-Inspect the JSON output: confirm `verify.coverage` is high (no missing source text), `clippedSource` is empty, and `unsupported` is empty.
+Verify `verify.coverage` is ~1.0 (no dropped source text), `clippedSource` is empty, and `unsupported` is empty.
 
 4. Render the actual `.pptx` slides and build a Before → After comparison sheet:
 
@@ -113,10 +101,5 @@ python3 scripts/compose_board.py compare --before <work>/originals --after <work
 okou presentation screenshot --input <work>/before-after.html --out <work>/before-after --slides none --width <W> --height <H>
 ```
 
-5. Visually review `<work>/before-after/page-001.png` (and any individual `<work>/final-pages/page-NNN.png` that looks tight or misaligned). Check:
-   - Zero text overlap, truncation, or overflow
-   - Locator boxes align cleanly with zoomed crops
-   - Tables, numbers, units, and caveats match the original deck
-   - Visual rhythm varies across adjacent slides while tone stays cohesive
-   If defects appear, batch-fix `<work>/deck-plan.json` or `<work>/chosen-tone.json`, re-render, re-convert, and re-verify once.
-6. Upload the final editable `<work>/redesigned.pptx` and `<work>/before-after/page-001.png` via `okou web upload-file` and report a concise summary of what changed across the deck.
+5. Visually inspect `<work>/before-after/page-001.png` (and any individual `<work>/final-pages/page-NNN.png` that needs closer checking). Confirm zero overlap/clipping, razor-sharp typography, aligned spotlight crops, intact data/caveats, and genuine visual craft. If anything feels flat or imperfect, batch-fix `<work>/deck.html`, re-convert, and re-verify once.
+6. Upload `<work>/redesigned.pptx` and `<work>/before-after/page-001.png` via `okou web upload-file`, and summarize the redesign concisely.
