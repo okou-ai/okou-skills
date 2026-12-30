@@ -161,6 +161,15 @@
       ]
     },
     {
+      "name": "slides-design",
+      "description": "Design or improve PowerPoint and HTML slides with or without a template. Help the audience spot the main point, compare evidence, and follow the story across slides.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./slides-design"
+      ]
+    },
+    {
       "name": "slides-motion",
       "description": "Add tasteful page transitions and element animations to PPTX or HTML slide decks: beats follow what each slide says, scripts compile native PowerPoint animations or a no-UI HTML layer, and the final state is verified against the original.",
       "source": "./",
