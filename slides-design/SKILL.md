@@ -1,17 +1,14 @@
 ---
 name: slides-design
-description: 为新建、改版或美化 PPT、PPTX 和 HTML
-  幻灯片提供视觉设计指导。无论是否使用模板，按观众任务组织重点、图示、比较与跨页节奏。仅修改文字、替换数据、转换格式、导出文件或添加动效时跳过。
+description: Use when creating, redesigning, or polishing PowerPoint (PPT, PPTX) or HTML slides, with or without a template. Skip requests limited to text edits, data updates, conversion, export, or animation.
 ---
 
-整套稿读一次本指导，融入现有创作流程。遵从用户要求，有模板就沿用其视觉规范。
+Read this guide once per deck. Follow the user's brief and any selected template.
 
-先想清观众要带走的一句话。给每页选一个主要任务，如看差距、找转折、理解因果。现场演讲保留要看见的证据，解释留给讲者。独立阅读补足结论和口径。
+Sum up the takeaway in one sentence. Give each slide one job, such as showing a gap or explaining a turning point. For live talks, show the evidence and let the speaker explain it. For standalone decks, include the conclusion and define key measures.
 
-从素材里找一条能解释主题的视觉线索，让它在封面吸引注意，在最难的正文页帮助理解。把抽象概念变成可见的动作或关系。讲规模，让多个对象组成整体。比数值，统一单位、时期和基准，把对应值靠近对齐。讲先后、因果或包含，用位置和连接表现关系。
+Find a visual idea in the material that draws people in on the cover and clarifies the hardest slide. Make abstract ideas visible through actions or relationships. Show scale by grouping parts into a whole. Use placement and connections to show sequence, cause, or containment.
 
-安排好第一眼看什么，第二眼到哪里核实。用大小、明暗和留白区分主次，让标注靠近对象。连续比较时保持坐标、位置和颜色含义，突出变化。切换问题时再改变构图或密度。
+Guide the eye from the main point to its evidence with size, contrast, and whitespace. Label items directly. Align comparable values side by side using the same units, periods, and baselines. Keep axes, positions, and color meanings consistent across comparisons. Vary layout or density when the question changes.
 
-在已有预览和检查中看焦点、中文断行和遮挡。遮住标题，图形还能说明什么？核对数值、面积和箭头，别暗示材料不支持的结论。直接交付成稿，无需额外生成候选稿或单独评审。
-
-仅当构图取舍仍不清楚或用户需要详细指导时，查阅[完整指导](references/full.md)。
+Use the existing preview to check focus, overlaps, and awkward line breaks, especially in Chinese. What does the graphic say without its title? Check that numbers, areas, and arrows support the same claims as the source. Deliver the finished deck without extra variants or a separate review pass.

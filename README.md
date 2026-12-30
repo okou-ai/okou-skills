@@ -73,9 +73,8 @@ and task-appropriate expansion and stopping.
 ## Slides design
 
 [slides-design](slides-design/SKILL.md) guides the visual design of PowerPoint
-and HTML decks, with or without a template. Read the short guide once per deck.
-The [full guide](slides-design/references/full.md) offers examples for harder
-layout decisions. Both guides are in Chinese.
+and HTML decks, with or without a template. The agent reads it once per deck
+and checks the visual hierarchy, comparisons, and line breaks during preview.
 
 For example, ask the agent to turn a quarterly report into slides that show
 how much of the operating cash flow went to capital spending.
