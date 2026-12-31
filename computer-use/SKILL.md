@@ -9,7 +9,10 @@ Operate apps on a user's connected Mac by running `agent-desktop` (bundled insid
 
 ## Connecting to the Mac
 
-1. Find the Desktop connection with `okou remote list --json`, use its `id` as `$CONN_ID`, and confirm `accessAllowed` is `true` (if not, request access with `okou remote request-access "$CONN_ID" --reason "<purpose>"`).
+1. Match the requested Mac in `okou remote list --json` and set `$CONN_ID` to its exact connection ID. Check `okou remote show "$CONN_ID" --json` before operating.
+   - In `services`, require an unexpired `control` grant with `action: "allow"`. Network only permits TCP forwarding. Never request it for desktop work.
+   - With an older CLI that lists individual services, check the required operations and follow its installed `okou remote guide`. A true aggregate `accessAllowed` can mean only forwarding is allowed. Only use `accessAllowed` and `accessExpiresAt` by themselves on a device without a services list.
+   - Stop on denial or an unavailable capability. For an expired grant or an ask decision, run `okou remote request-access "$CONN_ID" --reason "<purpose>" --callback-prompt "<specific next action>"` with real task details. Share the exact returned URL and wait. After confirmation, check the same connection again before running a command.
 2. Pass `--connection-id "$CONN_ID" --reason "<short purpose>"` to every `okou remote exec` and `okou remote download` command.
 3. Run `agent-desktop status` via `okou remote exec` to verify Accessibility and Screen Recording permissions (`Okou.app` grants are inherited by remote exec child processes).
 4. Start an isolated `agent-desktop` session per task so concurrent runs do not share snapshot namespaces, pass `AGENT_DESKTOP_SESSION="$SID"` on each command, and end the session when done:
