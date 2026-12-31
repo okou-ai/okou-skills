@@ -6,13 +6,13 @@
 """
 import hashlib, json, os, re, subprocess, sys, tempfile
 import urllib.error, urllib.parse, urllib.request
-NAME = ("fullName", "full_name", "name", "nickname", "title", "channelName", "author_name", "author_username", "username", "handle", "author")
+NAME = ("fullName", "full_name", "name", "nickname", "title", "job_title", "channelName", "author_name", "author_username", "username", "handle", "author")
 HANDLE = ("handle", "author_username", "username", "screen_name", "uniqueId", "unique_id")
-LINK = ("url", "profileUrl", "profile_url", "linkedinUrl", "linkedin_url", "link", "channelUrl", "website", "external_url", "share_url", "post_url", "permalink", "author_url")
-META = ("title", "headline", "position", "jobTitle", "currentTitle", "company", "companyName", "organization", "employer", "location", "country", "author", "channelName",
+LINK = ("url", "profileUrl", "profile_url", "linkedinUrl", "linkedin_url", "link", "channelUrl", "source_url", "apply_url", "website", "external_url", "share_url", "post_url", "permalink", "author_url")
+META = ("title", "headline", "position", "jobTitle", "currentTitle", "company", "companyName", "company_name", "organization", "employer", "location", "date_posted", "country", "author", "channelName",
         "publishedDate", "published_date", "publishedTime", "publishedTimeText", "posted_at", "date", "last_updated", "followerCount", "followers", "followers_count", "edge_followed_by",
         "subscriberCount", "subscriberCountText", "viewCountText", "business_email", "duration", "lengthText", "create_time_utc", "created_at")
-TEXT = ("summary", "highlights", "snippet", "description", "text", "content", "about", "bio", "biography", "signature", "abstract", "comment")
+TEXT = ("summary", "highlights", "snippet", "excerpt", "description", "text", "content", "about", "bio", "biography", "signature", "abstract", "comment")
 ACCOUNT = ("biography", "signature", "followers_count", "edge_followed_by", "subscriberCount")  # marks the account in a single-profile read
 OWNER = ("channel", "author", "owner", "user")  # the account behind a video or post
 NOISE = ("price", "billing", "hints", "warnings", "statuses", "tools", "queries", "usage", "reasoning", "text_format")
@@ -33,7 +33,7 @@ def strings(x, key="", out=None, depth=0):
             if k not in NOISE and not SKIP.search(k): strings(v, k, out, depth + 1)
     elif isinstance(x, list):
         for v in x: strings(v, key, out, depth + 1)
-    elif isinstance(x, str) and (len(x) >= 40 or (key in ("text", "comment") and x.strip())) and not re.match(r"https?://\S+$", x.strip()):
+    elif isinstance(x, str) and (len(x) >= 40 or (key in ("text", "comment", "excerpt") and x.strip())) and not re.match(r"https?://\S+$", x.strip()):
         out.append(clean(x))
     return out
 def texts(r):
@@ -76,22 +76,30 @@ def people_in(r):
         if p.get("name"): out.append(", ".join(x for x in [p["name"], "; ".join(roles(p, True)), p.get("location")] if x))
     return out
 
-def named(r):
-    n, h = first(r, NAME), first(r, HANDLE).lstrip("@")
+def named(r, names=NAME, handles=HANDLE):
+    n, h = first(r, names), first(r, handles).lstrip("@")
     return " ".join(x for x in (n, "@" + h if h and h != n else "") if x)
 def head(i, r):
     label, link = first(r, NAME), first(r, LINK) or (str(r.get("id")) if str(r.get("id", "")).startswith("http") else "")
     owner = next((r[k] for k in OWNER if isinstance(r.get(k), dict) and first(r[k], NAME)), None)
     meta = [named(owner)] if owner else []
-    author_url = first(r, ("author_url",))
-    if author_url and author_url != link: meta.append(author_url)
+    # A publication or article and its author can have different names and handles.
+    byline = named(r, ("author_name",), ("author_username",)) if first(r, ("name", "title")) else ""
+    heading = named(r, handles=("handle", "username")) if byline else named(r)
+    for name, url_key in ((byline, "author_url"), (first(r, ("publication_name",)), "publication_url")):
+        url = first(r, (url_key,))
+        credit = short(name, 120) if name not in (label, heading) else ""
+        if url and url != link: credit = f"{credit} {url}".strip()
+        if credit: meta.append(credit)
+    subscribers = first(r, ("subscriber_count", "subscriber_count_display"))
+    if subscribers: meta.append(f"{subscribers} subscribers")
     for k in META:
         v = r.get(k)
         if isinstance(v, dict): v = v.get("count")  # Instagram counts, such as edge_followed_by: {count: n}
         # k + "Text" is the provider's display text, e.g. "5 years ago" rather than a date derived from it
         if k + "Text" not in r and isinstance(v, (str, int, float)) and str(v).strip() and str(v) != label and not any(str(v) in m for m in meta):
             meta.append(str(v)[:10] if re.search(r"date|updated|created_at|create_time_utc", k, re.I) else f"{v} followers" if re.search(r"follow|subscriber", k, re.I) and re.fullmatch(r"[\d.,]+[KMB]?", str(v)) else short(v, 80))
-    lines = [f"[{i}] {short(named(r), 120)} — {link}" + (" | " + " | ".join(meta[:4]) if meta else "")]
+    lines = [f"[{i}] {short(heading, 120)} — {link}" + (" | " + " | ".join(meta[:4]) if meta else "")]
     lines += ["    now: " + short(x, 160) for x in roles(r, True)]
     lines += ["    person: " + short(x, 220) for x in people_in(r)]
     return lines
@@ -121,6 +129,10 @@ def post(r):
     # Transport blobs and media encodings must not crowd captions out of detail views; the saved JSON keeps them.
     return {k: v for k, v in r.items() if k in NAME + LINK + META + TEXT + OWNER}
 
+def provider_output(d):
+    body = d["result"].get("body", d) if isinstance(d, dict) and isinstance(d.get("result"), dict) else d
+    return body.get("output") if isinstance(body, dict) else None
+
 def records(d):
     if isinstance(d, dict) and d.get("object") == "response" and isinstance(d.get("output"), list):
         res = {x.get("id"): x for o in d["output"] if isinstance(o, dict) for x in (o.get("results") or []) if isinstance(x, dict)}
@@ -134,6 +146,21 @@ def records(d):
                         p.setdefault("url", " ".join(s.get("url", "") for s in src)); p.setdefault("snippet", " … ".join(s.get("snippet", "") for s in src))
                     return profiles
         return list(res.values())
+    # Prefer explicit result rows over nested competitors, top posts or job sources.
+    # Linked downloads contain the payload directly, without the saved job envelope.
+    output = provider_output(d)
+    payload = output if isinstance(output, dict) else d
+    if isinstance(payload, dict) and "results" not in payload and isinstance(payload.get("data"), dict):
+        payload = payload["data"]
+    if isinstance(payload, dict):
+        hits = payload.get("results")
+        if isinstance(hits, dict) and first(hits, ("name",)):
+            return [hits]
+        if isinstance(hits, list) and hits and all(isinstance(row, dict) and first(row, NAME + LINK) for row in hits):
+            return hits
+        jobs = payload.get("data")
+        if isinstance(jobs, list) and jobs and all(isinstance(row, dict) and "job_title" in row for row in jobs):
+            return jobs
     best = [0, None]
     def visit(x, depth):
         if depth > 5: return
@@ -194,8 +221,7 @@ class HTTPSRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 def download(path, d):
-    body = d.get("result", {}).get("body", d) if isinstance(d, dict) and isinstance(d.get("result"), dict) else d
-    output = body.get("output") if isinstance(body, dict) else None
+    output = provider_output(d)
     data = output.get("data") if isinstance(output, dict) else None
     if not isinstance(data, dict) or "download_link" not in data: return d, None
     url = data["download_link"]
