@@ -40,6 +40,7 @@ class ScriptsTest(unittest.TestCase):
                     "headline": "Researcher"} for i in range(1, 11)]
         response = {"data": {"profiles": records}}
         self.assertEqual(self.compact["records"](response), records)
+        self.assertEqual(self.compact["records"]({"results": [], **response}), records)
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory, "response.json")
             source.write_text(json.dumps(response))
@@ -83,6 +84,64 @@ class ScriptsTest(unittest.TestCase):
                    "description": "Weekly tutorials on containers.", "subscriberCountText": "9.38K"}
         listing = self.view({"success": True, "videos": [], "channels": [channel]})
         self.assertIn("[1] Example Studio @examplestudio —  | 9.38K followers\n    Weekly tutorials on containers.", listing)
+
+    def test_company_lookup_returns_the_company_instead_of_its_competitors(self):
+        company = {"name": "Northwind", "url": "https://example.invalid/company/northwind",
+                   "competitors": [{"name": f"Rival {i}", "url": f"https://example.invalid/{i}"} for i in range(3)]}
+        output = {"platform": "owler", "action": "company", "results": company}
+        for payload in (output, {"data": output}):
+            listing = self.view(payload)
+            self.assertIn("1 results", listing)
+            for result in (listing, self.view(payload, 1)):
+                self.assertIn("Northwind — https://example.invalid/company/northwind", result)
+                self.assertNotIn("Rival", result)
+
+    def test_job_keeps_the_posting_over_its_source_list(self):
+        job = {"job_title": "Backend Engineer", "company": "Northwind", "location": "Austin",
+               "date_posted": "2026-09-02T00:00:00Z", "source_url": "https://example.invalid/job",
+               "sources": [{"url": f"https://example.invalid/mirror/{i}"} for i in range(8)]}
+        output = {"data": [job], "metadata": {"next_cursor": "NEXT"}}
+        listing = self.view(output)
+        self.assertIn("1 results", listing)
+        self.assertIn("next page token: NEXT", listing)
+        for result in (listing, self.view(output, 1)):
+            for value in ("Backend Engineer", "Northwind", "Austin", "2026-09-02", job["source_url"]):
+                self.assertIn(value, result)
+
+    def test_job_board_employers_and_application_links(self):
+        jobs = [{"title": "Engineer", "company_name": "Northwind", "url": "https://example.invalid/job",
+                 "apply_url": "https://example.invalid/apply"},
+                {"title": "Analyst", "employer": "Contoso", "apply_url": "https://example.invalid/analyst"}]
+        for i, employer in enumerate(("Northwind", "Contoso"), 1):
+            for item in (None, i):
+                result = self.view({"results": jobs}, item)
+                self.assertIn(employer, result)
+                self.assertIn(jobs[i - 1].get("url") or jobs[i - 1]["apply_url"], result)
+
+    def test_publication_keeps_its_own_handle_author_and_subscribers(self):
+        publication = {"name": "Solar Weekly", "handle": "solar", "url": "https://example.invalid/solar",
+                       "author_name": "Dana Lee", "author_username": "dana", "subscriber_count": 135000,
+                       "top_posts": [{"title": f"Article {i}", "text": "News", "url": str(i)} for i in range(8)]}
+        for item in (None, 1):
+            result = self.view({"results": [publication]}, item)
+            for value in ("Solar Weekly @solar", publication["url"], "Dana Lee @dana", "135000 subscribers"):
+                self.assertIn(value, result)
+        publication["subscriber_count"] = None
+        self.assertNotIn("subscribers", self.view({"results": [publication]}))
+        publication["subscriber_count"] = 0
+        self.assertIn("0 subscribers", self.view({"results": [publication]}))
+
+    def test_article_keeps_byline_publication_and_short_excerpt(self):
+        post = {"title": "Energy storage", "url": "https://example.invalid/post", "author_name": "Dana Lee",
+                "author_username": "dana", "author_url": "https://example.invalid/dana", "subscriber_count": 2400,
+                "publication_name": "Solar Weekly", "posted_at": "2026-12-01",
+                "publication_url": "https://example.invalid/solar", "excerpt": "Winter trial results"}
+        for item in (None, 1):
+            result = self.view({"results": [post]}, item)
+            for value in (post["title"], post["url"], "Dana Lee @dana", post["author_url"], post["publication_name"],
+                          post["publication_url"], "2400 subscribers", post["posted_at"], post["excerpt"]):
+                self.assertIn(value, result)
+            self.assertNotIn("Energy storage @dana", result)
 
     def social_view(self, platform, operation, output, *, state="COMPLETED", more=False, item=None):
         job = {"platform": platform, "operation": operation, "jobId": "page-2",
